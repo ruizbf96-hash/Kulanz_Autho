@@ -236,6 +236,14 @@
     <button onclick="reconnecterFirebase()" style="margin-left:8px;background:#fff;color:#C0392B;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Réessayer</button>
   </div>
 
+  <!-- Bandeau : mode test (données séparées) -->
+  <div id="test-banner" style="display:none;background:repeating-linear-gradient(45deg,#FFE08A,#FFE08A 12px,#FFD54F 12px,#FFD54F 24px);color:#5D4300;text-align:center;padding:8px 14px;font-size:13px;font-weight:700">
+    🧪 MODE TEST — les demandes créées ici sont séparées des vraies demandes. Les e-mails commencent par [TEST].
+  </div>
+
+  <!-- Bandeau : demandes CCR sans mise à jour (TeamGarantie) -->
+  <div id="ccr-alert-banner" style="display:none;background:#FDF3E4;color:#7A4A00;border-bottom:1px solid #F0D5A8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
+
   <!-- Bandeau : documentation requise (côté usager) -->
   <div id="doc-required-banner" class="doc-banner" style="display:none"></div>
 
@@ -661,6 +669,10 @@
         <select id="f-stat-sel" onchange="renderHisto()">
           <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
         </select>
+        <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
+          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-retard" onchange="majFiltresSuivi()"> ⏰ En retard</label>
+          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-moi" onchange="majFiltresSuivi()"> 👤 Mes demandes</label>
+        </span>
         <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
         <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
       </div>
@@ -721,6 +733,13 @@
         <div class="sp-info"><div class="sp-info-l">Code avarie</div><div class="sp-info-v" id="sp-ava" style="font-size:11px">—</div></div>
         <div class="sp-info"><div class="sp-info-l">Date</div><div class="sp-info-v" id="sp-date">—</div></div>
       </div>
+    </div>
+    <!-- Suivi CCR : référence, documents sur V:\, historique -->
+    <div class="sp-sec" id="sp-suivi-sec" style="display:none">
+      <div class="sp-sec-title">Documents <span style="float:right;font-family:monospace;color:var(--accent-d,#0A7280)" id="sp-ref"></span></div>
+      <div id="sp-docs-box"></div>
+      <div class="sp-sec-title" style="margin-top:14px">Historique</div>
+      <div id="sp-histo-list" class="sp-histo"></div>
     </div>
     <div class="sp-sec" id="sp-kulanz-sec" style="display:none">
       <div class="sp-sec-title">Vérifications KULANZ</div>
@@ -854,6 +873,8 @@
 <script src="js/data.js"></script>
 <!-- Application -->
 <script src="js/app.js"></script>
+<!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
+<script src="js/ccr-suivi.js"></script>
 
 <script>
 // ══════════════════════════════════════════════════

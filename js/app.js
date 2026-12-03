@@ -168,7 +168,7 @@ function initFirebase() {
     };
     if (!firebase.apps.length) firebase.initializeApp(cfg);
     db = firebase.database();
-    demandesRef = db.ref('demandes');
+    demandesRef = db.ref(nomNoeudDemandes());
     db.ref('.info/connected').on('value', function(snap) {
       var connected = !!snap.val();
       var dot = ge('db-dot');
@@ -195,6 +195,7 @@ function startListener() {
     setOffline(false); // lecture OK → en ligne
     renderHisto();
     if (G.role === 'team') renderDash();
+    rafraichirSuiviSiOuvert();
   }, function(err) {
     console.warn('Firebase offline:', err);
     setOffline(true); // lecture impossible → bandeau hors ligne
@@ -1550,8 +1551,12 @@ function envoyerFormulaire(confirme) {
     corps += 'PLAINTE CLIENT:\n' + (gv('plainte_client')||'') + '\n\n';
     corps += 'A joindre: PDF Demande CCR + justificatifs, puis envoyer depuis Outlook.\n';
     corps += 'Team Garantie GEA - VW';
+    // Id + référence de suivi calculés AVANT le mail (la référence est mise dans l'objet)
+    var _origCCR = G.editingId ? getDemandeById(G.editingId) : null;
+    var _idCCR   = _origCCR ? _origCCR.id : (Date.now()+'_'+Math.random().toString(36).slice(2,5));
+    var _refCCR  = refDemande(_origCCR || { id: _idCCR, type: 'CCR' });
     var kvps2   = gv('kvps') || site;
-    var subject = 'Demande CCR - ' + kvps2 + ' - ' + site + ' - ' + gv('chassis') + ' - ' + gv('conseiller_client');
+    var subject = '[' + _refCCR + '] Demande CCR - ' + kvps2 + ' - ' + site + ' - ' + gv('chassis') + ' - ' + gv('conseiller_client');
     window._lastSubject = subject; // Stocké pour copierObjetMail()
     // Limiter pour compatibilite clients mail, mais assez large pour contenir codes + plainte
     var corpsLimite = corps.length > 1800
@@ -1562,7 +1567,7 @@ function envoyerFormulaire(confirme) {
     var _ccCCR   = (_destCCR.toLowerCase() !== 'teamgarantie@geauto.fr')
                  ? '&cc=' + encodeURIComponent('teamgarantie@geauto.fr') : '';
     var mailto  = 'mailto:' + _destCCR
-                + '?subject=' + encodeURIComponent(subject)
+                + '?subject=' + encodeURIComponent((G.test ? '[TEST] ' : '') + subject)
                 + _ccCCR
                 + '&body='    + encodeURIComponent(corpsLimite);
     // Ouvrir Outlook — méthode universelle Chrome/Firefox/Edge
@@ -1579,7 +1584,7 @@ function envoyerFormulaire(confirme) {
       window.location.href = mailto;
     }
     var newD = {
-      id: Date.now()+'_'+Math.random().toString(36).slice(2,5),
+      id: _idCCR, ref: _refCCR,
       date: new Date().toLocaleDateString('fr-FR'),
       site: d.site, type: 'CCR',
       or: gv('or_number'), chassis: gv('chassis'), code_dommage: d.domFull,
@@ -1594,7 +1599,17 @@ function envoyerFormulaire(confirme) {
     (function(snap){ for (var k in snap) if (snap.hasOwnProperty(k) && !(k in newD)) newD[k]=snap[k]; })(formSnapshot());
     // Mode modification : réutiliser l'id et la date d'origine
     if (G.editingId) { var _o=getDemandeById(G.editingId); if(_o){ newD.id=_o.id; newD.date=_o.date||newD.date; } }
-    if (demandesRef) demandesRef.child('d'+newD.id.replace(/[^a-zA-Z0-9]/g,'')).set(newD).catch(function(e){console.warn('Firebase CCR:',e);});
+    // Renvoi d'une demande existante : on garde son suivi (historique, documents, responsable)
+    if (_origCCR) {
+      ['historique','docs','dossier_docs','responsable'].forEach(function(k){ if (_origCCR[k] != null) newD[k] = _origCCR[k]; });
+      var _hk = {}; tracer(_hk, 'Demande modifiée et renvoyée par l\'usager', 'Demande envoyée');
+      newD.maj_le = _hk.maj_le;
+      newD.historique = newD.historique || {};
+      Object.keys(_hk).forEach(function(k){ if (k.indexOf('historique/')===0) newD.historique[k.slice(11)] = _hk[k]; });
+    } else {
+      newD.maj_le = Date.now();
+    }
+    if (demandesRef) demandesRef.child('d'+String(newD.id).replace(/[^a-zA-Z0-9]/g,'')).set(newD).catch(function(e){console.warn('Firebase CCR:',e);});
     else G.demandes.unshift(newD);
     try { (function(){ try{ var _lk=localStorage.getItem('gea_draft_last')||'gea_draft';localStorage.removeItem(_lk);localStorage.removeItem('gea_draft_last'); }catch(e){} })(); } catch(e) {}
     var _ml2  = window._lastMailto  || '';
@@ -1639,7 +1654,7 @@ function envoyerFormulaire(confirme) {
       +'<br>\ud83d\udce4 <strong>4.</strong> Envoyer depuis Outlook</div>';
     G._dirty = false; ge('success-overlay').classList.add('open');
     // Bloc documents CCR : afficher + mémoriser la demande pour le mailto
-    G._lastCCR = { site: newD.site, or: newD.or, chassis: newD.chassis, email: newD.email_usager };
+    G._lastCCR = { site: newD.site, or: newD.or, chassis: newD.chassis, email: newD.email_usager, ref: newD.ref };
     var _cdb = ge('ccr-docs-block'); if (_cdb) _cdb.style.display = 'block';
     var _kcbC = ge('kulanz-confirm-block'); if (_kcbC) _kcbC.style.display = 'none';
     setTimeout(function(){
@@ -1693,7 +1708,7 @@ function envoyerFormulaire(confirme) {
   saveP.then(function(rec){
     // 3) Notification "nouvelle demande" a la TeamGarantie -- en arriere-plan, NON bloquante.
     //    Si l'envoi echoue (reseau, spam...), la demande reste enregistree.
-    try {
+    if (!G.test) try {
       fetch('https://api.web3forms.com/submit', {
         method: 'POST', headers: {'Content-Type':'application/json'},
         body: JSON.stringify({
@@ -1936,11 +1951,11 @@ function exportHistoCSV() {
     return true;
   });
   if (!rows.length) { toast('Aucune demande à exporter.'); return; }
-  var cols = ['date','site','type','or','chassis','kvps','code_dommage','conseiller_client','email_usager','kilometrage','statut','commentaire_team'];
-  var head = ['Date','Site','Type','N OR','Chassis','KVPS','Code dommage','Conseiller','Email','Kilometrage','Statut','Commentaire'];
+  var cols = ['ref','date','site','type','or','chassis','kvps','code_dommage','conseiller_client','email_usager','kilometrage','statut','commentaire_team'];
+  var head = ['Reference','Date','Site','Type','N OR','Chassis','KVPS','Code dommage','Conseiller','Email','Kilometrage','Statut','Commentaire'];
   var esc2 = function(v){ v = String(v==null?'':v).replace(/"/g,'""'); return '"'+v+'"'; };
   var csv = head.map(esc2).join(';') + '\r\n';
-  rows.forEach(function(d){ csv += cols.map(function(c){ return esc2(d[c]); }).join(';') + '\r\n'; });
+  rows.forEach(function(d){ csv += cols.map(function(c){ return esc2(c==='ref' ? refDemande(d) : d[c]); }).join(';') + '\r\n'; });
   var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'}); // BOM pour Excel
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -1994,6 +2009,7 @@ function setHistoType(type) {
     c.style.color      = aC ? '#fff' : 'var(--ink)';
     c.classList.toggle('active', aC);
   }
+  majFiltreStatuts(type);
   renderHisto();
 }
 
@@ -2004,7 +2020,8 @@ function changerResponsable(id, resp) {
   if (!d) return;
   d.responsable = resp;
   var key = 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, '');
-  var save = demandesRef ? demandesRef.child(key).update({ responsable: resp }) : Promise.resolve();
+  var _upR = tracer({ responsable: resp }, resp ? ('Responsable : ' + resp) : 'Responsable retiré');
+  var save = demandesRef ? demandesRef.child(key).update(_upR) : Promise.resolve();
   Promise.resolve(save).then(function() {
     toast(resp ? ('✔ Responsable : ' + resp) : '✔ Responsable retiré');
   }).catch(function(err) {
@@ -2029,7 +2046,7 @@ function changerStatutLigne(id, nouveauStatut) {
   }
 
   d.statut = nouveauStatut;
-  var update = { statut: nouveauStatut };
+  var update = tracer({ statut: nouveauStatut }, 'Statut changé depuis le tableau', nouveauStatut);
   var key = 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, '');
   var save = demandesRef ? demandesRef.child(key).update(update) : Promise.resolve();
 
@@ -2096,9 +2113,10 @@ function renderHisto() {
     if (fS && d.site!==fS) return false;
     if (fSt && d.statut!==fSt) return false;
     if (q) {
-      var hay = ((d.chassis||'')+' '+(d.or||'')+' '+(d.conseiller_client||'')+' '+(d.code_dommage||'')).toLowerCase();
+      var hay = ((d.chassis||'')+' '+(d.or||'')+' '+(d.conseiller_client||'')+' '+(d.code_dommage||'')+' '+refDemande(d)).toLowerCase();
       if (hay.indexOf(q)===-1) return false;
     }
+    if (!filtreSuiviOK(d)) return false;
     return true;
   });
 
@@ -2147,7 +2165,7 @@ function renderHisto() {
       ? '<button class="btn-val" data-id="'+esc(String(d.id))+'" style="'+_btnStyle+'" onclick="event.stopPropagation();openSPFromBtn(this)">'+_btnLabel+'</button>'
       : '<span style="font-size:11px;color:var(--accent-d);font-weight:600">Ouvrir ›</span>';
     return '<tr style="cursor:pointer" onclick="histoRowClick(\''+esc(String(d.id))+'\')" title="Cliquer pour ouvrir">'+
-      '<td>'+esc(d.date||'')+'</td>'+
+      '<td>'+esc(d.date||'')+(refDemande(d)?'<div style="font-size:10px;font-family:monospace;color:var(--accent-d,#0A7280);font-weight:700">'+esc(refDemande(d))+'</div>':'')+'</td>'+
       '<td style="font-weight:500">'+esc(d.site||'')+'</td>'+
       '<td><span style="font-size:11px;font-weight:600;color:var(--gold)">'+esc(d.type||'')+'</span></td>'+
       '<td style="font-family:monospace">'+esc(d.or||'')+'</td>'+
@@ -2162,7 +2180,7 @@ function renderHisto() {
             }).join('')
           + '</select>'
         : '<span class="badge '+bc+'" style="font-size:12px;padding:5px 10px">'+ic+' '+esc(d.statut||'')+'</span>'
-      )+'</td>'+
+      )+badgeAge(d)+'</td>'+
       '<td>'+(
         (d.type==='CCR' && G.role==='team')
         ? '<select class="row-resp" data-id="'+esc(String(d.id))+'" onclick="event.stopPropagation()" onchange="changerResponsable(\''+esc(String(d.id))+'\',this.value)" style="font-size:11.5px;padding:4px 6px;border-radius:6px;cursor:pointer;border:1px solid var(--line,#E7E2D7)">'
@@ -2276,6 +2294,7 @@ function renderDash() {
     '</div>';
   });
   grid.innerHTML = html;
+  renderAlertesCCR();
   var alert = ge('h-alert');
   var atxt  = ge('h-alert-txt');
   if (alert) {
@@ -2515,6 +2534,7 @@ function openSP(id) {
   var okBtn = ge('sp-ok-btn');
   if (okBtn) okBtn.disabled = false;
   onStatutChange();
+  renderSuiviSP(d);
   var spOv = ge('sp-overlay'); if(spOv) spOv.classList.add('open');
   var spPn = ge('side-panel'); if(spPn) spPn.classList.add('open');
   setTimeout(function() { var c=ge('sp-statut'); if(c) c.focus(); }, 350);
@@ -2634,6 +2654,10 @@ function validerSP() {
     responsable: ge('sp-responsable') ? ge('sp-responsable').value : (d.responsable||''),
     commerce: (statut==='Traitée' || statut==='Validée CCR') ? commerce : (d.commerce||null)
   };
+  // Historique : seulement si quelque chose a changé
+  if (statut !== d.statut || commentaire !== (d.commentaire_team||'') || update.responsable !== (d.responsable||'')) {
+    tracer(update, commentaire && commentaire !== (d.commentaire_team||'') ? ('Commentaire : ' + commentaire).slice(0,300) : '', statut !== d.statut ? statut : null);
+  }
 
   var doSave = function() {
     if (demandesRef) {
@@ -2680,6 +2704,8 @@ function envoyerMailKulanz(d, statut, commentaire, commerce) {
   // Sujet : Demande Kulanz_VIN_KVPS
   var kvps = d.kvps || KVPS_MAP[d.site] || '';
   var sujet = 'Demande ' + (d.type || 'Kulanz') + '_' + (d.chassis || '') + (kvps ? '_' + kvps : '');
+  var _ref = refDemande(d);
+  if (_ref) sujet = '[' + _ref + '] ' + sujet;
 
   // Corps du mail
   var sep='━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
@@ -2688,6 +2714,7 @@ function envoyerMailKulanz(d, statut, commentaire, commerce) {
   var corps=sep+'\n';
   corps+='🔧  DEMANDE '+((d.type||'KULANZ').toUpperCase())+' — '+(d.site||'').toUpperCase()+'\n';
   corps+=sep+'\n\n';
+  if(_ref) corps+='  Référence      : '+_ref+'  (à garder dans l\'objet en cas de réponse)\n';
   corps+=statIcon+'  STATUT : '+statut.toUpperCase()+'\n'+sep2+'\n';
   if(commentaire) corps+='  Commentaire    : '+commentaire+'\n';
   if(statut==='Traitée'&&commerce){
@@ -2723,6 +2750,7 @@ function envoyerMailKulanz(d, statut, commentaire, commerce) {
 
 // Ouverture robuste d'un mailto (fiable même après fermeture d'un panneau)
 function ouvrirMailto(mailto) {
+  if (G.test) mailto = mailto.replace('?subject=', '?subject=' + encodeURIComponent('[TEST] '));
   setTimeout(function() {
     try {
       var a = document.createElement('a');
@@ -3390,7 +3418,7 @@ function envoyerDocumentsCCR() {
 function envoyerDocsPourDemande(id) {
   var dem = G.demandes.find(function(x) { return x.id == id; });
   if (!dem) { toast('Demande introuvable.'); return; }
-  envoyerDocsMailto({ site: dem.site, or: dem.or, chassis: dem.chassis, email: dem.email_usager }, false);
+  envoyerDocsMailto({ site: dem.site, or: dem.or, chassis: dem.chassis, email: dem.email_usager, ref: refDemande(dem) }, false);
 }
 
 // Construit et ouvre le mailto de documents (avec ou sans checklist)
@@ -3406,9 +3434,10 @@ function envoyerDocsMailto(d, useChecklist) {
     coches = ['  - Copie de l\'ordre de réparation (OR)', '  - Devis / facture au taux garantie',
       '  - Photos de la pièce / du dommage', '  - Historique d\'entretien', '  - Feuille commentaire technicien', '  - IQ généré'];
   }
-  var sujet = 'Documents CCR - OR ' + (d.or || '') + ' - ' + (d.site || '');
+  var sujet = (d.ref ? '[' + d.ref + '] ' : '') + 'Documents CCR - OR ' + (d.or || '') + ' - ' + (d.site || '');
   var corps = 'Bonjour,\n\n'
     + 'Veuillez trouver ci-joint les documents relatifs à la demande CCR suivante :\n\n'
+    + (d.ref ? '  Référence : ' + d.ref + '\n' : '')
     + '  Site    : ' + (d.site || '—') + '\n'
     + '  N° OR   : ' + (d.or || '—') + '\n'
     + '  Châssis : ' + (d.chassis || '—') + '\n\n'
