@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Garantie GEA – VW</title>
+<meta name="description" content="Application de gestion des demandes Garantie Kulanz et CCR – GEA Auto">
+<meta name="theme-color" content="#0E8F9E">
+
+<!-- Styles -->
+<link rel="stylesheet" href="css/app.css">
+
+<script>
+/* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
+(function(){
+  var s=document.createElement('style');
+  s.setAttribute('data-antiflash','1');
+  s.textContent='#page-form,#page-histo,#sp-overlay,#side-panel,#vider-modal,#toast,#success-overlay,header{display:none!important}'+
+    '#login-page{display:flex!important}';
+  document.head.appendChild(s);
+})();
+</script>
+</head>
+<body>
+
+<!-- ══ PAGE DE CONNEXION ══ -->
+<div id="login-page">
+  <div class="lp-wrap">
+    <div>
+      <div class="lp-logo">Team Garantie <span>GEA – VW</span></div>
+      <div class="lp-sub">Gestion des demandes Garantie</div>
+    </div>
+
+    <!-- Étape 1 : choix du profil -->
+    <div id="lp-step1" style="width:100%">
+      <div class="lp-cards">
+        <div class="lp-card" onclick="showStep2()">
+          <div class="lp-card-icon user">👤</div>
+          <div class="lp-card-title">Usager</div>
+          <div class="lp-card-desc">Créer et suivre vos demandes Kulanz / CCR</div>
+        </div>
+        <div class="lp-card" onclick="showLoginTeam()">
+          <div class="lp-card-icon team">🛡️</div>
+          <div class="lp-card-title">TeamGarantie</div>
+          <div class="lp-card-desc">Valider les demandes, accéder à l'historique complet</div>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:18px">
+        <a href="tuto.html" target="_blank"
+           style="display:inline-flex;align-items:center;gap:7px;padding:9px 22px;
+                  background:rgba(57,201,168,.12);border:1px solid rgba(57,201,168,.45);
+                  border-radius:30px;color:var(--mint);font-size:13px;font-weight:700;text-decoration:none">
+          📖 Guide d'utilisation
+        </a>
+      </div>
+    </div>
+
+    <!-- Étape 2 : usager (site puis identifiants) -->
+    <div id="lp-step2" style="display:none;width:100%">
+      <div id="lp-site-select">
+        <p style="color:rgba(255,255,255,.55);font-size:13px;text-align:center;margin-bottom:14px">Sélectionnez votre site :</p>
+        <div class="lp-sites">
+          <div class="lp-site" onclick="choisirSite('Audi Hœnheim')">Audi Hœnheim</div>
+          <div class="lp-site" onclick="choisirSite('Audi Obernai')">Audi Obernai</div>
+          <div class="lp-site" onclick="choisirSite('SEAT Hœnheim')">SEAT Hœnheim</div>
+          <div class="lp-site" onclick="choisirSite('SEAT Illkirch')">SEAT Illkirch</div>
+          <div class="lp-site" onclick="choisirSite('SKODA Hœnheim')">SKODA Hœnheim</div>
+          <div class="lp-site" onclick="choisirSite('SKODA Obernai')">SKODA Obernai</div>
+          <div class="lp-site" onclick="choisirSite('VW Bischheim')">VW Bischheim</div>
+          <div class="lp-site" onclick="choisirSite('VW Illkirch')">VW Illkirch</div>
+          <div class="lp-site span2" onclick="choisirSite('VW Obernai')">VW Obernai</div>
+        </div>
+        <button class="lp-back" onclick="showStep1()">← Retour</button>
+      </div>
+
+      <div id="lp-auth-form" style="display:none;width:100%">
+        <p style="color:rgba(255,255,255,.6);font-size:12px;text-align:center;margin-bottom:16px">
+          Connexion — <span id="lp-site-choisi" style="color:var(--mint);font-weight:700"></span>
+        </p>
+        <div style="margin-bottom:12px">
+          <label style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">E-mail @geauto.fr</label>
+          <input type="email" id="auth-email" placeholder="prenom.nom@geauto.fr"
+            style="width:100%;padding:11px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:13px;outline:none"
+            onkeydown="if(event.key==='Enter')document.getElementById('auth-pwd').focus()">
+        </div>
+        <div style="margin-bottom:14px">
+          <label style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">Mot de passe</label>
+          <input type="password" id="auth-pwd" placeholder="••••••••"
+            style="width:100%;padding:11px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:13px;outline:none"
+            onkeydown="if(event.key==='Enter')connecterUsager()">
+        </div>
+        <div id="auth-error" style="display:none;color:#ff8f8f;font-size:12px;text-align:center;background:rgba(231,76,60,.14);border:1px solid rgba(231,76,60,.32);padding:9px 12px;border-radius:8px;margin-bottom:12px"></div>
+        <button onclick="connecterUsager()"
+          style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">
+          Se connecter
+        </button>
+        <button class="lp-back" onclick="retourSiteSelect()">← Retour</button>
+        <div style="text-align:center;margin-top:12px">
+          <button onclick="demandeResetMdp()" type="button"
+            style="background:none;border:none;color:rgba(57,201,168,.9);font-size:12px;cursor:pointer;text-decoration:underline;padding:0">
+            🔑 Mot de passe oublié ?
+          </button>
+        </div>
+        <p style="color:rgba(255,255,255,.35);font-size:10px;text-align:center;margin-top:8px">
+          Compte inexistant ? Contactez <strong style="color:var(--mint)">teamgarantie@geauto.fr</strong>
+        </p>
+      </div>
+    </div>
+
+    <!-- Étape 3 : TeamGarantie -->
+    <div id="lp-step3" style="display:none;width:100%">
+      <p style="color:rgba(255,255,255,.6);font-size:12px;text-align:center;margin-bottom:16px">
+        Connexion <span style="color:var(--mint);font-weight:700">TeamGarantie</span>
+      </p>
+      <div style="margin-bottom:12px">
+        <label style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">E-mail TeamGarantie</label>
+        <input type="email" id="team-email" placeholder="teamgarantie@geauto.fr"
+          style="width:100%;padding:11px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:13px;outline:none"
+          onkeydown="if(event.key==='Enter')document.getElementById('team-pwd').focus()">
+      </div>
+      <div style="margin-bottom:14px">
+        <label style="color:rgba(255,255,255,.6);font-size:11px;font-weight:600;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px">Mot de passe</label>
+        <input type="password" id="team-pwd" placeholder="••••••••"
+          style="width:100%;padding:11px 14px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:13px;outline:none"
+          onkeydown="if(event.key==='Enter')connecterTeam()">
+      </div>
+      <div id="team-error" style="display:none;color:#ff8f8f;font-size:12px;text-align:center;background:rgba(231,76,60,.14);border:1px solid rgba(231,76,60,.32);padding:9px 12px;border-radius:8px;margin-bottom:12px"></div>
+      <button onclick="connecterTeam()"
+        style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer">
+        Se connecter
+      </button>
+      <div style="text-align:center;margin-top:10px">
+        <button onclick="demandeResetMdp()" type="button"
+          style="background:none;border:none;color:rgba(255,255,255,.55);font-size:12px;cursor:pointer;text-decoration:underline;padding:0">
+          🔑 Mot de passe oublié ?
+        </button>
+      </div>
+      <button class="lp-back" onclick="retourStep1Team()">← Retour</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL MOT DE PASSE (compat) ══ -->
+<div id="pwd-modal">
+  <div class="pm-box">
+    <h3>🔐 Accès TeamGarantie</h3>
+    <p>Saisissez votre mot de passe pour accéder à l'espace de validation.</p>
+    <div class="field">
+      <label>Mot de passe</label>
+      <input type="password" id="pwd-input" placeholder="••••••••••••" onkeydown="if(event.key==='Enter')submitPwd()">
+      <div class="pm-error" id="pwd-error">Mot de passe incorrect.</div>
+    </div>
+    <button class="btn-std" style="width:100%;margin-top:14px;padding:12px" onclick="submitPwd()">Se connecter</button>
+    <button class="vm-btn-cancel" style="width:100%;margin-top:8px" onclick="closePwdModal()">Annuler</button>
+  </div>
+</div>
+
+<!-- ══ SUCCESS OVERLAY ══ -->
+<div id="success-overlay">
+  <div class="success-box">
+    <div class="success-icon" style="font-size:52px">✅</div>
+    <h2>Demande envoyée !</h2>
+    <p>Votre demande a été transmise à <strong>teamgarantie@geauto.fr</strong></p>
+    <div class="success-details" id="success-details"></div>
+    <p style="font-size:11px;color:var(--muted)">Votre demande est enregistrée. Son suivi se fait dans l'onglet « Historique ».</p>
+
+    <!-- BLOC DOCUMENTS CCR (affiché uniquement pour une demande CCR) -->
+    <div id="ccr-docs-block" style="display:none;margin:18px 0;padding:16px;background:#EAF1FB;border:1px solid #B8CCE8;border-radius:12px;text-align:left">
+      <div style="font-weight:700;font-size:14px;color:#2C5AA0;margin-bottom:4px;text-align:center">📎 Documents à envoyer</div>
+      <p style="font-size:11.5px;color:var(--muted);text-align:center;margin:0 0 12px">Pour une demande CCR, transmettez les documents à la TeamGarantie par e-mail.</p>
+      <div style="font-size:12.5px;font-weight:600;margin-bottom:6px">Documents généralement attendus :</div>
+      <div id="ccr-doc-list" style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
+        <label class="ccr-doc"><input type="checkbox" checked> Copie de l'ordre de réparation (OR)</label>
+        <label class="ccr-doc"><input type="checkbox" checked> Devis / facture au taux garantie</label>
+        <label class="ccr-doc"><input type="checkbox"> Photos de la pièce / du dommage</label>
+        <label class="ccr-doc"><input type="checkbox"> Historique d'entretien du véhicule</label>
+        <label class="ccr-doc"><input type="checkbox"> Feuille commentaire technicien</label>
+        <label class="ccr-doc"><input type="checkbox"> IQ généré</label>
+      </div>
+      <button onclick="envoyerDocumentsCCR()" style="width:100%;padding:10px;background:#2C5AA0;color:#fff;border:none;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">📧 Préparer l'e-mail avec ces documents</button>
+      <p style="font-size:10.5px;color:var(--muted);margin:8px 0 0;text-align:center">L'e-mail s'ouvre pré-rempli : joignez vos fichiers depuis votre messagerie, puis envoyez.</p>
+    </div>
+
+    <!-- BLOC CONFIRMATION PAR E-MAIL (affiché uniquement pour une demande Kulanz) -->
+    <div id="kulanz-confirm-block" style="display:none;margin:16px 0;padding:14px;background:#E4F3F4;border:1px solid #A9DCE0;border-radius:12px;text-align:center">
+      <div style="font-weight:700;font-size:13.5px;color:#0A7280;margin-bottom:4px">📧 Confirmation par e-mail</div>
+      <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Recevez le récapitulatif de votre demande dans votre messagerie (TeamGarantie en copie).</p>
+      <button type="button" onclick="envoyerConfirmationKulanz()" style="width:100%;padding:10px;background:#0A7280;color:#fff;border:none;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">📧 Envoyer l'e-mail de confirmation</button>
+    </div>
+
+    <button class="btn-new" onclick="nouvelleDemande()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Nouvelle demande
+    </button>
+  </div>
+</div>
+
+<!-- ══ HEADER ══ -->
+<header id="main-header">
+  <div class="h-top">
+    <div class="h-logo">Team Garantie <span>GEA – VW</span></div>
+    <div class="h-right">
+      <a href="tuto.html" target="_blank">📖 Guide</a>
+      <div class="h-site-label">
+        <span>Site sélectionné</span>
+        <span id="h-site-name">—</span>
+      </div>
+      <div class="h-db">
+        <div class="h-db-dot" id="db-dot"></div>
+        <span class="h-db-txt">DB</span>
+      </div>
+      <div class="h-alert" id="h-alert">
+        <span class="h-alert-dot"></span>
+        <span id="h-alert-txt">En attente</span>
+      </div>
+      <div class="h-user" id="h-user">
+        <span class="h-role" id="h-role"></span>
+        <button class="btn-logout" onclick="changerMonMdp()" title="Changer mon mot de passe" style="border-color:var(--accent-line);color:var(--accent-d)">
+          🔑 Mot de passe
+        </button>
+        <button class="btn-logout" id="btn-debloquer" onclick="ouvrirDeblocage()" title="Envoyer un lien de réinitialisation à un utilisateur bloqué" style="display:none;border-color:#F0D5A8;color:#B26A00">
+          🆘 Débloquer un utilisateur
+        </button>
+        <button class="btn-logout" onclick="deconnecter()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Déconnexion
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bandeau d'alerte : mode hors ligne (Firebase indisponible) -->
+  <div id="offline-banner" style="display:none;background:#C0392B;color:#fff;text-align:center;padding:10px 14px;font-size:13px;font-weight:600;line-height:1.4">
+    ⚠ Mode hors ligne — connexion à la base interrompue. Les données affichées peuvent ne pas être à jour.
+    <button onclick="reconnecterFirebase()" style="margin-left:8px;background:#fff;color:#C0392B;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Réessayer</button>
+  </div>
+
+  <!-- Bandeau : mode test (données séparées) -->
+  <div id="test-banner" style="display:none;background:repeating-linear-gradient(45deg,#FFE08A,#FFE08A 12px,#FFD54F 12px,#FFD54F 24px);color:#5D4300;text-align:center;padding:8px 14px;font-size:13px;font-weight:700">
+    🧪 MODE TEST — les demandes créées ici sont séparées des vraies demandes. Les e-mails commencent par [TEST].
+  </div>
+
+  <!-- Bandeau : demandes CCR sans mise à jour (TeamGarantie) -->
+  <div id="ccr-alert-banner" style="display:none;background:#FDF3E4;color:#7A4A00;border-bottom:1px solid #F0D5A8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
+
+  <!-- Bandeau : documentation requise (côté usager) -->
+  <div id="doc-required-banner" class="doc-banner" style="display:none"></div>
+
+  <!-- Barre de sélection des sites (TeamGarantie) -->
+  <div class="site-bar" id="site-bar" style="display:none">
+    <span class="site-bar-label">Sélectionner un site</span>
+    <button class="s-btn" onclick="selectSite(this,'Audi Hœnheim')">Audi Hœnheim</button>
+    <button class="s-btn" onclick="selectSite(this,'Audi Obernai')">Audi Obernai</button>
+    <button class="s-btn" onclick="selectSite(this,'SEAT Hœnheim')">SEAT Hœnheim</button>
+    <button class="s-btn" onclick="selectSite(this,'SEAT Illkirch')">SEAT Illkirch</button>
+    <button class="s-btn" onclick="selectSite(this,'SKODA Hœnheim')">SKODA Hœnheim</button>
+    <button class="s-btn" onclick="selectSite(this,'SKODA Obernai')">SKODA Obernai</button>
+    <button class="s-btn" onclick="selectSite(this,'VW Bischheim')">VW Bischheim</button>
+    <button class="s-btn" onclick="selectSite(this,'VW Illkirch')">VW Illkirch</button>
+    <button class="s-btn" onclick="selectSite(this,'VW Obernai')">VW Obernai</button>
+  </div>
+
+  <!-- Dashboard TeamGarantie -->
+  <div class="dash-wrap" id="dash-wrap">
+    <div class="dash-title">Vue d'ensemble — Demandes par site</div>
+    <div class="dash-grid" id="dash-grid"></div>
+  </div>
+
+  <!-- Onglets -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
+    <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
+    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique</button>
+  </div>
+
+  <!-- Type de demande -->
+  <div class="type-bar" id="type-bar">
+    <div class="type-toggle">
+      <button class="t-btn active" id="btn-k" onclick="setType('K')">Demande KULANZ</button>
+      <button class="t-btn" id="btn-c" onclick="setType('C')">Demande CCR</button>
+    </div>
+    <button id="btn-copy-kulanz" onclick="copyKulanz()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      Copier les données depuis Kulanz
+    </button>
+  </div>
+</header>
+
+<!-- ══ PAGE FORMULAIRE ══ -->
+<div id="page-form" class="page active">
+<main>
+  <form id="mainForm" onsubmit="return false">
+    <input type="hidden" id="f-site" name="site">
+    <input type="hidden" id="f-type" name="type_demande" value="Kulanz">
+
+    <!-- Section 1 : véhicule -->
+    <div class="f-section">
+      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div></div>
+      <div class="f-body">
+        <div class="grid2">
+          <div class="field ac-wrap">
+            <label>Numéro de châssis <span class="req">*</span></label>
+            <input type="text" id="chassis" name="chassis" placeholder="Ex : WAUZZZ8R3LA000000" maxlength="17" autocomplete="off" oninput="onChassis(this)">
+            <div class="ac-list" id="chassis-ac"></div>
+            <span class="hint" id="chassis-hint">0 / 17 caractères</span>
+          </div>
+          <div class="field">
+            <label>Kilométrage <span class="req">*</span></label>
+            <input type="number" name="kilometrage" placeholder="Ex : 45000" min="0" oninput="saveDraft()">
+          </div>
+          <div class="field">
+            <label>N° Ordre de Réparation <span class="req">*</span></label>
+            <input type="text" id="or-num" name="or_number" placeholder="000123" maxlength="6" oninput="onOR(this)">
+            <span class="hint" id="or-hint">0 / 6 chiffres</span>
+          </div>
+          <div class="field">
+            <label>Date de l'OR <span class="req">*</span></label>
+            <input type="date" name="date_or" oninput="saveDraft()">
+          </div>
+          <div class="field" id="site-field" style="display:none">
+            <label>Site</label>
+            <input type="text" id="site-display" readonly>
+          </div>
+          <div class="field">
+            <label>KVPS</label>
+            <input type="text" id="kvps" name="kvps" placeholder="Ex : 02155">
+          </div>
+          <div class="field">
+            <label>Nom du demandeur <span class="req">*</span></label>
+            <input type="text" name="conseiller_client" placeholder="Prénom Nom" oninput="saveDraft()">
+          </div>
+          <div class="field col2">
+            <label>Votre e-mail <span class="req">*</span></label>
+            <input type="text" name="email_usager" placeholder="prenom.nom@geauto.fr" oninput="saveDraft()">
+            <span class="hint">Utilisé par la TeamGarantie pour vous recontacter si besoin</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2 : dommage -->
+    <div class="f-section">
+      <div class="f-head"><div class="f-num">2</div><div class="f-title">Nature du dommage</div></div>
+      <div class="f-body">
+        <div class="grid2">
+
+          <div class="field col2">
+            <label>Plainte du client <span class="req">*</span></label>
+            <textarea name="plainte_client" placeholder="LE CLIENT SIGNALE …" oninput="saveDraft()"></textarea>
+          </div>
+
+          <!-- RECHERCHE UNIQUE pièce ou code dommage (parcours simplifié) -->
+          <div class="field col2">
+            <label>Pièce ou code dommage <span class="req">*</span></label>
+            <div class="ss-wrap" id="ss-piece">
+              <button type="button" class="ss-btn" id="ss-piece-btn" onclick="ssToggle('piece')">
+                <span class="ss-txt" id="ss-piece-txt">🔍 Tapez le nom de la pièce ou le code…</span>
+                <span class="ss-arr">▼</span>
+              </button>
+              <div class="ss-drop" id="ss-piece-drop">
+                <div class="ss-search-row"><span>🔍</span><input class="ss-inp" id="ss-piece-inp" placeholder="Ex : pompe à eau, calculateur, 9193…" oninput="ssFilter('piece',this.value)"></div>
+                <div class="ss-meta"><span id="ss-piece-cnt"></span><button class="ss-clr" onclick="ssClear('piece')">✕ Effacer</button></div>
+                <div class="ss-opts" id="ss-piece-opts"></div>
+                <div class="ss-manual-row">
+                  <span>✏ Saisie manuelle :</span>
+                  <input class="ss-manual-inp" id="ss-piece-manual" placeholder="Désignation libre…">
+                  <button class="ss-manual-ok" onclick="piecemanualConfirm()">OK</button>
+                </div>
+              </div>
+            </div>
+            <span class="hint" id="ss-piece-hint">Choisissez la pièce : la catégorie, la rubrique et le code se remplissent automatiquement.</span>
+          </div>
+
+          <!-- Récapitulatif lecture seule (rempli automatiquement après choix de la pièce) -->
+          <div class="field col2" id="dommage-recap" style="display:none">
+            <div style="background:var(--accent-soft,#E4F3F4);border:1px solid var(--accent-line,#A9DCE0);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.8">
+              <div><strong>Catégorie :</strong> <span id="recap-cat">—</span></div>
+              <div><strong>Rubrique :</strong> <span id="recap-rub">—</span></div>
+              <div><strong>Désignation :</strong> <span id="recap-desig">—</span></div>
+              <div><strong>Code dommage :</strong> <span id="recap-dom" style="font-weight:700;color:var(--accent-d,#0A7280)">—</span></div>
+            </div>
+          </div>
+
+          <!-- Mode avancé : champs détaillés (catégorie/rubrique/désignation/code) repliables -->
+          <div class="field col2">
+            <button type="button" onclick="toggleAvance()" id="btn-avance" style="background:none;border:none;color:var(--accent-d,#0A7280);font-size:12px;text-decoration:underline;cursor:pointer;padding:0">▸ Mode détaillé (catégorie → rubrique → désignation, ou saisie manuelle)</button>
+          </div>
+
+          <!-- Catégorie -->
+          <div class="field col2 avance-field" style="display:none">
+            <label>Catégorie</label>
+            <input type="hidden" id="dom-cat" name="categorie_dommage">
+            <div class="cat-btns" id="cat-btns">
+              <button type="button" class="cat-btn" data-cat="Ensemble motopropulseur" onclick="selectCat(this)">⚙ Motopropulseur</button>
+              <button type="button" class="cat-btn" data-cat="Transmission"            onclick="selectCat(this)">🔧 Transmission</button>
+              <button type="button" class="cat-btn" data-cat="Trains roulants"         onclick="selectCat(this)">🛞 Trains roulants</button>
+              <button type="button" class="cat-btn" data-cat="Carrosserie"             onclick="selectCat(this)">🚗 Carrosserie</button>
+              <button type="button" class="cat-btn" data-cat="Chauffage-Ventilation-Climatiseur" onclick="selectCat(this)">❄ Chauffage / Clim</button>
+              <button type="button" class="cat-btn" data-cat="Equipement electrique"  onclick="selectCat(this)">⚡ Équip. électrique</button>
+              <button type="button" class="cat-btn manual"                             onclick="selectCatManual()">✏ Saisie libre</button>
+            </div>
+            <div class="cat-manual-row" id="cat-manual-row">
+              <input class="cat-manual-inp" id="cat-manual-inp" placeholder="Saisir une catégorie libre…">
+              <button class="cat-manual-ok" onclick="catManualConfirm()">OK</button>
+              <button class="cat-reset"     onclick="resetCat()">✕</button>
+            </div>
+            <span class="hint" id="cat-hint"></span>
+          </div>
+
+          <!-- Rubrique : étape de la cascade Catégorie → Rubrique → Désignation → Code -->
+          <input type="hidden" id="rub-val" name="rubrique_dommage">
+          <div class="field col2 avance-field" id="rub-field" style="display:none">
+            <label>Rubrique</label>
+            <div class="ss-wrap" id="ss-rub">
+              <button type="button" class="ss-btn" id="ss-rub-btn" onclick="ssToggle('rub')">
+                <span class="ss-txt" id="ss-rub-txt">🔍 Rechercher une rubrique…</span>
+                <span class="ss-arr">▼</span>
+              </button>
+              <div class="ss-drop" id="ss-rub-drop">
+                <div class="ss-search-row"><span>🔍</span><input class="ss-inp" id="ss-rub-inp" placeholder="Rubrique…" oninput="ssFilter('rub',this.value)"></div>
+                <div class="ss-meta"><span id="ss-rub-cnt"></span><button class="ss-clr" onclick="ssClear('rub')">✕ Effacer</button></div>
+                <div class="ss-opts" id="ss-rub-opts"></div>
+                <div class="ss-manual-row">
+                  <span>✏ Saisie manuelle :</span>
+                  <input class="ss-manual-inp" id="ss-rub-manual" placeholder="Ex : Moteur assemblé…">
+                  <button class="ss-manual-ok" onclick="ssManualConfirmRub()">OK</button>
+                </div>
+              </div>
+            </div>
+            <span class="hint" id="ss-rub-hint"></span>
+          </div>
+
+          <!-- Désignation pièce -->
+          <div class="field avance-field" style="display:none">
+            <label>Désignation pièce</label>
+            <div class="ss-wrap" id="ss-desig">
+              <input type="hidden" id="desig-val" name="desig_piece">
+              <button type="button" class="ss-btn" id="ss-desig-btn" onclick="ssToggle('desig')">
+                <span class="ss-txt" id="ss-desig-txt">🔍 Rechercher une désignation…</span>
+                <span class="ss-arr">▼</span>
+              </button>
+              <div class="ss-drop" id="ss-desig-drop">
+                <div class="ss-search-row"><span>🔍</span><input class="ss-inp" id="ss-desig-inp" placeholder="Libellé dommage…" oninput="ssFilter('desig',this.value)"></div>
+                <div class="ss-meta"><span id="ss-desig-cnt"></span><button class="ss-clr" onclick="ssClear('desig')">✕ Effacer</button></div>
+                <div class="ss-opts" id="ss-desig-opts"></div>
+                <div class="ss-manual-row">
+                  <span>✏ Saisie manuelle :</span>
+                  <input class="ss-manual-inp" id="ss-desig-manual" placeholder="Ex : Pompe à eau">
+                  <button class="ss-manual-ok" onclick="ssManualConfirmDesig()">OK</button>
+                </div>
+              </div>
+            </div>
+            <span class="hint" id="ss-desig-hint"></span>
+          </div>
+
+          <!-- Code dommage -->
+          <div class="field avance-field" style="display:none">
+            <label>Code dommage</label>
+            <div class="ss-wrap" id="ss-dom">
+              <input type="hidden" id="dom-val" name="code_dommage">
+              <input type="hidden" id="dom-lbl" name="code_dommage_label">
+              <button type="button" class="ss-btn" id="ss-dom-btn" onclick="ssToggle('dom')">
+                <span class="ss-txt" id="ss-dom-txt">🔍 Rechercher par code ou libellé…</span>
+                <span class="ss-arr">▼</span>
+              </button>
+              <div class="ss-drop" id="ss-dom-drop">
+                <div class="ss-search-row"><span>🔍</span><input class="ss-inp" id="ss-dom-inp" placeholder="Code ou libellé…" oninput="ssFilter('dom',this.value)"></div>
+                <div class="ss-meta"><span id="ss-dom-cnt"></span><button class="ss-clr" onclick="ssClear('dom')">✕ Effacer</button></div>
+                <div class="ss-opts" id="ss-dom-opts"></div>
+                <div class="ss-manual-row">
+                  <span>✏ Saisie manuelle :</span>
+                  <input class="ss-manual-inp" id="ss-dom-manual" placeholder="Ex : 1001 ou A01" oninput="ssManualInput('dom',this.value)">
+                  <button class="ss-manual-ok" onclick="ssManualConfirm('dom')">OK</button>
+                </div>
+              </div>
+            </div>
+            <span class="hint" id="ss-dom-hint"></span>
+          </div>
+
+          <!-- Code avarie -->
+          <div class="field">
+            <label>Code avarie <span class="req">*</span></label>
+            <div class="ss-wrap" id="ss-ava">
+              <input type="hidden" id="ava-val" name="code_avarie">
+              <input type="hidden" id="ava-lbl" name="code_avarie_label">
+              <button type="button" class="ss-btn" id="ss-ava-btn" onclick="ssToggle('ava')">
+                <span class="ss-txt" id="ss-ava-txt">🔍 Sélectionner un code avarie…</span>
+                <span class="ss-arr">▼</span>
+              </button>
+              <div class="ss-drop" id="ss-ava-drop">
+                <div class="ss-search-row"><span>🔍</span><input class="ss-inp" id="ss-ava-inp" placeholder="Code ou libellé…" oninput="ssFilter('ava',this.value)"></div>
+                <div class="ss-meta"><span id="ss-ava-cnt"></span><button class="ss-clr" onclick="ssClear('ava')">✕ Effacer</button></div>
+                <div class="ss-opts" id="ss-ava-opts"></div>
+                <div class="ss-manual-row">
+                  <span>✏ Saisie manuelle :</span>
+                  <input class="ss-manual-inp" id="ss-ava-manual" placeholder="Ex : 0010" oninput="ssManualInput('ava',this.value)">
+                  <button class="ss-manual-ok" onclick="ssManualConfirm('ava')">OK</button>
+                </div>
+              </div>
+            </div>
+            <span class="hint" id="ss-ava-hint"></span>
+          </div>
+
+          <!-- Emplacement -->
+          <div class="field">
+            <label>Emplacement <span class="opt">(optionnel)</span></label>
+            <select name="emplacement" oninput="saveDraft()">
+              <option value="">— Sélectionner —</option>
+              <option>Gauche</option><option>Droit</option><option>Avant</option><option>Arrière</option>
+              <option>Avant gauche</option><option>Avant droit</option><option>Arrière gauche</option><option>Arrière droit</option><option>Non applicable</option>
+            </select>
+          </div>
+
+          <!-- Référence pièce -->
+          <div class="field col2">
+            <label>Référence pièce <span class="opt">(optionnel)</span></label>
+            <input type="text" name="ref_piece" placeholder="Ex : 8V0 123 456 A" oninput="saveDraft()">
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3 KULANZ -->
+    <div class="f-section k-section">
+      <div class="f-head"><div class="f-num">3</div><div class="f-title" id="kulanz-title">Vérifications KULANZ</div></div>
+      <div class="f-body" style="display:flex;flex-direction:column;gap:6px">
+        <div id="kulanz-questions"></div>
+        <div id="kulanz-nok-alert"></div>
+      </div>
+    </div>
+
+    <!-- Section 3 CCR — prérequis -->
+    <div class="f-section c-section" style="display:none">
+      <div class="f-head"><div class="f-num">3</div><div class="f-title">Prérequis CCR</div></div>
+      <div class="f-body">
+        <div class="info-box">Une demande <strong>KULANZ</strong> doit avoir été effectuée avant toute demande CCR.</div>
+        <div class="field"><label>Demande KULANZ effectuée ?</label>
+          <div class="radio-g"><label class="r-item"><input type="radio" name="kulanz_done" value="OUI"> Oui – joindre la KULANZ</label><label class="r-item"><input type="radio" name="kulanz_done" value="NON"> Non – effectuer d'abord</label></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4 CCR — pièces -->
+    <div class="f-section c-section" style="display:none">
+      <div class="f-head"><div class="f-num">4</div><div class="f-title">Pièces à fournir</div></div>
+      <div class="f-body">
+        <div class="chk-list">
+          <label class="chk-item"><input type="checkbox" name="pieces[]" value="Devis"><span class="chk-item-txt"><strong>Devis</strong> – sans forfait, sans diagnostic</span></label>
+        </div>
+
+        <div class="divider" style="margin:14px 0"></div>
+
+        <!-- Plan d'entretien ELSA : Oui / Non -->
+        <div class="field">
+          <label>Plan d'entretien numérique ELSA disponible ? <span class="req">*</span></label>
+          <div class="radio-g" style="gap:16px;margin-top:6px">
+            <label class="r-item"><input type="radio" name="elsa_dispo" value="OUI" onchange="onElsaChange()"> Oui</label>
+            <label class="r-item"><input type="radio" name="elsa_dispo" value="NON" onchange="onElsaChange()"> Non</label>
+          </div>
+        </div>
+
+        <!-- Bloc factures : affiché si ELSA = Non -->
+        <div id="factures-wrap" style="display:none;margin-top:12px">
+          <div class="info-box" style="background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);margin-bottom:10px">
+            Plan ELSA indisponible : merci de fournir les <strong>factures d'entretien</strong>.
+          </div>
+          <div class="chk-list">
+            <label class="chk-item"><input type="checkbox" name="pieces[]" value="Factures entretien réseau"><span class="chk-item-txt"><strong>Factures d'entretien – réseau</strong></span></label>
+            <label class="chk-item"><input type="checkbox" name="pieces[]" value="Factures entretien hors réseau"><span class="chk-item-txt"><strong>Factures d'entretien – hors réseau</strong></span></label>
+          </div>
+          <span class="hint" style="margin-top:6px">Si aucune facture, vous pouvez tout de même continuer.</span>
+        </div>
+
+        <div class="divider" style="margin:14px 0"></div>
+
+        <!-- IQ n° : 9 chiffres obligatoire -->
+        <div class="field">
+          <label>IQ n° <span class="req">*</span></label>
+          <input type="text" id="iq-num" name="iq_num" inputmode="numeric" maxlength="9" placeholder="9 chiffres" oninput="onIqInput(this)">
+          <span class="hint" id="iq-hint">0 / 9 chiffres</span>
+        </div>
+
+        <div class="divider" style="margin:14px 0"></div>
+
+        <div class="chk-list">
+          <label class="chk-item"><input type="checkbox" name="pieces[]" value="Feuille Commentaire Technicien"><span class="chk-item-txt"><strong>Feuille Commentaire Technicien</strong> avec diagnostic</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 5 CCR — CIG -->
+    <div class="f-section c-section" style="display:none">
+      <div class="f-head"><div class="f-num">5</div><div class="f-title">Règles CIG</div></div>
+      <div class="f-body">
+        <div class="info-box">Un CIG 70/30 de <strong>16 %</strong> est obligatoire.</div>
+        <div class="cig-box">
+          <div style="font-size:11px;font-weight:700;color:var(--accent-d);margin-bottom:10px;text-transform:uppercase">CIG appliqué</div>
+          <div class="radio-g" style="flex-direction:column;gap:10px">
+            <label class="r-item"><input type="radio" name="cig" value="standard_16"> CIG standard 16 %</label>
+            <label class="r-item" style="gap:10px"><input type="radio" name="cig" value="superieur" onchange="document.getElementById('cig-taux').disabled=!this.checked"> CIG supérieur à 16 % →
+              <input type="number" id="cig-taux" name="cig_taux" placeholder="…%" min="0" max="100" step="0.5" style="width:90px" disabled>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commentaires -->
+    <div class="f-section">
+      <div class="f-head"><div class="f-num" id="comm-num">4</div><div class="f-title">Commentaires</div></div>
+      <div class="f-body">
+        <div class="field">
+          <label>Commentaires <span class="opt">(optionnel)</span></label>
+          <textarea name="commentaires" rows="4" placeholder="Toute information utile…" oninput="saveDraft()"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Soumission -->
+    <div class="submit-area">
+      <div id="ccr-engagement-wrap" style="display:none;margin-bottom:12px">
+        <label class="chk-item" style="border:1.5px solid var(--accent-line);border-radius:10px;padding:13px 15px;background:var(--accent-soft)">
+          <input type="checkbox" id="chk-engagement" name="chk_engagement">
+          <span class="chk-item-txt" style="font-size:13px;line-height:1.55">
+            <strong>Je m'engage</strong> à joindre le formulaire <em>« Demande CCR »</em> ainsi que les documents
+            justificatifs nécessaires pour valider ma demande.<span class="req"> *</span>
+          </span>
+        </label>
+      </div>
+      <div id="form-progress-wrap" style="margin:6px 0 12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">
+          <span id="form-progress-label">Champs requis : 0 / 0</span>
+          <span><span id="form-saved-ind" style="color:var(--accent-d,#0A7280);opacity:0;transition:opacity .3s;margin-right:10px">✓ Enregistré</span><span id="form-progress-pct">0 %</span></span>
+        </div>
+        <div style="height:7px;background:var(--line,#e5e1d8);border-radius:5px;overflow:hidden">
+          <div id="form-progress-bar" style="height:100%;width:0%;background:var(--accent);transition:width .25s,background .25s"></div>
+        </div>
+      </div>
+      <p class="submit-note">En soumettant, le formulaire sera envoyé à <strong>teamgarantie@geauto.fr</strong></p>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btn-envoyer" onclick="envoyerFormulaire()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+          Envoyer la demande
+        </button>
+        <button type="button" class="btn-primary" id="btn-enregistrer-modifs" onclick="enregistrerModifsExistante()" style="display:none;background:#0A7280">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Enregistrer les modifications
+        </button>
+        <button type="button" class="btn-secondary" id="btn-pdf" onclick="genererPDF()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:15px;height:15px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Enregistrer en PDF
+        </button>
+      </div>
+    </div>
+  </form>
+</main>
+</div>
+
+<!-- ══ PAGE HISTORIQUE ══ -->
+<div id="page-histo" class="page">
+  <div class="histo-wrap">
+    <div class="histo-head">
+      <div class="histo-title" id="histo-title">Historique des demandes</div>
+      <div class="histo-filters">
+        <input type="text" id="f-search" oninput="renderHisto()" placeholder="🔍 Châssis, OR, conseiller…"
+          style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
+        <select id="f-stat-sel" onchange="renderHisto()">
+          <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
+        </select>
+        <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
+          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-retard" onchange="majFiltresSuivi()"> ⏰ En retard</label>
+          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-moi" onchange="majFiltresSuivi()"> 👤 Mes demandes</label>
+        </span>
+        <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
+        <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
+      </div>
+    </div>
+    <div class="histo-subtabs" style="display:flex;gap:8px;margin-bottom:14px">
+      <button type="button" id="htab-kulanz" class="htab active" onclick="setHistoType('Kulanz')"
+        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer">🔧 Kulanz <span id="htab-kulanz-cnt"></span></button>
+      <button type="button" id="htab-ccr" class="htab" onclick="setHistoType('CCR')"
+        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer">📋 CCR <span id="htab-ccr-cnt"></span></button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-n gold" id="s-total">0</div><div class="stat-l">Total</div></div>
+      <div class="stat-card"><div class="stat-n orange" id="s-wait">0</div><div class="stat-l">En attente</div></div>
+      <div class="stat-card"><div class="stat-n green" id="s-ok">0</div><div class="stat-l">Traitées</div></div>
+      <div class="stat-card"><div class="stat-n red" id="s-no">0</div><div class="stat-l">Sans participation</div></div>
+    </div>
+    <div class="table-box">
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr>
+            <th onclick="sortHisto('date')" style="cursor:pointer" title="Trier">Date <span id="sort-date"></span></th>
+            <th onclick="sortHisto('site')" style="cursor:pointer" title="Trier">Site <span id="sort-site"></span></th>
+            <th>Type</th>
+            <th onclick="sortHisto('or')" style="cursor:pointer" title="Trier">N° OR <span id="sort-or"></span></th>
+            <th>Châssis</th>
+            <th>Code dom.</th>
+            <th onclick="sortHisto('statut')" style="cursor:pointer" title="Trier">Statut <span id="sort-statut"></span></th>
+            <th>Responsable</th>
+            <th>Prise en charge</th><th>Commentaire</th><th>Action</th>
+          </tr></thead>
+          <tbody id="histo-body"></tbody>
+        </table>
+      </div>
+      <div id="histo-empty" class="empty-state" style="display:none">Aucune demande trouvée</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PANNEAU VALIDATION ══ -->
+<div id="sp-overlay" onclick="closeSP()"></div>
+<div id="side-panel">
+  <div class="sp-head">
+    <div><h3>Validation de la demande</h3><p id="sp-sub">—</p></div>
+    <button class="sp-close" onclick="closeSP()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="sp-body">
+    <div class="sp-sec">
+      <div class="sp-sec-title">Informations</div>
+      <div class="sp-info-grid">
+        <div class="sp-info"><div class="sp-info-l">Site</div><div class="sp-info-v" id="sp-site">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Type</div><div class="sp-info-v" id="sp-type">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">N° OR</div><div class="sp-info-v" id="sp-or">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Châssis</div><div class="sp-info-v" id="sp-chassis" style="font-size:11px">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Kilométrage</div><div class="sp-info-v" id="sp-km">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Code dommage</div><div class="sp-info-v" id="sp-dom" style="font-size:11px">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Code avarie</div><div class="sp-info-v" id="sp-ava" style="font-size:11px">—</div></div>
+        <div class="sp-info"><div class="sp-info-l">Date</div><div class="sp-info-v" id="sp-date">—</div></div>
+      </div>
+    </div>
+    <!-- Suivi CCR : référence, documents sur V:\, historique -->
+    <div class="sp-sec" id="sp-suivi-sec" style="display:none">
+      <div class="sp-sec-title">Documents <span style="float:right;font-family:monospace;color:var(--accent-d,#0A7280)" id="sp-ref"></span></div>
+      <div id="sp-docs-box"></div>
+      <div class="sp-sec-title" style="margin-top:14px">Historique</div>
+      <div id="sp-histo-list" class="sp-histo"></div>
+    </div>
+    <div class="sp-sec" id="sp-kulanz-sec" style="display:none">
+      <div class="sp-sec-title">Vérifications KULANZ</div>
+      <div id="sp-kulanz-list" style="font-size:12px;line-height:1.7"></div>
+    </div>
+    <div class="sp-sec">
+      <div class="sp-sec-title">Statut</div>
+      <div class="field">
+        <label>Nouveau statut</label>
+        <select class="sp-statut" id="sp-statut" onchange="onStatutChange()"></select>
+        <!-- Bouton étape suivante (workflow CCR) -->
+        <button type="button" id="sp-next-step" onclick="etapeSuivanteCCR()" style="display:none;width:100%;margin-top:10px;padding:9px;background:var(--accent-d,#0A7280);color:#fff;border:none;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">➡️ Passer à l'étape suivante</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>Traité par</label>
+        <select id="sp-responsable">
+          <option value="">— Sélectionner —</option>
+          <option value="Nico">Nico</option>
+          <option value="Marion">Marion</option>
+          <option value="Céline">Céline</option>
+          <option value="Tahir">Tahir</option>
+          <option value="Omar">Omar</option>
+        </select>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <label>Commentaire <span class="opt">(optionnel)</span></label>
+        <input type="text" id="sp-comment" placeholder="Ex : OK SAGA, dossier complet…">
+      </div>
+    </div>
+    <div class="sp-sec" id="sp-commerce" style="display:none">
+      <div class="sp-sec-title">Commerce de détail</div>
+      <table class="commerce-table">
+        <thead><tr><th>Poste</th><th>Prise en charge %</th></tr></thead>
+        <tbody>
+          <tr><td>Main d'œuvre</td><td><div class="pct"><input class="c-inp" id="c-mo" type="number" min="0" max="100" placeholder="0"><span>%</span></div></td></tr>
+          <tr><td>Pièces</td><td><div class="pct"><input class="c-inp" id="c-pi" type="number" min="0" max="100" placeholder="0"><span>%</span></div></td></tr>
+          <tr><td>MO extérieure</td><td><div class="pct"><input class="c-inp" id="c-moe" type="number" min="0" max="100" placeholder="0"><span>%</span></div></td></tr>
+          <tr><td>Pièces ext.</td><td><div class="pct"><input class="c-inp" id="c-pe" type="number" min="0" max="100" placeholder="0"><span>%</span></div></td></tr>
+        </tbody>
+      </table>
+      <div class="field" style="margin-top:12px">
+        <label>Type d'extension / Kulanz</label>
+        <input type="text" id="c-type-ext" placeholder="Ex : Extension de garantie…">
+      </div>
+    </div>
+    <div id="sp-pwd-err" class="sp-pwd-err">Session expirée. Reconnectez-vous.</div>
+  </div>
+  <div class="sp-footer">
+    <button class="sp-cancel" onclick="supprimerDemande()" id="sp-del-btn" style="border-color:var(--red-line,#EEB9B2);color:var(--red,#C0392B)">🗑 Effacer</button>
+    <button class="sp-cancel" onclick="closeSP()">Annuler</button>
+    <button class="sp-ok" id="sp-ok-btn" onclick="validerSP()">✔ Confirmer</button>
+  </div>
+</div>
+
+<!-- ══ MODAL VIDER HISTORIQUE ══ -->
+<!-- MODALE : résumé de la demande avant envoi -->
+<div id="recap-modal">
+  <div class="vm-box">
+    <div class="vm-icon">📋</div>
+    <div class="vm-title">Résumé de la demande</div>
+    <div class="vm-sub">Vérifiez les informations, puis confirmez l'envoi.</div>
+    <div id="recap-body"></div>
+    <div id="recap-warn" class="rc-warn" style="display:none"></div>
+    <div id="recap-ccr-note" class="vm-warn" style="display:none;margin-top:10px">⚠ Après confirmation : le PDF est généré et les instructions s'affichent.</div>
+    <div class="vm-btns">
+      <button type="button" class="vm-btn-cancel" onclick="fermerRecap()">✏️ Modifier</button>
+      <button type="button" class="vm-btn-confirm" id="recap-ok-btn" onclick="confirmerEnvoi()" style="background:#0A7280">✔ Confirmer l'envoi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : débloquer un utilisateur (envoi lien de réinitialisation) -->
+<div id="debloc-modal">
+  <div class="vm-box">
+    <div class="vm-icon">🆘</div>
+    <div class="vm-title">Débloquer un utilisateur</div>
+    <div class="vm-step active">
+      <div class="vm-sub">Envoie un <strong>lien de réinitialisation</strong> à un collègue qui ne peut plus se connecter. Il recevra un e-mail pour choisir un nouveau mot de passe.</div>
+      <div class="field">
+        <label>E-mail du compte bloqué <span class="req">*</span></label>
+        <input type="email" id="debloc-email" placeholder="prenom.nom@geauto.fr" onkeydown="if(event.key==='Enter')envoyerLienDeblocage()">
+        <div class="vm-pwd-err" id="debloc-err"></div>
+      </div>
+      <div id="debloc-ok" style="display:none;background:#E8F6EF;border:1px solid #A9DCC5;color:#0B7A6E;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-top:10px"></div>
+      <div class="vm-warn" style="margin-top:10px">💡 Si le collègue ne reçoit rien après 2 minutes, demandez-lui de vérifier ses spams. En dernier recours, contactez l'administrateur de l'application.</div>
+      <div class="vm-btns" style="margin-top:14px">
+        <button class="vm-btn-cancel" onclick="fermerDeblocage()">Fermer</button>
+        <button class="vm-btn-confirm" onclick="envoyerLienDeblocage()" style="background:#0A7280">📧 Envoyer le lien</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="vider-modal">
+  <div class="vm-box">
+    <div class="vm-icon">🗑️</div>
+    <div class="vm-title">Vider l'historique</div>
+    <div class="vm-step active" id="vm-step1">
+      <div class="vm-sub">Vous êtes sur le point de <strong>supprimer définitivement</strong> les demandes du site sélectionné.</div>
+      <div id="vm-site-label" style="margin-bottom:10px;font-weight:700;text-align:center"></div>
+      <div class="vm-warn">⚠ Cette action est irréversible. Les données seront effacées de la base Firebase.</div>
+      <div class="vm-btns">
+        <button class="vm-btn-cancel" onclick="closeViderModal()">Annuler</button>
+        <button class="vm-btn-confirm" onclick="viderStep2()">Oui, je veux tout effacer</button>
+      </div>
+    </div>
+    <div class="vm-step" id="vm-step2">
+      <div class="vm-sub">Confirmez votre identité pour autoriser la suppression.</div>
+      <div class="field">
+        <label>Mot de passe TeamGarantie <span class="req">*</span></label>
+        <input type="password" id="vider-pwd" placeholder="••••••••••••" onkeydown="if(event.key==='Enter')viderConfirm()">
+        <div class="vm-pwd-err" id="vider-pwd-err">Mot de passe incorrect.</div>
+      </div>
+      <div class="vm-btns" style="margin-top:14px">
+        <button class="vm-btn-cancel" onclick="closeViderModal()">Annuler</button>
+        <button class="vm-btn-confirm" id="vider-ok-btn" onclick="viderConfirm()">🗑 Supprimer définitivement</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<!-- Données (codes dommage, avarie) -->
+<script src="js/data.js"></script>
+<!-- Application -->
+<script src="js/app.js"></script>
+<!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
+<script src="js/ccr-suivi.js"></script>
+
+<script>
+// ══════════════════════════════════════════════════
+// FIREBASE AUTH — connexion @geauto.fr
+// (ces fonctions pilotent la page de connexion ci-dessus)
+// ══════════════════════════════════════════════════
+
+function choisirSite(site) {
+  if (typeof G === 'undefined') { alert('Erreur init. Rechargez la page.'); return; }
+  G.site = site;
+  var el = document.getElementById('lp-site-choisi');
+  if (el) el.textContent = site;
+  document.getElementById('lp-site-select').style.display = 'none';
+  document.getElementById('lp-auth-form').style.display   = 'block';
+  setTimeout(function(){ var e=document.getElementById('auth-email'); if(e) e.focus(); }, 100);
+}
+
+function retourSiteSelect() {
+  document.getElementById('lp-auth-form').style.display  = 'none';
+  document.getElementById('lp-site-select').style.display = 'block';
+  var er = document.getElementById('auth-error');
+  if (er) er.style.display = 'none';
+}
+
+function connecterUsager() {
+  var email = (document.getElementById('auth-email').value || '').trim();
+  var pwd   =  document.getElementById('auth-pwd').value   || '';
+  var err   =  document.getElementById('auth-error');
+  var btn   =  document.querySelector('#lp-auth-form button[onclick="connecterUsager()"]');
+
+  if (!email) { showAuthError('Saisissez votre e-mail.'); document.getElementById('auth-email').focus(); return; }
+  if (!email.toLowerCase().endsWith('@geauto.fr')) { showAuthError('Utilisez votre e-mail @geauto.fr'); document.getElementById('auth-email').focus(); return; }
+  if (typeof isTeamEmail === 'function' && isTeamEmail(email)) {
+    showAuthError('Ce compte a un accès TeamGarantie. Utilisez le bouton « TeamGarantie ».');
+    document.getElementById('auth-email').focus(); return;
+  }
+  if (!pwd)   { showAuthError('Saisissez votre mot de passe.'); document.getElementById('auth-pwd').focus(); return; }
+  if (err) err.style.display = 'none';
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Connexion en cours…'; }
+
+  if (!firebase.apps || !firebase.apps.length) {
+    if (typeof initFirebase === 'function') initFirebase();
+  }
+
+  firebase.auth().signInWithEmailAndPassword(email, pwd)
+    .then(function() {
+      G.role = 'usager';
+      if (btn) { btn.disabled = false; btn.textContent = 'Se connecter'; }
+      ouvrirApp();
+    })
+    .catch(function(e) {
+      var msg = 'E-mail ou mot de passe incorrect.';
+      if (e.code === 'auth/user-not-found')    msg = 'Compte introuvable. Contactez teamgarantie@geauto.fr';
+      if (e.code === 'auth/wrong-password')    msg = 'Mot de passe incorrect.';
+      if (e.code === 'auth/invalid-credential')msg = 'E-mail ou mot de passe incorrect.';
+      if (e.code === 'auth/invalid-email')     msg = 'Format e-mail invalide.';
+      if (e.code === 'auth/too-many-requests') msg = 'Trop de tentatives. Réessayez dans quelques minutes.';
+      if (e.code === 'auth/network-request-failed') msg = 'Erreur réseau. Vérifiez votre connexion.';
+      if (e.message && e.message.indexOf('400') >= 0) msg = 'Erreur de configuration. Vérifiez les domaines autorisés Firebase.';
+      showAuthError(msg);
+      if (btn) { btn.disabled = false; btn.textContent = 'Se connecter'; }
+    });
+}
+
+function showAuthError(msg) {
+  var er = document.getElementById('auth-error');
+  if (er) { er.textContent = msg; er.style.display = 'block'; }
+}
+
+// Affiche UNE seule étape du login (1 = choix, 2 = usager, 3 = TeamGarantie)
+// et masque systématiquement les deux autres pour éviter tout doublon d'affichage.
+function lpShowStep(n) {
+  ['lp-step1','lp-step2','lp-step3'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.style.display = (id === 'lp-step'+n) ? 'block' : 'none';
+  });
+}
+
+// Redéfinitions : garantissent qu'une seule étape est visible à la fois
+function showStep1() { lpShowStep(1); }
+function showStep2() {
+  lpShowStep(2);
+  // Sous-étape usager : sélection du site d'abord, formulaire ensuite
+  var sel = document.getElementById('lp-site-select'); if (sel) sel.style.display = 'block';
+  var af  = document.getElementById('lp-auth-form');   if (af)  af.style.display  = 'none';
+}
+
+function showLoginTeam() {
+  lpShowStep(3);
+  setTimeout(function(){ var e=document.getElementById('team-email'); if(e) e.focus(); }, 100);
+}
+
+function connecterTeam() {
+  var email = (document.getElementById('team-email').value || '').trim();
+  var pwd   =  document.getElementById('team-pwd').value   || '';
+  var err   =  document.getElementById('team-error');
+  var btn   =  document.querySelector('#lp-step3 button[onclick="connecterTeam()"]');
+
+  if (!email) { if(err){err.textContent='Saisissez votre e-mail.';err.style.display='block';} return; }
+  if (!pwd)   { if(err){err.textContent='Saisissez votre mot de passe.';err.style.display='block';} return; }
+  if (err) err.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = 'Connexion…'; }
+
+  if (!firebase.apps || !firebase.apps.length) {
+    if (typeof initFirebase === 'function') initFirebase();
+  }
+
+  firebase.auth().signInWithEmailAndPassword(email, pwd)
+    .then(function(cred) {
+      var mail = cred.user.email || '';
+      if (typeof isTeamEmail !== 'function' || !isTeamEmail(mail)) {
+        firebase.auth().signOut();
+        if(err){err.textContent='Accès TeamGarantie non autorisé pour ce compte.';err.style.display='block';}
+        if(btn){btn.disabled=false;btn.textContent='Se connecter';}
+        return;
+      }
+      G.role = 'team';
+      G.site = '';
+      if(btn){btn.disabled=false;btn.textContent='Se connecter';}
+      ouvrirApp();
+    })
+    .catch(function(e) {
+      var msg = 'E-mail ou mot de passe incorrect.';
+      if (e.code==='auth/user-not-found')     msg = 'Compte introuvable.';
+      if (e.code==='auth/wrong-password')     msg = 'Mot de passe incorrect.';
+      if (e.code==='auth/invalid-credential') msg = 'E-mail ou mot de passe incorrect.';
+      if (e.code==='auth/invalid-email')      msg = 'Format e-mail invalide.';
+      if (e.code==='auth/too-many-requests')  msg = 'Trop de tentatives. Réessayez plus tard.';
+      if (e.code==='auth/network-request-failed') msg = 'Erreur réseau.';
+      if(err){err.textContent=msg;err.style.display='block';}
+      if(btn){btn.disabled=false;btn.textContent='Se connecter';}
+    });
+}
+
+// "Mot de passe oublié ?" : envoi AUTOMATIQUE d'un e-mail de réinitialisation Firebase.
+// L'utilisateur reçoit un lien et redéfinit lui-même son mot de passe (aucune action TeamGarantie).
+function demandeResetMdp() {
+  var email = (document.getElementById('auth-email') ? document.getElementById('auth-email').value : '').trim();
+  if (!email) {
+    // essayer le champ e-mail de l'espace TeamGarantie si présent
+    var te = document.getElementById('team-email');
+    if (te && te.value) email = te.value.trim();
+  }
+  if (!email) { alert('Saisissez d\'abord votre e-mail @geauto.fr, puis cliquez sur « Mot de passe oublié ? ».'); var ae=document.getElementById('auth-email'); if(ae) ae.focus(); return; }
+  if (!email.toLowerCase().endsWith('@geauto.fr')) { alert('Utilisez votre e-mail @geauto.fr.'); return; }
+
+  if (!confirm('Envoyer un e-mail de réinitialisation de mot de passe à :\n\n' + email + '\n\nVous recevrez un lien pour définir un nouveau mot de passe.')) return;
+
+  if (typeof firebase === 'undefined' || !firebase.auth) {
+    alert('⚠️ Service indisponible. Contactez teamgarantie@geauto.fr.');
+    return;
+  }
+
+  firebase.auth().sendPasswordResetEmail(email)
+    .then(function() {
+      alert('✅ E-mail envoyé à ' + email + '\n\nConsultez votre boîte de réception (et les spams) et suivez le lien pour définir un nouveau mot de passe.\n\nLe lien est valable 1 heure.');
+    })
+    .catch(function(err) {
+      var msg = 'Impossible d\'envoyer l\'e-mail.';
+      if (err && err.code === 'auth/user-not-found') msg = 'Aucun compte trouvé avec cet e-mail.\nVérifiez l\'adresse ou contactez la TeamGarantie.';
+      else if (err && err.code === 'auth/invalid-email') msg = 'Adresse e-mail invalide.';
+      else if (err && err.code === 'auth/too-many-requests') msg = 'Trop de tentatives. Réessayez dans quelques minutes.';
+      else if (err && err.code === 'auth/network-request-failed') msg = 'Problème de connexion réseau. Vérifiez votre connexion et réessayez.';
+      console.warn('Reset MDP:', err);
+      alert('⚠️ ' + msg + '\n\nSi le problème persiste, contactez teamgarantie@geauto.fr.');
+    });
+}
+
+function retourStep1Team() {
+  var te = document.getElementById('team-email'); if (te) te.value = '';
+  var tp = document.getElementById('team-pwd');   if (tp) tp.value = '';
+  var er = document.getElementById('team-error'); if (er) er.style.display = 'none';
+  lpShowStep(1);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof initFirebase === 'function') initFirebase();
+});
+</script>
+</body>
+</html>

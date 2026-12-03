@@ -1,0 +1,436 @@
+'use strict';
+// ═══════════════════════════════════════════════════════════════════
+// SUIVI CCR — Option A
+//  1. Référence unique par demande (ex. CCR-261203-K7Q), reprise dans
+//     l'objet de tous les e-mails.
+//  2. Dépôt des documents depuis le site vers le dossier partagé V:\
+//     (Chrome / Edge) → statut « Documentation reçue » automatique.
+//  3. Historique daté de chaque intervention (qui / quoi / quand).
+//  4. Alertes : demandes CCR sans mise à jour depuis X jours.
+// Aucun document n'est envoyé sur Internet : seuls le nom des fichiers
+// et le chemin sont enregistrés dans Firebase.
+// ═══════════════════════════════════════════════════════════════════
+
+// ── Réglages ─────────────────────────────────────────────────────────
+var ALERTE_ORANGE_JOURS = 3;   // sans mise à jour depuis 3 jours → orange
+var ALERTE_ROUGE_JOURS  = 7;   // sans mise à jour depuis 7 jours → rouge
+var V_ROOT_LABEL        = 'V:\\'; // affiché devant le nom du dossier choisi
+// Statuts qui passent automatiquement à « Documentation reçue » quand on dépose des docs
+var CCR_AUTO_DOC_RECUE  = ['Demande envoyée', 'Complément requis'];
+// Prénom affiché dans « Responsable » pour chaque compte TeamGarantie
+var RESP_PAR_EMAIL = {
+  'omar.ruiz@geauto.fr': 'Omar',
+  'tahir.arifi@geauto.fr': 'Tahir',
+  'nicolas.pfeiffer@geauto.fr': 'Nico',
+  'celine.romburg@geauto.fr': 'Céline',
+  'marion.binaux@geauto.fr': 'Marion'
+};
+
+// ── Mode test ────────────────────────────────────────────────────────
+// Actif si l'adresse contient ?test=1 ou si le site est servi depuis /test/.
+// Les données vont dans « demandes_test » (jamais dans les vraies demandes),
+// les objets de mail commencent par [TEST] et aucune notification Web3Forms n'est envoyée.
+G.test = /[?&]test=1\b/.test(location.search) || /\/test\//.test(location.pathname);
+function nomNoeudDemandes() { return G.test ? 'demandes_test' : 'demandes'; }
+
+function afficherBandeauTest() {
+  var b = ge('test-banner');
+  if (b) b.style.display = G.test ? 'block' : 'none';
+}
+document.addEventListener('DOMContentLoaded', afficherBandeauTest);
+
+// ── Utilitaires ──────────────────────────────────────────────────────
+function cleDemande(d) { return 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, ''); }
+
+function emailConnecte() {
+  try { var u = firebase.auth().currentUser; return u ? (u.email || '') : ''; } catch (e) { return ''; }
+}
+function monPrenom() { return RESP_PAR_EMAIL[(emailConnecte() || '').toLowerCase()] || ''; }
+
+// Horodatage de création (l'id commence par Date.now())
+function tsCreation(d) { var n = parseInt(String(d.id), 10); return isNaN(n) ? 0 : n; }
+
+// Référence lisible et stable — calculée depuis l'id si elle n'a pas été enregistrée
+function refDemande(d) {
+  if (!d) return '';
+  if (d.ref) return d.ref;
+  if (d.type !== 'CCR') return '';
+  var ts = tsCreation(d);
+  if (!ts) return '';
+  var dt = new Date(ts);
+  var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var suf = (String(d.id).split('_')[1] || '').toUpperCase() || String(ts).slice(-3);
+  return 'CCR-' + String(dt.getFullYear()).slice(2) + p2(dt.getMonth() + 1) + p2(dt.getDate()) + '-' + suf;
+}
+
+// Dernière intervention connue (changement de statut, dépôt de docs…)
+function derniereMaj(d) { return d.maj_le || tsCreation(d); }
+function joursDepuis(ts) { return ts ? Math.floor((Date.now() - ts) / 86400000) : 0; }
+
+function ccrEnRetard(d) {
+  return d.type === 'CCR' && !statutEstTraite(d.statut) && joursDepuis(derniereMaj(d)) >= ALERTE_ORANGE_JOURS;
+}
+
+// Badge « ⏰ 5 j » pour le tableau
+function badgeAge(d) {
+  if (d.type !== 'CCR' || statutEstTraite(d.statut)) return '';
+  var j = joursDepuis(derniereMaj(d));
+  var bg = '#EEF2F3', fg = '#5B6B70', bd = '#D5DEE0';
+  if (j >= ALERTE_ROUGE_JOURS) { bg = '#FDECEA'; fg = '#C0392B'; bd = '#EEB9B2'; }
+  else if (j >= ALERTE_ORANGE_JOURS) { bg = '#FDF3E4'; fg = '#B26A00'; bd = '#F0D5A8'; }
+  var txt = j === 0 ? "aujourd'hui" : (j + ' j');
+  return '<span title="Dernière mise à jour il y a ' + j + ' jour(s)" style="display:inline-block;margin-top:4px;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:700;background:' + bg + ';color:' + fg + ';border:1px solid ' + bd + '">⏰ ' + txt + '</span>';
+}
+
+// Ajoute « maj_le » + une ligne d'historique à un objet de mise à jour Firebase.
+// (les clés « historique/xxx » sont des chemins : une seule écriture suffit)
+function tracer(update, action, statut) {
+  var t = Date.now();
+  update.maj_le = t;
+  var cle = 'h' + t + Math.random().toString(36).slice(2, 5);
+  var ligne = { t: t, action: action || '', par: emailConnecte() || G.site || '' };
+  if (statut) ligne.statut = statut;
+  update['historique/' + cle] = ligne;
+  return update;
+}
+
+// ── Filtres du tableau ───────────────────────────────────────────────
+G.filtreRetard = false;
+G.filtreMoi = false;
+
+function filtreSuiviOK(d) {
+  if (G.filtreRetard && !ccrEnRetard(d)) return false;
+  if (G.filtreMoi) {
+    var moi = monPrenom();
+    if (!moi || d.responsable !== moi) return false;
+  }
+  return true;
+}
+
+function majFiltresSuivi() {
+  var r = ge('f-retard'); G.filtreRetard = !!(r && r.checked);
+  var m = ge('f-moi');    G.filtreMoi    = !!(m && m.checked);
+  renderHisto();
+}
+
+// Options du filtre « statut » selon l'onglet (Kulanz / CCR)
+function majFiltreStatuts(type) {
+  var s = ge('f-stat-sel'); if (!s) return;
+  var list = (type === 'CCR') ? STATUTS_ORDRE_CCR : STATUTS_ORDRE;
+  var cur = s.value;
+  s.innerHTML = '<option value="">Tous statuts</option>' + list.map(function (st) {
+    return '<option value="' + esc(st) + '">' + esc(st) + '</option>';
+  }).join('');
+  s.value = list.indexOf(cur) !== -1 ? cur : '';
+  var box = ge('f-suivi-box');
+  if (box) box.style.display = (type === 'CCR' && G.role === 'team') ? 'flex' : 'none';
+  if (type !== 'CCR') { G.filtreRetard = false; G.filtreMoi = false; var r = ge('f-retard'); if (r) r.checked = false; var m = ge('f-moi'); if (m) m.checked = false; }
+}
+
+// ── Bandeau d'alerte TeamGarantie ────────────────────────────────────
+function renderAlertesCCR() {
+  var b = ge('ccr-alert-banner'); if (!b) return;
+  if (G.role !== 'team') { b.style.display = 'none'; return; }
+  var retard = (G.demandes || []).filter(ccrEnRetard);
+  if (!retard.length) { b.style.display = 'none'; return; }
+  var rouges = retard.filter(function (d) { return joursDepuis(derniereMaj(d)) >= ALERTE_ROUGE_JOURS; }).length;
+  var moi = monPrenom();
+  var miens = moi ? retard.filter(function (d) { return d.responsable === moi; }).length : 0;
+  b.innerHTML = '⚠️ <strong>' + retard.length + ' demande' + (retard.length > 1 ? 's' : '') + ' CCR</strong> sans mise à jour depuis plus de '
+    + ALERTE_ORANGE_JOURS + ' jours'
+    + (rouges ? ' (dont <strong>' + rouges + '</strong> depuis plus de ' + ALERTE_ROUGE_JOURS + ' jours)' : '')
+    + (miens ? ' — <strong>' + miens + '</strong> vous concerne' + (miens > 1 ? 'nt' : '') : '')
+    + ' <button type="button" onclick="voirRetardsCCR()" style="margin-left:8px;background:#fff;color:#B26A00;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Voir</button>';
+  b.style.display = 'block';
+}
+
+function voirRetardsCCR() {
+  [].forEach.call(document.querySelectorAll('.page'), function (p) { p.classList.remove('active'); });
+  [].forEach.call(document.querySelectorAll('.nav-tab'), function (t) { t.classList.remove('active'); });
+  G.histoMode = 'pending';
+  ge('page-histo').classList.add('active');
+  if (ge('tab-demandes')) ge('tab-demandes').classList.add('active');
+  if (ge('type-bar')) ge('type-bar').style.display = 'none';
+  setHistoType('CCR');
+  var r = ge('f-retard'); if (r) r.checked = true;
+  G.filtreRetard = true;
+  G.histoSort = { key: 'date', dir: 'asc' }; // les plus anciennes d'abord
+  renderHisto();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DOSSIER PARTAGÉ V:\  (File System Access API — Chrome / Edge)
+// Le « handle » du dossier choisi est mémorisé dans IndexedDB : on ne
+// le choisit qu'une fois par poste.
+// ═══════════════════════════════════════════════════════════════════
+var _vRoot = null;
+
+function fsSupporte() { return typeof window.showDirectoryPicker === 'function'; }
+
+function idb(op, val) {
+  return new Promise(function (resolve, reject) {
+    var req = indexedDB.open('gea-ccr', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+    req.onerror = function () { reject(req.error); };
+    req.onsuccess = function () {
+      var tx = req.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
+      var st = tx.objectStore('kv');
+      var r = (op === 'get') ? st.get('vroot') : st.put(val, 'vroot');
+      r.onsuccess = function () { resolve(r.result); };
+      r.onerror = function () { reject(r.error); };
+    };
+  });
+}
+
+function chargerDossierV() {
+  if (_vRoot) return Promise.resolve(_vRoot);
+  if (!fsSupporte() || !window.indexedDB) return Promise.resolve(null);
+  return idb('get').then(function (h) { _vRoot = h || null; return _vRoot; }).catch(function () { return null; });
+}
+
+// 'granted' | 'prompt' | 'denied' | 'none'
+function etatAccesV() {
+  return chargerDossierV().then(function (h) {
+    if (!h) return 'none';
+    return h.queryPermission({ mode: 'readwrite' });
+  }).catch(function () { return 'none'; });
+}
+
+function choisirDossierV() {
+  if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour déposer des documents.'); return; }
+  window.showDirectoryPicker({ id: 'gea-ccr', mode: 'readwrite' }).then(function (h) {
+    _vRoot = h;
+    return idb('put', h);
+  }).then(function () {
+    toast('✔ Dossier « ' + _vRoot.name + ' » enregistré.');
+    rafraichirDocsSP();
+  }).catch(function (e) {
+    if (e && e.name === 'AbortError') return;
+    console.warn('Choix dossier:', e);
+    toast('❌ Impossible d\'utiliser ce dossier.');
+  });
+}
+
+// Doit être appelé depuis un clic (le navigateur l'exige)
+function autoriserDossierV() {
+  chargerDossierV().then(function (h) {
+    if (!h) { choisirDossierV(); return; }
+    return h.requestPermission({ mode: 'readwrite' }).then(function (p) {
+      if (p === 'granted') toast('✔ Accès au dossier autorisé.');
+      else toast('⚠ Accès refusé.');
+      rafraichirDocsSP();
+    });
+  }).catch(function (e) { console.warn('Permission:', e); choisirDossierV(); });
+}
+
+function nomPropre(s) {
+  return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
+function annee(d) { var ts = tsCreation(d); return String(ts ? new Date(ts).getFullYear() : new Date().getFullYear()); }
+
+// Dossier de la demande : <année>\<réf>_<site>_OR<n>_<châssis>
+function sousDossier(d) {
+  if (d.dossier_docs) return d.dossier_docs;
+  return annee(d) + '/' + nomPropre(refDemande(d) + '_' + (d.site || '') + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
+}
+function cheminAffiche(d) {
+  var nom = _vRoot ? String(_vRoot.name || '') : '…';
+  var racine = /:/.test(nom) ? nom.replace(/\\$/, '') : V_ROOT_LABEL + nom; // racine du lecteur choisie directement
+  return racine + '\\' + sousDossier(d).replace(/\//g, '\\');
+}
+
+function ouvrirSousDossier(d, creer) {
+  return chargerDossierV().then(function (root) {
+    if (!root) throw new Error('Aucun dossier V: choisi');
+    var parts = sousDossier(d).split('/');
+    var p = Promise.resolve(root);
+    parts.forEach(function (n) {
+      p = p.then(function (dir) { return dir.getDirectoryHandle(n, { create: !!creer }); });
+    });
+    return p;
+  });
+}
+
+// Trouve un nom libre : « devis.pdf » → « devis (2).pdf »
+function nomLibre(dir, nom, n) {
+  n = n || 1;
+  var essai = nom;
+  if (n > 1) {
+    var i = nom.lastIndexOf('.');
+    essai = (i > 0) ? nom.slice(0, i) + ' (' + n + ')' + nom.slice(i) : nom + ' (' + n + ')';
+  }
+  return dir.getFileHandle(essai).then(function () {
+    return nomLibre(dir, nom, n + 1);
+  }, function () { return essai; });
+}
+
+function ecrireFichier(dir, file) {
+  var nom;
+  return nomLibre(dir, nomPropre(file.name) || 'document').then(function (n) {
+    nom = n;
+    return dir.getFileHandle(nom, { create: true });
+  }).then(function (fh) {
+    return fh.createWritable();
+  }).then(function (w) {
+    return w.write(file).then(function () { return w.close(); });
+  }).then(function () { return nom; });
+}
+
+// Dépose une liste de fichiers dans le dossier de la demande active
+function deposerDocuments(files) {
+  if (G.role !== 'team') return;
+  var d = getDemandeById(G.activeId);
+  if (!d || !files || !files.length) return;
+  files = [].slice.call(files);
+  if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour déposer des documents.'); return; }
+
+  etatAccesV().then(function (etat) {
+    if (etat !== 'granted') {
+      toast('⚠ Cliquez d\'abord sur « Autoriser l\'accès au dossier ».');
+      rafraichirDocsSP();
+      return;
+    }
+    var zone = ge('sp-docs-drop'); if (zone) zone.classList.add('busy');
+    var dir, noms = [];
+    return ouvrirSousDossier(d, true).then(function (h) {
+      dir = h;
+      // écriture une par une (évite les conflits de noms)
+      return files.reduce(function (p, f) {
+        return p.then(function () { return ecrireFichier(dir, f).then(function (n) { noms.push({ nom: n, taille: f.size }); }); });
+      }, Promise.resolve());
+    }).then(function () {
+      var update = { dossier_docs: sousDossier(d) };
+      var t = Date.now();
+      noms.forEach(function (x, i) {
+        update['docs/f' + t + '_' + i] = { nom: x.nom, taille: x.taille, t: t, par: emailConnecte() };
+      });
+      var changeStatut = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
+      var action = noms.length + ' document' + (noms.length > 1 ? 's' : '') + ' déposé' + (noms.length > 1 ? 's' : '') + ' : ' + noms.map(function (x) { return x.nom; }).join(', ');
+      if (changeStatut) update.statut = 'Documentation reçue';
+      if (!d.responsable && monPrenom()) update.responsable = monPrenom();
+      tracer(update, action.slice(0, 300), changeStatut ? 'Documentation reçue' : null);
+      return (demandesRef ? demandesRef.child(cleDemande(d)).update(update) : Promise.resolve()).then(function () {
+        toast('✔ ' + noms.length + ' document(s) enregistré(s) sur ' + V_ROOT_LABEL
+          + (changeStatut ? ' — statut : Documentation reçue' : ''));
+        if (changeStatut) {
+          var s = ge('sp-statut'); if (s) { s.value = 'Documentation reçue'; onStatutChange(); }
+        }
+        if (update.responsable) { var r = ge('sp-responsable'); if (r && !r.value) r.value = update.responsable; }
+      });
+    });
+  }).catch(function (e) {
+    console.warn('Dépôt documents:', e);
+    toast('❌ Échec de l\'enregistrement sur le dossier partagé.');
+  }).then(function () {
+    var zone = ge('sp-docs-drop'); if (zone) zone.classList.remove('busy');
+    var inp = ge('sp-docs-input'); if (inp) inp.value = '';
+    setTimeout(rafraichirDocsSP, 300);
+  });
+}
+
+// Ouvre un document dans un nouvel onglet (lecture depuis V:\)
+function ouvrirDocument(nom) {
+  var d = getDemandeById(G.activeId); if (!d) return;
+  var w = window.open('', '_blank'); // ouvert pendant le clic pour éviter le bloqueur de pop-up
+  ouvrirSousDossier(d, false).then(function (dir) {
+    return dir.getFileHandle(nom);
+  }).then(function (fh) { return fh.getFile(); }).then(function (f) {
+    var url = URL.createObjectURL(f);
+    if (w) w.location.href = url; else window.open(url, '_blank');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }).catch(function (e) {
+    if (w) w.close();
+    console.warn('Ouverture document:', e);
+    toast('⚠ Fichier introuvable sur ' + V_ROOT_LABEL + ' (déplacé ou renommé ?)');
+  });
+}
+
+function copierChemin() {
+  var d = getDemandeById(G.activeId); if (!d) return;
+  var txt = cheminAffiche(d);
+  var ok = function () { toast('✔ Chemin copié — collez-le dans l\'Explorateur Windows.'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { alert(txt); });
+  else alert(txt);
+}
+
+// ── Section « Documents & suivi » du panneau latéral ─────────────────
+function tailleLisible(o) {
+  if (!o && o !== 0) return '';
+  if (o < 1024) return o + ' o';
+  if (o < 1048576) return Math.round(o / 1024) + ' Ko';
+  return (o / 1048576).toFixed(1) + ' Mo';
+}
+function dateHeure(t) {
+  if (!t) return '';
+  var d = new Date(t);
+  return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function renderSuiviSP(d) {
+  var sec = ge('sp-suivi-sec');
+  if (!sec) return;
+  if (!d || d.type !== 'CCR') { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+  var r = ge('sp-ref'); if (r) r.textContent = refDemande(d);
+  // Historique
+  var h = ge('sp-histo-list');
+  if (h) {
+    var lignes = [];
+    lignes.push({ t: tsCreation(d), action: 'Demande créée', statut: 'Demande envoyée', par: d.email_usager || '' });
+    var hh = d.historique || {};
+    Object.keys(hh).forEach(function (k) { lignes.push(hh[k]); });
+    lignes.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    h.innerHTML = lignes.map(function (l) {
+      return '<div class="sp-histo-row"><span class="sp-histo-t">' + esc(dateHeure(l.t)) + '</span>'
+        + '<span>' + (l.statut ? '<strong>' + esc(statutInfo(l.statut).icon + ' ' + l.statut) + '</strong>' + (l.action ? ' — ' : '') : '')
+        + esc(l.action || '') + (l.par ? ' <span class="sp-histo-par">(' + esc(String(l.par).split('@')[0]) + ')</span>' : '') + '</span></div>';
+    }).join('');
+  }
+  rafraichirDocsSP();
+}
+
+function rafraichirDocsSP() {
+  var d = getDemandeById(G.activeId);
+  var box = ge('sp-docs-box');
+  if (!box || !d || d.type !== 'CCR') return;
+  var docs = d.docs || {};
+  var cles = Object.keys(docs).sort();
+  var liste = cles.length
+    ? cles.map(function (k) {
+        var f = docs[k];
+        return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocument(this.getAttribute(\'data-nom\'))" data-nom="' + esc(f.nom) + '">📄 ' + esc(f.nom) + '</a>'
+          + '<span class="sp-histo-par">' + esc(tailleLisible(f.taille)) + ' · ' + esc(dateHeure(f.t)) + '</span></div>';
+      }).join('')
+    : '<div style="color:#999;font-size:12px">Aucun document déposé pour l\'instant.</div>';
+
+  if (G.role !== 'team') { box.innerHTML = liste; return; }
+
+  if (!fsSupporte()) {
+    box.innerHTML = liste + '<div class="sp-docs-warn">⚠ Le dépôt vers ' + esc(V_ROOT_LABEL) + ' nécessite <strong>Chrome</strong> ou <strong>Edge</strong>.</div>';
+    return;
+  }
+  etatAccesV().then(function (etat) {
+    var actions;
+    if (etat === 'none') {
+      actions = '<button type="button" class="sp-docs-btn" onclick="choisirDossierV()">📁 Choisir le dossier CCR sur ' + esc(V_ROOT_LABEL) + ' (une seule fois)</button>';
+    } else if (etat !== 'granted') {
+      actions = '<button type="button" class="sp-docs-btn" onclick="autoriserDossierV()">🔓 Autoriser l\'accès au dossier « ' + esc(_vRoot ? _vRoot.name : '') + ' »</button>'
+        + '<div style="font-size:11px;color:#888;margin-top:4px">Le navigateur redemande l\'autorisation à chaque session. <a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
+    } else {
+      actions = '<label id="sp-docs-drop" class="sp-docs-drop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');deposerDocuments(event.dataTransfer.files)">'
+        + '<input type="file" id="sp-docs-input" multiple style="display:none" onchange="deposerDocuments(this.files)">'
+        + '<strong>Glissez ici les pièces jointes du mail</strong><br><span>ou cliquez pour choisir les fichiers</span></label>'
+        + '<div class="sp-docs-path"><code title="' + esc(cheminAffiche(d)) + '">' + esc(cheminAffiche(d)) + '</code>'
+        + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button></div>';
+    }
+    box.innerHTML = actions + '<div style="margin-top:10px">' + liste + '</div>';
+  });
+}
+
+// Garder le panneau à jour quand Firebase renvoie de nouvelles données
+function rafraichirSuiviSiOuvert() {
+  if (!G.activeId) return;
+  var sp = ge('side-panel');
+  if (sp && sp.classList.contains('open')) renderSuiviSP(getDemandeById(G.activeId));
+}

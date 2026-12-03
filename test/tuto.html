@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guide d'utilisation — Team Garantie GEA – VW</title>
+<meta name="theme-color" content="#0E8F9E">
+<style>
+:root{
+  --bg:#F6F4EF;--bg2:#FBFAF7;--card:#fff;--line:#E7E2D7;--line2:#EEEAE0;
+  --ink:#1C2A33;--ink-soft:#5A6A72;--muted:#8A949A;
+  --navy:#10293E;--navy2:#1C3A52;
+  --accent:#0E8F9E;--accent-d:#0A7280;--accent-soft:#E4F3F4;--accent-line:#A9DCE0;--mint:#39C9A8;
+  --red:#C0392B;--red-soft:#FBEAE8;--red-line:#EEB9B2;
+  --green:#0B7A6E;--green-soft:#E3F4F0;--green-line:#9FD9CE;
+  --amber:#9A6A00;--amber-soft:#FBF2DA;--amber-line:#EAD08A;
+  --info:#0C447C;--info-soft:#E8F0FA;--info-line:#A9CBED;
+  --shadow:0 1px 3px rgba(28,42,51,.06),0 1px 2px rgba(28,42,51,.04);
+  --shadow-md:0 6px 22px rgba(28,42,51,.10);
+  --r:14px;--font:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-d)}
+
+/* En-tête */
+.hero{
+  background:linear-gradient(180deg,var(--navy),#0C2030);color:#fff;
+  padding:46px 24px 40px;text-align:center;position:relative;overflow:hidden;
+}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--accent)}
+.hero h1{font-size:30px;font-weight:700;letter-spacing:-.4px}
+.hero h1 span{color:var(--mint)}
+.hero .sub{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:rgba(255,255,255,.5);margin-top:10px}
+.hero .tag{display:inline-block;margin-top:18px;font-size:12px;font-weight:600;color:var(--mint);background:rgba(57,201,168,.12);border:1px solid rgba(57,201,168,.4);padding:6px 16px;border-radius:30px}
+.back{display:inline-flex;align-items:center;gap:6px;margin-top:20px;font-size:13px;font-weight:700;color:#fff;background:var(--accent);padding:10px 22px;border-radius:30px;text-decoration:none;transition:background .18s}
+.back:hover{background:var(--accent-d)}
+
+.wrap{max-width:860px;margin:0 auto;padding:30px 22px 70px}
+
+/* Sommaire */
+.toc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px 22px;margin-bottom:28px}
+.toc h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:14px}
+.toc ol{list-style:none;counter-reset:t;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.toc li{counter-increment:t}
+.toc a{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:600;padding:6px 0}
+.toc a::before{content:counter(t);width:24px;height:24px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent-d);border-radius:50%;font-size:12px;font-weight:700}
+.toc a:hover{color:var(--accent-d)}
+
+/* Sections */
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden;scroll-margin-top:18px}
+.s-head{display:flex;align-items:center;gap:12px;padding:16px 22px;background:var(--bg2);border-bottom:1px solid var(--accent-soft);position:relative}
+.s-head::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--accent)}
+.s-num{width:30px;height:30px;flex-shrink:0;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.s-head h2{font-size:17px;font-weight:700;color:var(--ink)}
+.s-body{padding:22px}
+.s-body p{margin-bottom:12px;color:var(--ink-soft)}
+.s-body p strong{color:var(--ink)}
+.s-body h3{font-size:14px;font-weight:700;color:var(--ink);margin:18px 0 8px}
+.s-body h3:first-child{margin-top:0}
+
+/* Étapes numérotées */
+.steps{list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:12px;margin:6px 0 4px}
+.steps li{counter-increment:st;position:relative;padding-left:42px;color:var(--ink-soft)}
+.steps li::before{content:counter(st);position:absolute;left:0;top:0;width:28px;height:28px;background:var(--navy);color:var(--mint);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.steps li strong{color:var(--ink)}
+
+ul.bul{list-style:none;display:flex;flex-direction:column;gap:8px;margin:4px 0 10px}
+ul.bul li{position:relative;padding-left:22px;color:var(--ink-soft)}
+ul.bul li::before{content:"▪";position:absolute;left:4px;color:var(--accent)}
+ul.bul li strong{color:var(--ink)}
+
+/* Encadrés */
+.note,.warn,.tip{border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.55;margin:14px 0}
+.note{background:var(--info-soft);border:1px solid var(--info-line);color:var(--info)}
+.warn{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber)}
+.tip{background:var(--green-soft);border:1px solid var(--green-line);color:var(--green)}
+.note strong,.warn strong,.tip strong{font-weight:700}
+
+/* Badges de statut (identiques à l'app) */
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.badge{padding:5px 12px;border-radius:8px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.b-wait{background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line)}
+.b-ok{background:var(--green-soft);color:var(--green);border:1px solid var(--green-line)}
+.b-no{background:var(--red-soft);color:var(--red);border:1px solid var(--red-line)}
+.b-comp{background:var(--info-soft);color:var(--info);border:1px solid var(--info-line)}
+
+/* Faux boutons illustratifs */
+.demo{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:6px 13px;border-radius:8px;vertical-align:middle}
+.demo.teal{background:var(--accent);color:#fff}
+.demo.navy{background:var(--navy);color:var(--mint)}
+.demo.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink-soft)}
+
+table.kv{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+table.kv th,table.kv td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line2)}
+table.kv th{background:var(--navy);color:#fff;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+table.kv tr:last-child td{border-bottom:none}
+table.kv td:first-child{font-weight:600;color:var(--ink)}
+
+.faq dt{font-weight:700;color:var(--ink);margin-top:14px}
+.faq dd{color:var(--ink-soft);margin-top:4px}
+
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px 22px 40px}
+footer strong{color:var(--accent-d)}
+
+@media (max-width:600px){
+  .toc ol{grid-template-columns:1fr}
+  .hero h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>Team Garantie <span>GEA – VW</span></h1>
+  <div class="sub">Guide d'utilisation</div>
+  <div class="tag">Demandes KULANZ &amp; CCR · 9 sites</div>
+  <br>
+  <a class="back" href="index.html">← Retour à l'application</a>
+</div>
+
+<div class="wrap">
+
+  <!-- Sommaire -->
+  <nav class="toc">
+    <h2>Sommaire</h2>
+    <ol>
+      <li><a href="#connexion">Se connecter</a></li>
+      <li><a href="#demande">Créer une demande KULANZ</a></li>
+      <li><a href="#codes">Choisir les codes (cascade)</a></li>
+      <li><a href="#ccr">Faire une demande CCR</a></li>
+      <li><a href="#envoi">Envoyer la demande</a></li>
+      <li><a href="#mailauto">Ouvrir le mail automatiquement</a></li>
+      <li><a href="#suivi">Suivre &amp; traiter les demandes</a></li>
+      <li><a href="#statuts">Les statuts</a></li>
+      <li><a href="#faq">Questions fréquentes</a></li>
+    </ol>
+  </nav>
+
+  <!-- 1. Connexion -->
+  <section id="connexion">
+    <div class="s-head"><div class="s-num">1</div><h2>Se connecter</h2></div>
+    <div class="s-body">
+      <p>À l'ouverture, cliquez sur le profil <strong>👤 Usager</strong>, puis :</p>
+      <ol class="steps">
+        <li>Sélectionnez votre <strong>site</strong> (Audi, SEAT, SKODA ou VW).</li>
+        <li>Saisissez votre e-mail <strong>@geauto.fr</strong> et votre mot de passe, puis <span class="demo teal">Se connecter</span>.</li>
+      </ol>
+      <div class="note">Le <strong>KVPS</strong> et le nom du site se remplissent automatiquement selon le site choisi. Vous n'avez rien à ressaisir.</div>
+
+      <h3>Mot de passe oublié</h3>
+      <p>Sur l'écran de connexion, cliquez sur <strong>🔑 Mot de passe oublié ?</strong> (après avoir saisi votre e-mail) : une demande est automatiquement envoyée à la TeamGarantie, qui vous attribuera un nouveau mot de passe. Vous pouvez aussi la contacter directement à <strong>teamgarantie@geauto.fr</strong> ou par téléphone/Teams.</p>
+      <div class="tip">Une fois connecté avec le mot de passe reçu, vous pouvez le personnaliser à tout moment : bouton <strong>🔑 Mot de passe</strong> en haut à droite de l'application.</div>
+
+      <p>Pas encore de compte ? Contactez <strong>teamgarantie@geauto.fr</strong>.</p>
+    </div>
+  </section>
+
+  <!-- 2. Demande KULANZ -->
+  <section id="demande">
+    <div class="s-head"><div class="s-num">2</div><h2>Créer une demande KULANZ</h2></div>
+    <div class="s-body">
+      <p>Une fois connecté, l'onglet <span class="demo ghost">📝 Formulaire</span> est actif et le type <span class="demo navy">Demande KULANZ</span> est sélectionné par défaut.</p>
+
+      <h3>① Identification du véhicule</h3>
+      <ul class="bul">
+        <li><strong>Numéro de châssis</strong> — 17 caractères. Il est contrôlé en direct (les lettres I, O, Q sont interdites). Un ✔ vert confirme un châssis valide.</li>
+        <li><strong>Kilométrage</strong> et <strong>N° d'OR</strong> (6 chiffres).</li>
+        <li><strong>Date de l'OR</strong>, <strong>nom du demandeur</strong> et votre <strong>e-mail</strong> (utilisé par la TeamGarantie pour vous recontacter si besoin).</li>
+      </ul>
+      <div class="tip">Si un véhicule a déjà fait l'objet d'une demande, commencez à taper le châssis : une <strong>suggestion</strong> apparaît et pré-remplit kilométrage, date, demandeur, e-mail…</div>
+
+      <h3>② Nature du dommage</h3>
+      <ul class="bul">
+        <li><strong>Plainte du client</strong> — décrivez le symptôme signalé.</li>
+        <li><strong>Catégorie</strong> — choisissez un domaine (Motopropulseur, Transmission, Trains roulants, Carrosserie, Chauffage/Clim, Équip. électrique) ou « Saisie libre ».</li>
+        <li><strong>Désignation → Code dommage → Code avarie</strong> — voir la section suivante (la rubrique est déduite automatiquement).</li>
+      </ul>
+
+      <h3>③ Vérifications KULANZ</h3>
+      <p>Les questions s'adaptent automatiquement à la <strong>marque du site</strong> (VW, Audi, SEAT, SKODA). Répondez par Oui / Non. Si une réponse rend le dossier <strong>non éligible (NOK)</strong>, une alerte rouge explique pourquoi et rappelle la règle constructeur correspondante.</p>
+      <div class="note">Exemples de blocages : <strong>code tuning</strong> présent dans SAGA, <strong>pièce d'usure</strong>, ou <strong>préconisations d'entretien non respectées</strong>.</div>
+    </div>
+  </section>
+
+  <!-- 3. Codes -->
+  <section id="codes">
+    <div class="s-head"><div class="s-num">3</div><h2>Choisir les codes (cascade)</h2></div>
+    <div class="s-body">
+      <p>Les champs fonctionnent en <strong>cascade</strong> : chaque choix affine le suivant.</p>
+      <ol class="steps">
+        <li><strong>Catégorie</strong> — choisissez la famille concernée (Motopropulseur, Transmission, Trains roulants…).</li>
+        <li><strong>Désignation pièce</strong> — cliquez sur le champ, tapez quelques lettres, sélectionnez la pièce.</li>
+        <li><strong>Code dommage</strong> — proposé automatiquement à partir de la désignation. S'il n'existe qu'un seul code, il est sélectionné pour vous.</li>
+        <li><strong>Code avarie</strong> — décrit le type de défaut (mécanique, corrosion, étanchéité…).</li>
+      </ol>
+      <div class="note">La <strong>rubrique</strong> est déterminée automatiquement à partir de la pièce ou du code : vous n'avez plus à la saisir. Elle reste enregistrée dans la demande, l'e-mail et le PDF.</div>
+      <div class="tip">Chaque liste possède une recherche (par code ou libellé) et une <strong>saisie manuelle</strong> si le code voulu ne figure pas dans la liste. Le bouton <span class="demo ghost">✕ Effacer</span> réinitialise un champ.</div>
+    </div>
+  </section>
+
+  <!-- 4. CCR -->
+  <section id="ccr">
+    <div class="s-head"><div class="s-num">4</div><h2>Faire une demande CCR</h2></div>
+    <div class="s-body">
+      <p>Basculez sur <span class="demo ghost">Demande CCR</span> en haut du formulaire.</p>
+      <div class="warn">Une demande <strong>KULANZ doit avoir été effectuée avant</strong> toute demande CCR.</div>
+      <h3>Gagner du temps</h3>
+      <p>Si vous venez de remplir une KULANZ, cliquez sur <span class="demo teal">Copier les données depuis Kulanz</span> : châssis, OR, plainte, codes… sont repris automatiquement dans la CCR.</p>
+      <h3>Pièces à fournir (section 4)</h3>
+      <ul class="bul">
+        <li><strong>Devis</strong> – sans forfait, sans diagnostic.</li>
+        <li><strong>Plan d'entretien numérique ELSA disponible ? (Oui / Non)</strong> — obligatoire. Si vous répondez <strong>Non</strong>, un bloc apparaît pour cocher les <strong>factures d'entretien</strong> (réseau / hors réseau).</li>
+        <li><strong>IQ n°</strong> — obligatoire, exactement <strong>9 chiffres</strong>.</li>
+        <li><strong>Feuille Commentaire Technicien</strong> avec diagnostic.</li>
+      </ul>
+      <div class="warn">L'envoi est bloqué tant que la réponse <strong>ELSA</strong> n'est pas donnée et que le <strong>n° IQ</strong> ne fait pas 9 chiffres. La case d'<strong>engagement</strong> reste à cocher avant l'envoi.</div>
+    </div>
+  </section>
+
+  <!-- 5. Envoi -->
+  <section id="envoi">
+    <div class="s-head"><div class="s-num">5</div><h2>Envoyer la demande</h2></div>
+    <div class="s-body">
+      <p>Quand le formulaire est complet, cliquez sur <span class="demo teal">Envoyer la demande</span>. L'application vérifie les champs obligatoires, puis affiche un <strong>résumé de la demande</strong> : relisez-le, puis cliquez sur <strong>« Confirmer l'envoi »</strong> — ou sur <strong>« Modifier »</strong> pour revenir au formulaire (rien n'est envoyé tant que vous n'avez pas confirmé). Un écran « Demande envoyée ! » s'affiche ensuite : vous savez ainsi que la demande est bien partie.</p>
+      <div class="tip">Pour une <strong>Kulanz</strong>, l'écran « Demande envoyée ! » propose le bouton <strong>« Envoyer l'e-mail de confirmation »</strong> : un e-mail pré-rempli s'ouvre dans votre messagerie, adressé à vous avec la <strong>TeamGarantie en copie</strong>, avec le récapitulatif de la demande. Si la demande comporte des <strong>points d'attention</strong> (par exemple « Dernier entretien manquant »), ils apparaissent dans le résumé et dans le mail.</div>
+      <div class="tip">Si des champs manquent, un <strong>seul message</strong> récapitule tout ce qu'il reste à corriger, et les champs concernés sont <strong>surlignés en rouge</strong> (la page défile jusqu'au premier). Plus besoin de cliquer plusieurs fois.</div>
+      <div class="note">Votre saisie est sauvegardée automatiquement : l'indication <strong>« ✓ Enregistré »</strong> apparaît près de la barre de progression. Si vous tentez de fermer l'onglet avec une demande non envoyée, le navigateur vous prévient pour éviter toute perte.</div>
+
+      <h3>Pour une demande CCR : joindre les documents</h3>
+      <p>Après l'envoi d'une <strong>CCR</strong>, un e-mail pré-rempli s'ouvre dans votre messagerie : il est adressé à <strong>l'usager qui a créé la demande</strong>, avec la <strong>TeamGarantie en copie (CC)</strong>. Avant de cliquer sur « Envoyer » dans votre messagerie, <strong>joignez les documents justificatifs</strong> de votre dossier, par exemple :</p>
+      <ul class="bul">
+        <li>l'<strong>Ordre de Réparation (OR)</strong> ;</li>
+        <li>le <strong>devis</strong> au taux garantie ;</li>
+        <li>les <strong>factures d'entretien</strong> (réseau et/ou hors réseau) ;</li>
+        <li>le <strong>commentaire technicien</strong> / la feuille de diagnostic ;</li>
+        <li>le <strong>plan d'entretien ELSA</strong>, l'IQ, les photos/vidéos avec châssis, etc.</li>
+      </ul>
+      <div class="warn"><strong>Important :</strong> ces documents sont vos propres fichiers (PDF, photos…) à récupérer depuis vos outils habituels (SAGA, ELSA, scanner…). Ce ne sont <strong>pas</strong> le « PDF récapitulatif » que l'application peut générer : ce dernier n'est qu'un résumé de la saisie, il ne remplace pas les justificatifs.</div>
+
+      <h3>Le bouton « Enregistrer en PDF »</h3>
+      <p>Le bouton <span class="demo ghost">Enregistrer en PDF</span> crée un simple <strong>récapitulatif</strong> de ce que vous avez saisi, pratique pour archiver ou relire. Il ne contient aucun justificatif et n'est pas obligatoire.</p>
+
+      <div class="note">Le sujet de l'e-mail CCR est rempli automatiquement (Demande CCR – KVPS – Site – Châssis – Demandeur), ce qui aide la TeamGarantie à traiter votre dossier. La <strong>TeamGarantie est systématiquement mise en copie (CC)</strong> des e-mails préparés par l'application.</div>
+      <div class="warn">Si un champ obligatoire manque (châssis, OR, plainte, désignation, code dommage, code avarie, nom, e-mail), un message vous l'indique et l'envoi est bloqué tant qu'il n'est pas corrigé.</div>
+    </div>
+  </section>
+
+  <!-- 6. Ouvrir le mail automatiquement -->
+  <section id="mailauto">
+    <div class="s-head"><div class="s-num">6</div><h2>Ouvrir le mail automatiquement (pré-rempli)</h2></div>
+    <div class="s-body">
+      <p>Pour une demande CCR, l'application ouvre un e-mail <strong>déjà pré-rempli</strong> vers teamgarantie@geauto.fr (destinataire, sujet, corps). Pour que cet e-mail s'ouvre tout seul dans <strong>Outlook</strong>, voici la configuration à faire une seule fois.</p>
+
+      <h3>Outlook classique (application installée sur le PC)</h3>
+      <ol class="steps">
+        <li>Ouvrez <strong>Paramètres</strong> Windows (touche Windows + I).</li>
+        <li>Allez dans <strong>Applications</strong> → <strong>Applications par défaut</strong>.</li>
+        <li>Faites défiler jusqu'à <strong>« E-mail »</strong> (ou cherchez « E-mail » dans la barre de recherche).</li>
+        <li>Cliquez sur l'application affichée, puis sélectionnez <strong>Outlook</strong>.</li>
+      </ol>
+      <div class="tip">Après ça, un clic sur « Envoyer » d'une CCR ouvre directement un nouveau message Outlook, pré-rempli. Il ne reste qu'à joindre vos documents et envoyer.</div>
+
+      <h3>Outlook web (outlook.office.com, dans le navigateur)</h3>
+      <p>Dans ce cas, c'est le navigateur (Edge ou Chrome) qui doit être autorisé à ouvrir les liens e-mail avec Outlook web.</p>
+      <ol class="steps">
+        <li>Connectez-vous à <strong>Outlook web</strong> (outlook.office.com) dans Edge ou Chrome.</li>
+        <li>Cliquez une fois sur « Envoyer » dans l'application : une petite icône (en forme de <strong>losange</strong> ou de fenêtre) apparaît à droite de la barre d'adresse.</li>
+        <li>Cliquez dessus, choisissez <strong>Autoriser</strong> Outlook à ouvrir les liens e-mail, puis <strong>Terminé</strong>.</li>
+      </ol>
+      <div class="note">Réglage manuel si l'icône n'apparaît pas — <strong>Edge</strong> : menu <strong>…</strong> → Paramètres → Cookies et autorisations de site → <strong>Gestionnaires de protocole</strong> → autoriser les liens « mailto » pour Outlook. <strong>Chrome</strong> : menu <strong>⋮</strong> → Paramètres → Confidentialité et sécurité → Paramètres des sites → <strong>Gestionnaires de protocole</strong>, puis autorisez Outlook.</div>
+
+      <div class="warn">Si l'e-mail ne s'ouvre toujours pas : copiez l'adresse <strong>teamgarantie@geauto.fr</strong>, créez un e-mail manuellement dans Outlook et joignez vos documents. La demande est de toute façon déjà enregistrée dans l'application.</div>
+    </div>
+  </section>
+
+  <!-- 7. Suivi -->
+  <section id="suivi">
+    <div class="s-head"><div class="s-num">7</div><h2>Suivre &amp; traiter les demandes</h2></div>
+    <div class="s-body">
+      <p>Une fois connecté, trois onglets sont disponibles en haut : <span class="demo ghost">📝 Formulaire</span>, <span class="demo ghost">📥 Demandes</span> et <span class="demo ghost">📋 Historique</span>.</p>
+
+      <h3>📥 Demandes (à traiter)</h3>
+      <p>Cet onglet liste les demandes <strong>En attente</strong> et <strong>Complément requis</strong>. Le nombre en attente s'affiche directement sur l'onglet (ex. « 📥 Demandes (3) »).</p>
+      <p><strong>Côté TeamGarantie</strong>, deux actions distinctes :</p>
+      <ul class="bul">
+        <li><strong>Bouton <span class="demo teal">Valider</span></strong> → ouvre la fenêtre de validation pour <strong>traiter</strong> la demande (choisir le statut, le commentaire, la prise en charge). Un e-mail récapitulatif est préparé à la validation.</li>
+        <li><strong>Clic sur la ligne</strong> (ailleurs que sur le bouton) → propose de <strong>modifier la demande</strong> : le formulaire s'ouvre pré-rempli pour corriger les champs, et l'enregistrement se fait <strong>sans envoyer d'e-mail</strong>. Idéal pour corriger une erreur de saisie.</li>
+      </ul>
+      <p>Pour un <strong>usager</strong>, un clic rouvre simplement sa demande pour la consulter ou la corriger.</p>
+      <div class="note">La fenêtre de validation affiche toutes les infos utiles pour décider : kilométrage, code dommage, code avarie, et l'ensemble des <strong>vérifications KULANZ</strong> renseignées par le demandeur (TPI, OPTEVEN, tuning, pièce d'usure, entretien…), avec les réponses bloquantes signalées en rouge.</div>
+
+      <h3>📋 Historique (traité)</h3>
+      <p>Cet onglet n'affiche que les demandes déjà <strong>traitées</strong>. Le bouton d'une demande traitée affiche <strong>« ✓ Validée »</strong>. Cliquer sur une demande la rouvre pré-remplie pour créer rapidement une nouvelle demande similaire (même client, même réclamation).</p>
+
+      <h3>Outils communs aux deux onglets</h3>
+      <ul class="bul">
+        <li><strong>Onglets 🔧 Kulanz / 📋 CCR</strong> : séparent les deux types, chacun avec ses statistiques.</li>
+        <li><strong>Recherche</strong> : par châssis, n° OR, conseiller ou code dommage.</li>
+        <li><strong>Tri</strong> : cliquez sur les en-têtes Date, Site, N° OR ou Statut.</li>
+        <li><strong>Export CSV</strong> (TeamGarantie) : exporte la liste filtrée, ouvrable dans Excel.</li>
+      </ul>
+      <div class="tip">La barre de progression en bas du formulaire indique en temps réel combien de champs obligatoires sont remplis (et passe au vert à 100 %).</div>
+    </div>
+  </section>
+
+  <!-- 8. Statuts -->
+  <section id="statuts">
+    <div class="s-head"><div class="s-num">8</div><h2>Les statuts</h2></div>
+    <div class="s-body">
+      <div class="badges">
+        <span class="badge b-wait">🟡 En attente</span>
+        <span class="badge b-ok">✅ Traitée</span>
+        <span class="badge b-no">❌ Traitée sans participation</span>
+        <span class="badge b-comp">🔄 Complément requis</span>
+      </div>
+      <table class="kv">
+        <tr><th>Statut</th><th>Signification</th></tr>
+        <tr><td>En attente</td><td>Demande reçue, en cours d'examen par TeamGarantie.</td></tr>
+        <tr><td>Traitée</td><td>Accordée — la prise en charge commerciale est renseignée.</td></tr>
+        <tr><td>Traitée sans participation</td><td>Examinée mais sans participation accordée.</td></tr>
+        <tr><td>Complément requis</td><td>Un document ou une information manque ; à compléter.</td></tr>
+      </table>
+      <div class="tip">Dans la liste, le bouton d'action reflète le statut : <span class="demo teal">Valider</span> (en attente), <strong>✓ Validée</strong> (traitée), <strong>À compléter</strong> (complément requis).</div>
+    </div>
+  </section>
+
+  <!-- 9. FAQ -->
+  <section id="faq">
+    <div class="s-head"><div class="s-num">9</div><h2>Questions fréquentes</h2></div>
+    <div class="s-body">
+      <dl class="faq">
+        <dt>J'ai oublié mon mot de passe, comment le réinitialiser ?</dt>
+        <dd>Sur l'écran de connexion, saisissez votre e-mail puis cliquez sur <strong>🔑 Mot de passe oublié ?</strong> : une demande part automatiquement vers la TeamGarantie, qui vous attribuera un nouveau mot de passe. Une fois connecté, vous pourrez le changer vous-même via le bouton <strong>🔑 Mot de passe</strong> en haut de l'application.</dd>
+
+        <dt>Le menu de code avarie / dommage ne s'ouvre pas entièrement.</dt>
+        <dd>Videz le cache de votre navigateur (Ctrl + Maj + R) pour charger la dernière version. Le menu doit s'afficher complet, par-dessus la section suivante.</dd>
+
+        <dt>L'e-mail CCR ne s'ouvre pas tout seul après l'envoi.</dt>
+        <dd>Votre messagerie par défaut n'est probablement pas configurée. Voir la section <a href="#mailauto">« Ouvrir le mail automatiquement »</a>. En dernier recours, écrivez manuellement à <strong>teamgarantie@geauto.fr</strong> en joignant vos documents : la demande est déjà enregistrée dans l'application.</dd>
+
+        <dt>Quels documents dois-je joindre à une CCR ?</dt>
+        <dd>Vos justificatifs : OR, devis au taux garantie, factures d'entretien, commentaire technicien, plan ELSA, IQ, photos avec châssis… Ce ne sont pas le « PDF récapitulatif » de l'application, mais vos propres fichiers.</dd>
+
+        <dt>Mon e-mail @geauto.fr est refusé à la connexion.</dt>
+        <dd>Vérifiez l'orthographe exacte de votre adresse. En cas d'oubli du mot de passe, contactez la <strong>TeamGarantie</strong> qui le réinitialisera. Si le problème persiste, écrivez à <strong>teamgarantie@geauto.fr</strong>.</dd>
+
+        <dt>La cascade ne propose pas le bon code.</dt>
+        <dd>Utilisez la recherche par libellé, ou la <strong>saisie manuelle</strong> en bas de chaque liste.</dd>
+
+        <dt>Comment retrouver / rouvrir une demande déjà créée ?</dt>
+        <dd>Dans l'onglet <span class="demo ghost">📋 Historique</span>, cliquez sur la ligne de la demande. Si elle est encore « En attente », vous pouvez la modifier ; si elle est déjà traitée, elle s'ouvre pré-remplie pour créer rapidement une nouvelle demande similaire.</dd>
+      </dl>
+      <div class="note">Une question non couverte ici ? Écrivez à <strong>teamgarantie@geauto.fr</strong>.</div>
+    </div>
+  </section>
+
+  <div style="text-align:center;margin-top:8px">
+    <a class="back" href="index.html">← Retour à l'application</a>
+  </div>
+</div>
+
+<footer>
+  Team Garantie GEA – VW · Guide d'utilisation · Demandes <strong>KULANZ</strong> &amp; <strong>CCR</strong>
+</footer>
+
+</body>
+</html>
