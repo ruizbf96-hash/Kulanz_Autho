@@ -244,6 +244,22 @@ function ouvrirOutlookCCR() {
   }
 }
 
+// Valeur copiable d'un clic (châssis, OR…) — ne déclenche pas l'ouverture de la ligne
+function copiable(v) {
+  if (!v) return '';
+  return '<span class="copiable" onclick="event.stopPropagation();copierValeur(this)" title="Cliquer pour copier">' + esc(v) + '</span>';
+}
+function copierValeur(el) {
+  var txt = (el.textContent || '').trim(); if (!txt) return;
+  var ok = function () {
+    el.classList.add('copie'); setTimeout(function () { el.classList.remove('copie'); }, 900);
+    toast('📋 « ' + txt + ' » copié');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { selectionner(el); });
+  else selectionner(el);
+}
+function selectionner(el) { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+
 function copierObjetMail() {
   var subj = window._ccrSubject || '';
   try {
@@ -2119,6 +2135,7 @@ function renderHisto() {
   var fT  = G.histoType || 'Kulanz';   // onglet actif Kulanz / CCR
   var fSt = ge('f-stat-sel')  ? ge('f-stat-sel').value  : '';
   var mode = G.histoMode || 'pending';
+  var _tb = ge('histo-body'); if (_tb && _tb.closest('table')) _tb.closest('table').classList.toggle('mode-pending', mode === 'pending');
   // Un dossier est "à traiter" si En attente ou Complément requis ; sinon "traité"
   var isPending = function(d){ return !statutEstTraite(d.statut); };
   var inMode = function(d){ return mode==='pending' ? isPending(d) : !isPending(d); };
@@ -2214,8 +2231,8 @@ function renderHisto() {
       '<td>'+esc(d.date||'')+(refDemande(d)?'<div style="font-size:10px;font-family:monospace;color:var(--accent-d,#0A7280);font-weight:700">'+esc(refDemande(d))+'</div>':'')+'</td>'+
       '<td style="font-weight:500">'+esc(d.site||'')+'</td>'+
       '<td><span style="font-size:11px;font-weight:600;color:var(--gold)">'+esc(d.type||'')+'</span></td>'+
-      '<td style="font-family:monospace">'+esc(d.or||'')+'</td>'+
-      '<td style="font-family:monospace;font-size:11px">'+esc(d.chassis||'')+'</td>'+
+      '<td style="font-family:monospace">'+copiable(d.or)+'</td>'+
+      '<td style="font-family:monospace;font-size:11px">'+copiable(d.chassis)+'</td>'+
       '<td style="font-size:11px">'+esc(d.code_dommage||'')+'</td>'+
       '<td>'+(
         (d.type==='CCR' && G.role==='team')
@@ -2526,6 +2543,7 @@ function openSP(id) {
   setText('sp-type',    d.type);
   setText('sp-or',      d.or);
   setText('sp-chassis', d.chassis);
+  ['sp-or','sp-chassis'].forEach(function(i){ var e=ge(i); if(!e) return; e.classList.toggle('copiable', !!(e.textContent && e.textContent!=='—')); e.title='Cliquer pour copier'; e.onclick=function(){ if(e.classList.contains('copiable')) copierValeur(e); }; });
   setText('sp-km',      d.kilometrage ? d.kilometrage+' km' : '');
   setText('sp-dom',     d.code_dommage);
   setText('sp-ava',     (d.ava_code ? d.ava_code + (d.ava_lbl ? ' — '+d.ava_lbl : '') : ''));

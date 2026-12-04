@@ -713,3 +713,23 @@ select.row-statut:hover{filter:brightness(.97)}
 .succ-rep-l strong{white-space:nowrap}
 .succ-rep-w{margin-top:6px;color:#8a4b00}
 .succ-rep-w ul{margin:4px 0 0 16px;padding:0}
+
+/* ── Allègement de la page Demandes ── */
+.copiable{cursor:copy;border-bottom:1px dashed var(--accent-line,#9cc9cf);padding:1px 2px;border-radius:3px;user-select:all;-webkit-user-select:all}
+.copiable:hover{background:var(--accent-soft,#e2f4f6)}
+.copiable.copie{background:#d8f3dc;border-bottom-color:transparent}
+.stats-grid{gap:8px;margin-bottom:12px}
+.stat-card{display:flex;align-items:baseline;gap:8px;padding:9px 14px;border-top-width:2px;box-shadow:none}
+.stat-n{font-size:20px}
+.stat-l{margin-top:0}
+.histo-subtabs{margin-bottom:10px!important}
+.histo-subtabs .htab{padding:7px!important;font-size:13px}
+.dash-wrap{padding:10px 26px}
+.d-card{padding:8px 12px;min-width:140px;box-shadow:none}
+.d-name{margin-bottom:4px}
+/* À traiter : les colonnes « Prise en charge » et « Commentaire » sont vides → masquées */
+table.mode-pending th:nth-child(9),table.mode-pending td:nth-child(9),
+table.mode-pending th:nth-child(10),table.mode-pending td:nth-child(10){display:none}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.d-card{min-width:0}
+.d-nums{gap:10px}.d-lbl{letter-spacing:.1px}.d-val{font-size:18px}
