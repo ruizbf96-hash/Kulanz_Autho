@@ -728,8 +728,20 @@ select.row-statut:hover{filter:brightness(.97)}
 .d-card{padding:8px 12px;min-width:140px;box-shadow:none}
 .d-name{margin-bottom:4px}
 /* À traiter : les colonnes « Prise en charge » et « Commentaire » sont vides → masquées */
-table.mode-pending th:nth-child(9),table.mode-pending td:nth-child(9),
-table.mode-pending th:nth-child(10),table.mode-pending td:nth-child(10){display:none}
+table.mode-pending th:nth-child(8),table.mode-pending td:nth-child(8),
+table.mode-pending th:nth-child(9),table.mode-pending td:nth-child(9){display:none}
 .dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .d-card{min-width:0}
 .d-nums{gap:10px}.d-lbl{letter-spacing:.1px}.d-val{font-size:18px}
+
+/* Type de demande bien visible */
+.histo-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.type-pill,.site-pill{font-size:13px;font-weight:700;padding:4px 12px;border-radius:20px;color:#fff}
+.type-pill.tp-kul{background:var(--accent-d,#0A7280)}
+.type-pill.tp-ccr{background:#2C5AA0}
+.site-pill{background:var(--card,#fff);color:var(--ink);border:1px solid var(--line)}
+#page-histo.vue-ccr thead th{background:#2C5AA0}
+#page-histo.vue-ccr .stat-card{border-top-color:#2C5AA0}
+#page-histo.vue-ccr .table-box{box-shadow:0 0 0 2px #2C5AA022}
+.dash-title a{color:var(--accent-d,#0A7280);text-transform:none;letter-spacing:0;font-weight:600;margin-left:4px}
+.copiable{white-space:nowrap}
