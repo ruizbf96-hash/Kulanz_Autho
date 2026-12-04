@@ -151,11 +151,13 @@ function notifierTeamDocs(d, n) {
 // Plusieurs fichiers du même type : …-Devis-<châssis>-2.pdf, -3…
 // ═══════════════════════════════════════════════════════════════════
 var CCR_TYPES_DOCS = [
-  { cat: 'or',          titre: 'OR',                  aide: 'Ordre de réparation',                         nom: function (d) { return 'OR' + (d.or || ''); } },
-  { cat: 'devis',       titre: 'Devis',               aide: 'Sans forfait, sans diagnostic',               nom: function () { return 'Devis'; } },
-  { cat: 'entretien',   titre: 'Entretien',           aide: 'Plan ELSA ou factures d\'entretien',          nom: function () { return 'Entretien'; } },
-  { cat: 'commentaire', titre: 'Commentaire tech',    aide: 'Feuille commentaire technicien avec diagnostic', nom: function () { return 'CommentaireTech'; } },
-  { cat: 'autre',       titre: 'Photos / autres',     aide: 'Facultatif : photos de la pièce, IQ…',        nom: function () { return 'Photo'; }, facultatif: true }
+  { cat: 'or',          titre: 'OR',                aide: 'Ordre de réparation',                            nom: function (d) { return 'OR' + (d.or || ''); }, ajouter: 'Ajouter' },
+  { cat: 'devis',       titre: 'Devis',             aide: 'Sans forfait, sans diagnostic',                  nom: function () { return 'Devis'; }, ajouter: 'Ajouter' },
+  // Entretien : un fichier par entretien, numérotés Entretien1, Entretien2… sans limite
+  { cat: 'entretien',   titre: 'Entretien',         aide: 'Plan ELSA ou factures d\'entretien — un fichier par entretien, autant que nécessaire', nom: function () { return 'Entretien'; }, numerote: true, ajouter: 'Ajouter un entretien' },
+  { cat: 'commentaire', titre: 'Commentaire tech',  aide: 'Feuille commentaire technicien avec diagnostic', nom: function () { return 'CommentaireTech'; }, ajouter: 'Ajouter' },
+  // Zone libre : l'usager donne un nom court à chaque document (ex. « Photo turbo », « IQ »)
+  { cat: 'autre',       titre: 'Autres documents (zone libre)', aide: 'Photos, IQ, tout autre justificatif — donnez un nom court à chaque document', nom: function () { return 'Autre'; }, libre: true, facultatif: true, ajouter: 'Ajouter un document' }
 ];
 var CCR_TYPE_DEMANDE = { cat: 'demande', titre: 'Demande CCR', nom: function () { return 'DemandeCCR'; } };
 function typeDoc(cat) {
@@ -163,18 +165,43 @@ function typeDoc(cat) {
   return cat === 'demande' ? CCR_TYPE_DEMANDE : CCR_TYPES_DOCS[CCR_TYPES_DOCS.length - 1];
 }
 function extension(nom) { var m = /\.([a-z0-9]{1,5})$/i.exec(nom || ''); return m ? '.' + m[1].toLowerCase() : ''; }
-// d : { kvps, site, or, chassis } ; n : rang dans le type (1, 2, 3…)
-function nomAutomatique(d, cat, nomOriginal, n) {
+
+// Libellés de la zone libre (fichier → texte saisi)
+var _libelles = new WeakMap();
+function libelleDe(f) {
+  var l = _libelles.get(f);
+  if (l) return l;
+  return /^image\//.test(f.type || '') ? 'Photo' : 'Autre';
+}
+// « photo du turbo » → « PhotoDuTurbo » (sans accents ni caractères interdits)
+function motCle(txt) {
+  return String(txt || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join('').slice(0, 30) || 'Autre';
+}
+
+// d : { kvps, site, or, chassis } ; n : rang dans le type (1, 2, 3…) ; libelle : zone libre
+function nomAutomatique(d, cat, nomOriginal, n, libelle) {
+  var t = typeDoc(cat);
   var kvps = d.kvps || KVPS_MAP[d.site] || 'KVPS';
-  var base = kvps + '-' + typeDoc(cat).nom(d) + '-' + (d.chassis || 'CHASSIS') + (n > 1 ? '-' + n : '');
+  var type = t.libre ? motCle(libelle) : t.nom(d);
+  if (t.numerote) type += n;                 // Entretien1, Entretien2…
+  var base = kvps + '-' + type + '-' + (d.chassis || 'CHASSIS') + (!t.numerote && n > 1 ? '-' + n : '');
   return base.replace(/[\\/:*?"<>|\s]+/g, '') + extension(nomOriginal);
 }
-// Liste [{cat,file}] → fichiers renommés (numérotation par type)
+// Combien de documents de ce type la demande a déjà (pour continuer la numérotation lors d'un ajout)
+function dejaRecus(d, cat) {
+  var n = 0; Object.keys((d && d.docs) || {}).forEach(function (k) { if (d.docs[k].cat === cat) n++; }); return n;
+}
+// Liste [{cat,file,libelle}] → fichiers renommés (numérotation par type / par libellé)
 function renommerTous(d, items) {
   var compte = {};
   return items.map(function (it) {
-    var n = compte[it.cat] = (compte[it.cat] || 0) + 1;
-    var nom = nomAutomatique(d, it.cat, it.file.name, n);
+    var t = typeDoc(it.cat);
+    var cle = t.libre ? 'autre:' + motCle(it.libelle) : it.cat;
+    if (compte[cle] === undefined) compte[cle] = t.numerote ? dejaRecus(d, it.cat) : 0;
+    var n = ++compte[cle];
+    var nom = nomAutomatique(d, it.cat, it.file.name, n, it.libelle);
     return { cat: it.cat, file: new File([it.file], nom, { type: it.file.type }) };
   });
 }
@@ -186,7 +213,9 @@ function renommerTous(d, items) {
 function etatVide() { var e = {}; CCR_TYPES_DOCS.forEach(function (t) { e[t.cat] = []; }); return e; }
 function itemsDe(etat) {
   var out = [];
-  CCR_TYPES_DOCS.forEach(function (t) { (etat[t.cat] || []).forEach(function (f) { out.push({ cat: t.cat, file: f }); }); });
+  CCR_TYPES_DOCS.forEach(function (t) {
+    (etat[t.cat] || []).forEach(function (f) { out.push({ cat: t.cat, file: f, libelle: t.libre ? libelleDe(f) : '' }); });
+  });
   return out;
 }
 
@@ -196,9 +225,17 @@ function renderZones(conteneurId, cle, etat, infos) {
   var total = 0;
   box.innerHTML = CCR_TYPES_DOCS.map(function (t, i) {
     var fichiers = etat[t.cat] || [];
+    // aperçu des noms tels qu'ils seront envoyés (même numérotation que renommerTous)
+    var depart = t.numerote ? dejaRecus(infos, t.cat) : 0;
+    var apercu = renommerTous(infos, fichiers.map(function (f) { return { cat: t.cat, file: f, libelle: t.libre ? libelleDe(f) : '' }; }));
     var lignes = fichiers.map(function (f, j) {
       total += f.size;
-      return '<div class="dz-file"><span>📄 <strong>' + esc(nomAutomatique(infos, t.cat, f.name, j + 1)) + '</strong>'
+      var etiquette = t.numerote ? '<span class="dz-rang">' + esc(t.titre) + ' ' + (depart + j + 1) + '</span>' : '';
+      var champ = t.libre
+        ? '<input type="text" class="dz-lib" maxlength="40" placeholder="Nom du document (ex. Photo turbo, IQ)" value="' + esc(_libelles.get(f) || '') + '"'
+          + ' oninput="libelleZone(\'' + cle + '\',' + j + ',this.value)" onchange="rafraichirZones(\'' + cle + '\')">'
+        : '';
+      return '<div class="dz-file"><span>' + etiquette + champ + '📄 <strong>' + esc(apercu[j].file.name) + '</strong>'
         + ' <span class="sp-histo-par">(' + esc(f.name) + ' · ' + esc(tailleLisible(f.size)) + ')</span></span>'
         + '<button type="button" title="Retirer" onclick="retirerFichierZone(\'' + cle + '\',\'' + t.cat + '\',' + j + ')">✕</button></div>';
     }).join('');
@@ -207,7 +244,7 @@ function renderZones(conteneurId, cle, etat, infos) {
       + ' ondrop="event.preventDefault();this.classList.remove(\'over\');ajouterFichiersZone(\'' + cle + '\',\'' + t.cat + '\',event.dataTransfer.files)">'
       + '<div class="dz-head"><span class="dz-num">' + (ok ? '✔' : (i + 1)) + '</span>'
       + '<span class="dz-titre"><strong>' + esc(t.titre) + '</strong>' + (t.facultatif ? ' <span class="opt">(facultatif)</span>' : '') + '<br><span class="dz-aide">' + esc(t.aide) + '</span></span>'
-      + '<label class="dz-btn">' + (ok ? '＋ Ajouter' : 'Choisir / glisser') + '<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt" style="display:none" onchange="ajouterFichiersZone(\'' + cle + '\',\'' + t.cat + '\',this.files);this.value=\'\'"></label></div>'
+      + '<label class="dz-btn">' + (ok ? '＋ ' + esc(t.ajouter || 'Ajouter') : 'Choisir / glisser') + '<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt" style="display:none" onchange="ajouterFichiersZone(\'' + cle + '\',\'' + t.cat + '\',this.files);this.value=\'\'"></label></div>'
       + lignes + '</div>';
   }).join('');
   var tot = ge(conteneurId + '-total');
@@ -223,6 +260,18 @@ function ajouterFichiersZone(cle, cat, files) {
     if (!deja) etat[cat].push(f);
   });
   rafraichirZones(cle);
+}
+// Saisie du nom dans la zone libre : on met à jour l'aperçu sans redessiner (garde le curseur)
+function libelleZone(cle, j, val) {
+  var etat = etatZone(cle); if (!etat) return;
+  var f = etat.autre[j]; if (!f) return;
+  _libelles.set(f, val.trim());
+  var ligne = document.activeElement && document.activeElement.closest('.dz-file');
+  var infos = cle === 'ajout' ? getDemandeById(G.ajoutId) : infosForm();
+  if (ligne && infos) {
+    var noms = renommerTous(infos, itemsDe(etat).filter(function (it) { return it.cat === 'autre'; }));
+    var st = ligne.querySelector('strong'); if (st && noms[j]) st.textContent = noms[j].file.name;
+  }
 }
 function retirerFichierZone(cle, cat, j) { var etat = etatZone(cle); if (etat) { etat[cat].splice(j, 1); rafraichirZones(cle); } }
 function rafraichirZones(cle) { if (cle === 'ajout') renderZonesAjout(); else renderFichiersForm(); }
