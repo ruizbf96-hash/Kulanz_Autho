@@ -14,7 +14,7 @@
 // ── Réglages ─────────────────────────────────────────────────────────
 var ALERTE_ORANGE_JOURS = 3;   // sans mise à jour depuis 3 jours → orange
 var ALERTE_ROUGE_JOURS  = 7;   // sans mise à jour depuis 7 jours → rouge
-var V_ROOT_LABEL        = 'V:\\'; // affiché devant le nom du dossier choisi
+var V_ROOT_LABEL        = 'V:\\GARANTIE\\'; // dossier qui contient le dossier CCR choisi (le navigateur ne connaît que le nom de ce dernier)
 // Statuts qui passent automatiquement à « Documentation reçue » quand on dépose des docs
 var CCR_AUTO_DOC_RECUE  = ['Demande envoyée', 'Complément requis'];
 // Prénom affiché dans « Responsable » pour chaque compte TeamGarantie
