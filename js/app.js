@@ -1570,9 +1570,11 @@ function envoyerFormulaire(confirme) {
                 + '?subject=' + encodeURIComponent((G.test ? '[TEST] ' : '') + subject)
                 + _ccCCR
                 + '&body='    + encodeURIComponent(corpsLimite);
+    // Dépôt chiffré actif (option B) : les documents partent avec la demande → pas de mail à préparer
+    var _depotB = (typeof depotActif === 'function') && depotActif();
     // Ouvrir Outlook — méthode universelle Chrome/Firefox/Edge
     // createElement + click = jamais bloqué car c'est un geste utilisateur direct
-    try {
+    if (!_depotB) try {
       var _a = document.createElement('a');
       _a.href = mailto;
       _a.style.display = 'none';
@@ -1609,7 +1611,12 @@ function envoyerFormulaire(confirme) {
     } else {
       newD.maj_le = Date.now();
     }
-    if (demandesRef) demandesRef.child('d'+String(newD.id).replace(/[^a-zA-Z0-9]/g,'')).set(newD).catch(function(e){console.warn('Firebase CCR:',e);});
+    if (demandesRef) demandesRef.child('d'+String(newD.id).replace(/[^a-zA-Z0-9]/g,'')).set(newD)
+      .then(function(){ if (_depotB) lancerEnvoiPiecesForm(newD); })
+      .catch(function(e){
+        console.warn('Firebase CCR:',e);
+        var _z = ge('ccr-envoi-progress'); if (_z) _z.innerHTML = '<div style="color:#C0392B;font-weight:700">❌ La demande n\'a pas pu être enregistrée. Vérifiez la connexion et réessayez.</div>';
+      });
     else G.demandes.unshift(newD);
     try { (function(){ try{ var _lk=localStorage.getItem('gea_draft_last')||'gea_draft';localStorage.removeItem(_lk);localStorage.removeItem('gea_draft_last'); }catch(e){} })(); } catch(e) {}
     var _ml2  = window._lastMailto  || '';
@@ -1655,7 +1662,17 @@ function envoyerFormulaire(confirme) {
     G._dirty = false; ge('success-overlay').classList.add('open');
     // Bloc documents CCR : afficher + mémoriser la demande pour le mailto
     G._lastCCR = { site: newD.site, or: newD.or, chassis: newD.chassis, email: newD.email_usager, ref: newD.ref };
-    var _cdb = ge('ccr-docs-block'); if (_cdb) _cdb.style.display = 'block';
+    var _cdb = ge('ccr-docs-block'); if (_cdb) _cdb.style.display = _depotB ? 'none' : 'block';
+    if (_depotB) {
+      ge('success-details').innerHTML =
+        '<div style="font-family:monospace;font-weight:700;color:var(--accent-d,#0A7280);font-size:15px;margin-bottom:6px">'+esc(newD.ref)+'</div>'
+        +'<strong>Site\u00a0:</strong> '+esc(newD.site)+'&nbsp;&nbsp;<strong>N\u00b0 OR\u00a0:</strong> '+esc(newD.or)+'&nbsp;&nbsp;<strong>Ch\u00e2ssis\u00a0:</strong> '+esc(newD.chassis)
+        +'<div style="background:#EAF1FB;border:1px solid #B8CCE8;border-radius:8px;padding:12px;margin-top:10px;text-align:left">'
+        +'<div style="font-weight:700;color:#2C5AA0;margin-bottom:6px">\ud83d\udd12 Documents (chiffr\u00e9s sur votre poste)</div>'
+        +'<div id="ccr-envoi-progress">Enregistrement de la demande\u2026</div>'
+        +'<div style="font-size:11px;color:var(--muted);margin-top:8px">Ne fermez pas la page pendant l\u2019envoi. Aucun e-mail n\u2019est n\u00e9cessaire : la TeamGarantie est pr\u00e9venue automatiquement.</div>'
+        +'</div>';
+    }
     var _kcbC = ge('kulanz-confirm-block'); if (_kcbC) _kcbC.style.display = 'none';
     setTimeout(function(){
       btn.disabled = false;
@@ -1823,6 +1840,7 @@ function envoyerConfirmationKulanz() {
 
 function nouvelleDemande() {
   ge('success-overlay').classList.remove('open');
+  if (typeof viderFichiersForm === 'function') viderFichiersForm();
   var _cdb = ge('ccr-docs-block'); if (_cdb) _cdb.style.display = 'none';
   var _kcbN = ge('kulanz-confirm-block'); if (_kcbN) _kcbN.style.display = 'none';
   G._lastKulanz = null;
@@ -1913,6 +1931,7 @@ function genererPDF() {
     y+=5; doc.setDrawColor(200,200,200); doc.line(ml,y,ml+uw,y);
     doc.setFontSize(7); doc.setTextColor(160,160,160);
     doc.text('Team Garantie GEA – VW — '+now, W/2, y+4, {align:'center'});
+    try { G._dernierPDF = new File([doc.output('blob')], fname, { type: 'application/pdf' }); } catch(e2) { G._dernierPDF = null; }
     doc.save(fname);
     toast('✔ PDF enregistré : '+fname);
   } catch(e) {
@@ -2180,7 +2199,7 @@ function renderHisto() {
             }).join('')
           + '</select>'
         : '<span class="badge '+bc+'" style="font-size:12px;padding:5px 10px">'+ic+' '+esc(d.statut||'')+'</span>'
-      )+badgeAge(d)+'</td>'+
+      )+badgeAge(d)+(typeof badgeDocs==='function'?badgeDocs(d):'')+'</td>'+
       '<td>'+(
         (d.type==='CCR' && G.role==='team')
         ? '<select class="row-resp" data-id="'+esc(String(d.id))+'" onclick="event.stopPropagation()" onchange="changerResponsable(\''+esc(String(d.id))+'\',this.value)" style="font-size:11.5px;padding:4px 6px;border-radius:6px;cursor:pointer;border:1px solid var(--line,#E7E2D7)">'
@@ -2247,6 +2266,7 @@ function viderConfirm() {
     var _td=G.demandes.filter(function(d){return d.site===_fs;});
     if(!_td.length){toast('✔ Aucune demande pour '+_fs+'.');closeViderModal();return;}
     Promise.all(_td.map(function(d){
+      if (typeof supprimerPiecesDemande === 'function') supprimerPiecesDemande(d);
       return demandesRef.child('d'+String(d.id).replace(/[^a-zA-Z0-9]/g,'')).remove();
     })).then(function(){
       G.demandes=G.demandes.filter(function(d){return d.site!==_fs;});
@@ -2612,6 +2632,7 @@ function supprimerDemande() {
   var key = 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, '');
   var del = demandesRef ? demandesRef.child(key).remove()
     : (function(){ var i=G.demandes.findIndex(function(x){return x.id==d.id;}); if(i!==-1) G.demandes.splice(i,1); return Promise.resolve(); })();
+  if (typeof supprimerPiecesDemande === 'function') supprimerPiecesDemande(d);
   Promise.resolve(del).then(function() {
     G.demandes = G.demandes.filter(function(x){ return x.id != d.id; });
     closeSP(); renderHisto(); if (G.role==='team') renderDash();
@@ -3389,20 +3410,32 @@ function checkDocRequise() {
   var banner = ge('doc-required-banner');
   if (!banner) return;
   if (G.role !== 'usager') { banner.style.display = 'none'; return; }
-  // demandes CCR de l'usager (son site) en attente de documentation
+  var depot = (typeof depotActif === 'function') && depotActif();
+  // demandes CCR de l'usager (son site) en attente de documentation ou de complément
   var mySite = G.site || '';
   var docs = (G.demandes || []).filter(function(d) {
-    return d.type === 'CCR' && d.statut === 'Demande envoyée' && (!mySite || d.site === mySite);
+    if (d.type !== 'CCR' || (mySite && d.site !== mySite)) return false;
+    if (d.statut === 'Complément requis') return true;
+    // Demande envoyée : seulement si aucun document n'a encore été déposé
+    return d.statut === 'Demande envoyée' && !(d.docs && Object.keys(d.docs).length);
   });
   if (!docs.length) { banner.style.display = 'none'; return; }
   var liste = docs.map(function(d) {
-    return '<li style="margin:4px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">OR <strong>' + esc(d.or || '—') + '</strong> — châssis ' + esc(d.chassis || '—')
-      + ' <button onclick="envoyerDocsPourDemande(\'' + esc(String(d.id)) + '\')" style="padding:3px 9px;background:#2C5AA0;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">📧 Envoyer les documents</button></li>';
+    var ref = (typeof refDemande === 'function') ? refDemande(d) : '';
+    var btn = depot
+      ? '<button onclick="choisirEtEnvoyerPieces(\'' + esc(String(d.id)) + '\')" style="padding:3px 9px;background:#2C5AA0;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">📎 Ajouter les documents</button>'
+      : '<button onclick="envoyerDocsPourDemande(\'' + esc(String(d.id)) + '\')" style="padding:3px 9px;background:#2C5AA0;color:#fff;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer">📧 Envoyer les documents</button>';
+    var cmt = (d.statut === 'Complément requis')
+      ? ' <span style="color:#B26A00;font-weight:600">🔄 Complément demandé' + (d.commentaire_team ? ' : « ' + esc(d.commentaire_team) + ' »' : '') + '</span>' : '';
+    return '<li style="margin:4px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + (ref ? '<code>' + esc(ref) + '</code> ' : '') + 'OR <strong>' + esc(d.or || '—') + '</strong> — châssis ' + esc(d.chassis || '—')
+      + cmt + ' ' + btn + '</li>';
   }).join('');
   banner.innerHTML = '📄 <strong>Documentation à envoyer</strong> — '
     + docs.length + ' demande' + (docs.length > 1 ? 's' : '') + ' CCR en attente de vos documents :'
     + '<ul style="margin:6px 0 0;padding-left:20px;list-style:none">' + liste + '</ul>'
-    + '<div style="margin-top:6px;font-size:12px">Cliquez sur « Envoyer les documents » : un e-mail s\'ouvre pré-rempli, joignez vos fichiers puis envoyez.</div>';
+    + '<div style="margin-top:6px;font-size:12px">' + (depot
+        ? 'Cliquez sur « Ajouter les documents » : ils sont chiffrés sur votre poste puis transmis à la TeamGarantie. Aucun e-mail nécessaire.'
+        : 'Cliquez sur « Envoyer les documents » : un e-mail s\'ouvre pré-rempli, joignez vos fichiers puis envoyez.') + '</div>';
   banner.style.display = 'block';
 }
 

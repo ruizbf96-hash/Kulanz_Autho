@@ -129,6 +129,7 @@ function majFiltreStatuts(type) {
 
 // ── Bandeau d'alerte TeamGarantie ────────────────────────────────────
 function renderAlertesCCR() {
+  if (typeof renderAlerteArchives === 'function') renderAlerteArchives();
   var b = ge('ccr-alert-banner'); if (!b) return;
   if (G.role !== 'team') { b.style.display = 'none'; return; }
   var retard = (G.demandes || []).filter(ccrEnRetard);
@@ -388,6 +389,10 @@ function renderSuiviSP(d) {
     }).join('');
   }
   rafraichirDocsSP();
+  if (typeof chargerNomsDocs === 'function' && cleDeverrouillee()) {
+    var avant = Object.keys(_nomsDocs).length;
+    chargerNomsDocs(d).then(function () { if (Object.keys(_nomsDocs).length !== avant) rafraichirDocsSP(); });
+  }
 }
 
 function rafraichirDocsSP() {
@@ -396,18 +401,39 @@ function rafraichirDocsSP() {
   if (!box || !d || d.type !== 'CCR') return;
   var docs = d.docs || {};
   var cles = Object.keys(docs).sort();
+  var nbChiffres = 0, nbCloud = 0;
   var liste = cles.length
     ? cles.map(function (k) {
         var f = docs[k];
-        return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocument(this.getAttribute(\'data-nom\'))" data-nom="' + esc(f.nom) + '">📄 ' + esc(f.nom) + '</a>'
-          + '<span class="sp-histo-par">' + esc(tailleLisible(f.taille)) + ' · ' + esc(dateHeure(f.t)) + '</span></div>';
+        var info = '<span class="sp-histo-par">' + esc(tailleLisible(f.taille)) + ' · ' + esc(dateHeure(f.t)) + '</span>';
+        if (f.wk) { // document chiffré déposé par l'usager (option B)
+          nbChiffres++; if (f.etat === 'cloud') nbCloud++;
+          var nom = (typeof _nomsDocs !== 'undefined' && _nomsDocs[k]) ? _nomsDocs[k] : '🔒 Document chiffré';
+          var etat = f.etat === 'cloud' ? ' <span class="sp-doc-etat cloud" title="Stocké chiffré dans le cloud, à archiver">☁ à archiver</span>'
+                                        : ' <span class="sp-doc-etat" title="Archivé sur le dossier partagé">🗄 V:</span>';
+          return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocChiffre(\'' + esc(k) + '\')">📄 ' + esc(nom) + '</a><span style="white-space:nowrap">' + etat + ' ' + info + '</span></div>';
+        }
+        return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocument(this.getAttribute(\'data-nom\'))" data-nom="' + esc(f.nom) + '">📄 ' + esc(f.nom) + '</a>' + info + '</div>';
       }).join('')
     : '<div style="color:#999;font-size:12px">Aucun document déposé pour l\'instant.</div>';
+
+  // Actions sur les documents chiffrés (option B)
+  var actionsB = '';
+  if (G.role === 'team' && nbChiffres) {
+    if (!cleDeverrouillee()) {
+      actionsB = '<button type="button" class="sp-docs-btn" style="background:#2C5AA0;margin-bottom:8px" onclick="ouvrirModalCle()">🔑 Déverrouiller les documents chiffrés</button>';
+    } else if (nbCloud) {
+      actionsB = '<button type="button" id="sp-archiver" class="sp-docs-btn" style="background:#2C5AA0;margin-bottom:8px" onclick="archiverDemandeActive()">🗄 Archiver ' + nbCloud + ' document(s) sur ' + esc(V_ROOT_LABEL) + ' et les retirer du cloud</button>';
+    }
+  }
+  if (G.role === 'team' && depotActif()) {
+    actionsB += '<div style="text-align:right;margin:-2px 0 8px"><a href="#" style="font-size:11.5px" onclick="event.preventDefault();choisirEtEnvoyerPieces(G.activeId)">＋ Ajouter un document chiffré (sans V:)</a></div>';
+  }
 
   if (G.role !== 'team') { box.innerHTML = liste; return; }
 
   if (!fsSupporte()) {
-    box.innerHTML = liste + '<div class="sp-docs-warn">⚠ Le dépôt vers ' + esc(V_ROOT_LABEL) + ' nécessite <strong>Chrome</strong> ou <strong>Edge</strong>.</div>';
+    box.innerHTML = actionsB + liste + '<div class="sp-docs-warn">⚠ Le dépôt vers ' + esc(V_ROOT_LABEL) + ' nécessite <strong>Chrome</strong> ou <strong>Edge</strong>.</div>';
     return;
   }
   etatAccesV().then(function (etat) {
@@ -424,7 +450,7 @@ function rafraichirDocsSP() {
         + '<div class="sp-docs-path"><code title="' + esc(cheminAffiche(d)) + '">' + esc(cheminAffiche(d)) + '</code>'
         + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button></div>';
     }
-    box.innerHTML = actions + '<div style="margin-top:10px">' + liste + '</div>';
+    box.innerHTML = actionsB + actions + '<div style="margin-top:10px">' + liste + '</div>';
   });
 }
 

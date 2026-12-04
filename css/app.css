@@ -626,3 +626,9 @@ select.row-statut:hover{filter:brightness(.97)}
 .sp-histo-row{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid var(--line,#eee)}
 .sp-histo-t{color:#888;white-space:nowrap;font-size:11px;min-width:92px}
 .sp-histo-par{color:#999;font-size:11px;white-space:nowrap}
+
+/* ── Dépôt chiffré (option B) ── */
+#cle-modal{position:fixed;inset:0;background:rgba(16,41,62,.5);z-index:800;display:none;align-items:center;justify-content:center;padding:20px}
+#cle-modal.open{display:flex}
+.sp-doc-etat{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:#EEF2F3;color:#5B6B70}
+.sp-doc-etat.cloud{background:#EAF1FB;color:#2C5AA0}

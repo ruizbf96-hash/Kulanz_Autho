@@ -44,3 +44,76 @@ Ensuite, à chaque nouvelle session, un clic sur **« Autoriser l'accès »** (s
 10. [ ] Fermer / rouvrir le navigateur → « Autoriser l'accès » puis dépôt OK sans rechoisir le dossier.
 11. [ ] Un collègue TeamGarantie sur un autre poste voit les documents déposés et peut les ouvrir.
 12. [ ] Bandeau d'alerte : modifier les seuils dans `js/ccr-suivi.js` (ex. 0 jour) pour le voir apparaître.
+
+---
+
+# 🔒 Option B — dépôt chiffré des documents par l'usager
+
+## Principe
+
+- L'usager **joint ses documents directement dans la demande CCR** (section « 📎 Documents justificatifs »),
+  ou plus tard depuis le bandeau « Documentation à envoyer » (y compris après un « Complément requis »).
+  Le PDF de la demande est ajouté automatiquement. **Plus aucun e-mail n'est nécessaire.**
+- Les fichiers **et leurs noms** sont **chiffrés dans le navigateur de l'usager** avant l'envoi
+  (AES-256 + clé publique RSA de la TeamGarantie). Firebase ne stocke que des données illisibles.
+- Le statut passe **automatiquement** à « Documentation reçue » ; la TeamGarantie reçoit une
+  notification (référence, site, OR, nombre de documents — aucune donnée client).
+- La TeamGarantie **déverrouille** les documents (fichier de clé sur V:\ + phrase secrète),
+  les consulte, puis clique **« Archiver sur V:\ »** : les fichiers sont écrits en clair sur V:\
+  et **effacés de Firebase**. Un bandeau rappelle les documents encore à archiver (« Tout archiver »).
+- Les photos de plus de 1 Mo sont réduites (2000 px max). Limites : 10 Mo par fichier, 40 Mo par envoi.
+
+Tant que la clé publique n'est pas renseignée dans `js/ccr-cle.js`, le site garde l'ancien
+fonctionnement (documents par e-mail). Rien ne change pour les usagers.
+
+## Mise en place (une seule fois)
+
+1. Ouvrir **`cle-ccr.html`** (même adresse que le site, ex. `…/test/cle-ccr.html`) avec Edge ou Chrome.
+2. Choisir une **phrase secrète** (≥ 14 caractères) → le fichier **`cle-privee-ccr.json`** est téléchargé.
+3. Déplacer ce fichier **à la racine du dossier CCR sur V:\** (celui choisi dans le site) — le site le
+   trouve alors tout seul — et en garder une **copie de secours** hors de V:\.
+4. Copier la **clé publique** affichée (ce n'est pas un secret) et l'envoyer à la personne qui gère le site,
+   qui la colle dans `js/ccr-cle.js`.
+5. Ne jamais mettre le fichier de clé dans GitHub, dans un mail ou sur Internet.
+   La phrase secrète se transmet de vive voix.
+
+⚠ Fichier de clé **ou** phrase secrète perdu = documents pas encore archivés illisibles.
+Les documents déjà archivés sur V:\ restent lisibles.
+
+## Règles Firebase à ajouter (si vos règles sont verrouillées)
+
+À adapter à vos règles actuelles (Console Firebase → Realtime Database → Règles), pour `pieces`
+**et** `pieces_test` :
+
+```json
+"pieces": {
+  "$demande": {
+    ".read":  "root.child('admins').child(auth.uid).exists()",
+    ".write": "root.child('admins').child(auth.uid).exists()",
+    "$fichier": {
+      "m": { ".write": "auth != null && !data.exists()" },
+      "c": { "$i": { ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length <= 524288" } }
+    }
+  }
+}
+```
+
+Les usagers peuvent seulement **ajouter** des morceaux chiffrés ; seuls les admins TeamGarantie
+peuvent lire ou effacer. Dans `demandes`, l'usager doit pouvoir écrire `docs`, `historique` et `maj_le`
+sur ses propres demandes. Si vos règles lui interdisent de changer le `statut`, les documents sont
+quand même enregistrés : le statut sera mis à jour lors de l'archivage par la TeamGarantie.
+
+Quota gratuit Firebase : 1 Go stocké, 10 Go téléchargés par mois → archivez régulièrement.
+
+## Liste de tests (option B)
+
+1. [ ] `cle-ccr.html` : créer la clé, vérifier la clé (mauvaise phrase refusée, bonne acceptée).
+2. [ ] Usager : nouvelle demande CCR avec 2–3 documents dont une photo de téléphone → écran
+       « ✅ N document(s) transmis », aucun mail ouvert.
+3. [ ] TeamGarantie : notification reçue ; bandeau bleu « documents à archiver » ; badge 📎 ☁ dans le tableau.
+4. [ ] Ouvrir la demande → « 🔑 Déverrouiller » → la clé est trouvée sur V:\ → phrase secrète → les noms apparaissent.
+5. [ ] Cliquer sur un document → il s'ouvre (PDF, photo).
+6. [ ] « Archiver sur V:\ » → fichiers présents dans l'Explorateur ; badge 📎 sans ☁ ; bandeau disparu.
+7. [ ] Passer en « Complément requis » → l'usager voit le bandeau avec le commentaire → « 📎 Ajouter les documents ».
+8. [ ] Recharger la page TeamGarantie → la clé est redemandée (elle n'est jamais enregistrée).
+9. [ ] Effacer une demande de test → ses documents disparaissent aussi du cloud.
