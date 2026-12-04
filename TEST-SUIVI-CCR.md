@@ -4,7 +4,7 @@
 
 | Problème | Nouveauté |
 |---|---|
-| Les documents arrivent par mail, sans lien avec la demande | Chaque demande CCR a une **référence** (ex. `CCR-261203-K7Q`) dans l'objet de **tous** les mails. Dans le panneau de la demande, la TeamGarantie **glisse les pièces jointes** du mail : elles sont enregistrées dans `V:\<dossier CCR>\<année>\<réf>_<site>_OR<n>_<châssis>\`. |
+| Les documents arrivent par mail, sans lien avec la demande | Chaque demande CCR a une **référence** (ex. `CCR-261203-K7Q`) dans l'objet de **tous** les mails. Dans le panneau de la demande, la TeamGarantie **glisse les pièces jointes** du mail : elles sont enregistrées dans `V:\GARANTIE\<dossier CCR>\<année>\<réf>_<site>_OR<n>_<châssis>\`. |
 | Le statut reste « Demande envoyée » après réception des docs | Déposer des documents passe **automatiquement** la demande en « Documentation reçue » et attribue le responsable (si vide). |
 | La réponse part d'Outlook, le statut n'est pas mis à jour | **Alertes** : bandeau « X demandes CCR sans mise à jour depuis plus de 3 jours », badge ⏰ par ligne (orange ≥ 3 j, rouge ≥ 7 j), filtres « ⏰ En retard » et « 👤 Mes demandes ». La référence est rappelée dans le mail de réponse. |
 | Pas de traçabilité | **Historique** daté dans chaque demande : qui a fait quoi, quand. |
