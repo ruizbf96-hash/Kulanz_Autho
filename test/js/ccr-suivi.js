@@ -272,7 +272,8 @@ function cheminAffiche(d) {
   var base = V_ROOT_LABEL.replace(/\\$/, '');                       // V:\GARANTIE
   // Le navigateur ne donne que le NOM du dossier choisi : on ne complète le chemin
   // que pour les dossiers attendus (GARANTIE, CCR…), sinon on affiche « …\<nom> ».
-  var racine = /:/.test(nom) ? nom.replace(/\\$/, '')
+  var racine = !nom ? base
+    : /:/.test(nom) ? nom.replace(/\\$/, '')
     : nom.toUpperCase() === base.split('\\').pop().toUpperCase() ? base
     : /^CCR/i.test(nom) ? base + '\\' + nom
     : '…\\' + nom;
