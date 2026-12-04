@@ -1,0 +1,442 @@
+'use strict';
+// ═══════════════════════════════════════════════════════════════════
+// DÉPÔT CHIFFRÉ DES DOCUMENTS CCR — Option B
+//
+// Usager    : joint ses documents dans le formulaire CCR (ou plus tard
+//             depuis le bandeau « Documents à envoyer »). Ils sont
+//             chiffrés dans son navigateur puis stockés TEMPORAIREMENT
+//             dans Firebase (nœud « pieces »). Le statut passe à
+//             « Documentation reçue ».
+// TeamGarantie : déverrouille la clé privée (fichier sur V:\ + phrase
+//             secrète), consulte les documents, puis les ARCHIVE sur V:\ :
+//             ils sont alors effacés de Firebase.
+//
+// Dépend de : ccr-crypto.js, ccr-cle.js, ccr-suivi.js (dossier V:\).
+// ═══════════════════════════════════════════════════════════════════
+
+var CCR_MAX_FICHIER_MO = 10;   // taille max d'un fichier (après compression des photos)
+var CCR_MAX_ENVOI_MO   = 40;   // taille max d'un envoi
+var CCR_PHOTO_MAX_PX   = 2000; // les photos plus grandes sont réduites
+var CCR_ARCHIVE_ALERTE_JOURS = 2; // alerte si des documents restent dans le cloud depuis 2 jours
+var CCR_NOM_FICHIER_CLE = 'cle-privee-ccr.json';
+var CCR_BLOC = 512 * 1024;     // taille des morceaux enregistrés dans Firebase (caractères)
+
+function depotActif() {
+  return !!(typeof CCR_CLE_PUBLIQUE !== 'undefined' && CCR_CLE_PUBLIQUE && CCR_CRYPTO.dispo());
+}
+function nomNoeudPieces() { return G.test ? 'pieces_test' : 'pieces'; }
+function piecesRef(d) { return db ? db.ref(nomNoeudPieces()).child(cleDemande(d)) : null; }
+function Mo(o) { return o / 1048576; }
+
+// Documents chiffrés (option B) d'une demande
+function docsChiffres(d) {
+  var out = [], docs = (d && d.docs) || {};
+  Object.keys(docs).sort().forEach(function (k) { if (docs[k] && docs[k].wk) out.push({ k: k, f: docs[k] }); });
+  return out;
+}
+function docsDansLeCloud(d) { return docsChiffres(d).filter(function (x) { return x.f.etat === 'cloud'; }); }
+
+// ── Réduction des photos (les photos de téléphone font souvent 4–8 Mo) ──
+function compresserImage(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 1024 * 1024 || !window.createImageBitmap) return Promise.resolve(file);
+  return createImageBitmap(file).then(function (img) {
+    var r = Math.min(1, CCR_PHOTO_MAX_PX / Math.max(img.width, img.height));
+    var c = document.createElement('canvas');
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.85); });
+  }).then(function (blob) {
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.(png|webp|jpe?g)$/i, '') + '.jpg', { type: 'image/jpeg' });
+  }).catch(function () { return file; });
+}
+
+// Vérifie les tailles ; renvoie un message d'erreur ou ''
+function verifierFichiers(files) {
+  var total = 0;
+  for (var i = 0; i < files.length; i++) {
+    if (Mo(files[i].size) > CCR_MAX_FICHIER_MO) return '« ' + files[i].name + ' » dépasse ' + CCR_MAX_FICHIER_MO + ' Mo.';
+    total += files[i].size;
+  }
+  if (Mo(total) > CCR_MAX_ENVOI_MO) return 'L\'ensemble dépasse ' + CCR_MAX_ENVOI_MO + ' Mo.';
+  return '';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ENVOI (usager ou TeamGarantie)
+// ═══════════════════════════════════════════════════════════════════
+var _envoiEnCours = 0;
+window.addEventListener('beforeunload', function (e) {
+  if (_envoiEnCours > 0) { e.preventDefault(); e.returnValue = 'Envoi des documents en cours'; return e.returnValue; }
+});
+
+// files : tableau de File. onProgress(texte, ratio)
+function envoyerPieces(d, files, onProgress) {
+  onProgress = onProgress || function () {};
+  if (!depotActif()) return Promise.reject(new Error('Dépôt chiffré non configuré'));
+  if (!db) return Promise.reject(new Error('Base indisponible'));
+  files = [].slice.call(files || []);
+  if (!files.length) return Promise.resolve(0);
+  _envoiEnCours++;
+  var meta = {}, faits = 0, prets = [];
+
+  return files.reduce(function (p, f) { // 1) compression des photos
+    return p.then(function () { return compresserImage(f).then(function (x) { prets.push(x); }); });
+  }, Promise.resolve()).then(function () {
+    var err = verifierFichiers(prets);
+    if (err) throw new Error(err);
+    // 2) chiffrement + envoi, fichier par fichier
+    return prets.reduce(function (p, f, idx) {
+      return p.then(function () {
+        onProgress('Chiffrement de ' + f.name + '…', faits / prets.length);
+        return CCR_CRYPTO.chiffrerFichier(f, CCR_CLE_PUBLIQUE).then(function (c) {
+          var fid = 'p' + Date.now() + '_' + idx + Math.random().toString(36).slice(2, 5);
+          var b64 = CCR_CRYPTO.versB64(c.data), blocs = [];
+          for (var i = 0; i < b64.length; i += CCR_BLOC) blocs.push(b64.slice(i, i + CCR_BLOC));
+          var ref = piecesRef(d).child(fid);
+          return ref.child('m').set({ iv: c.iv, n: blocs.length, t: Date.now() }).then(function () {
+            return blocs.reduce(function (q, bloc, j) {
+              return q.then(function () {
+                onProgress('Envoi de ' + f.name + ' (' + Math.round((j + 1) / blocs.length * 100) + ' %)', (faits + (j + 1) / blocs.length) / prets.length);
+                return ref.child('c').child(String(j)).set(bloc);
+              });
+            }, Promise.resolve());
+          }).then(function () {
+            meta[fid] = { wk: c.wk, ivn: c.ivn, nc: c.nc, taille: f.size, mime: f.type || '', t: Date.now(), par: emailConnecte() || G.site || '', etat: 'cloud' };
+            faits++;
+          });
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    // 3) inscription dans la demande (sans le nom des fichiers en clair)
+    var update = {};
+    Object.keys(meta).forEach(function (k) { update['docs/' + k] = meta[k]; });
+    tracer(update, faits + ' document' + (faits > 1 ? 's' : '') + ' déposé' + (faits > 1 ? 's' : '') + ' (chiffré' + (faits > 1 ? 's' : '') + ')');
+    return demandesRef.child(cleDemande(d)).update(update);
+  }).then(function () {
+    // 4) statut « Documentation reçue » (écriture séparée : si les règles
+    //    de la base l'interdisent à l'usager, les documents restent bien enregistrés)
+    if (CCR_AUTO_DOC_RECUE.indexOf(d.statut) === -1) return;
+    var up = tracer({ statut: 'Documentation reçue' }, 'Statut automatique après dépôt des documents', 'Documentation reçue');
+    return demandesRef.child(cleDemande(d)).update(up).catch(function (e) { console.warn('Statut auto:', e); });
+  }).then(function () {
+    onProgress('✔ ' + faits + ' document(s) transmis', 1);
+    notifierTeamDocs(d, faits);
+    return faits;
+  }).finally(function () { _envoiEnCours--; });
+}
+
+// Notification à la TeamGarantie (sans donnée client : référence, site, OR, nombre de documents)
+function notifierTeamDocs(d, n) {
+  if (G.test || !n || typeof WEB3_KEY === 'undefined') return;
+  try {
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        access_key: WEB3_KEY,
+        subject: '[CCR] ' + refDemande(d) + ' – ' + (d.site || '') + ' – ' + n + ' document(s) à traiter',
+        message: 'Référence : ' + refDemande(d) + '\nSite : ' + (d.site || '') + '\nN° OR : ' + (d.or || '') +
+          '\nDocuments déposés (chiffrés) : ' + n + '\n\nOuvrez le site Team Garantie pour les consulter et les archiver sur V:\\.'
+      })
+    }).catch(function (e) { console.warn('Notif docs:', e); });
+  } catch (e) { console.warn('Notif docs:', e); }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FORMULAIRE CCR (usager) : liste des fichiers à joindre
+// ═══════════════════════════════════════════════════════════════════
+G.ccrFichiers = [];
+
+function ajouterFichiersForm(files) {
+  [].forEach.call(files || [], function (f) {
+    var deja = G.ccrFichiers.some(function (x) { return x.name === f.name && x.size === f.size; });
+    if (!deja) G.ccrFichiers.push(f);
+  });
+  var inp = ge('ccr-fichiers'); if (inp) inp.value = '';
+  renderFichiersForm();
+}
+function retirerFichierForm(i) { G.ccrFichiers.splice(i, 1); renderFichiersForm(); }
+function viderFichiersForm() { G.ccrFichiers = []; renderFichiersForm(); }
+
+function renderFichiersForm() {
+  var actif = depotActif();
+  var on = ge('ccr-depot-on'), off = ge('ccr-depot-off');
+  if (on) on.style.display = actif ? 'block' : 'none';
+  if (off) off.style.display = actif ? 'none' : 'block';
+  var ul = ge('ccr-fichiers-liste'); if (!ul) return;
+  var total = 0;
+  ul.innerHTML = G.ccrFichiers.map(function (f, i) {
+    total += f.size;
+    var trop = Mo(f.size) > CCR_MAX_FICHIER_MO && !/^image\//.test(f.type);
+    return '<div class="sp-doc-row"><span>📄 ' + esc(f.name) + ' <span class="sp-histo-par">' + esc(tailleLisible(f.size)) + '</span>'
+      + (trop ? ' <strong style="color:#C0392B">trop gros</strong>' : '') + '</span>'
+      + '<button type="button" onclick="retirerFichierForm(' + i + ')" style="border:none;background:none;color:#C0392B;cursor:pointer;font-size:13px" title="Retirer">✕</button></div>';
+  }).join('');
+  var t = ge('ccr-fichiers-total');
+  if (t) t.textContent = G.ccrFichiers.length ? (G.ccrFichiers.length + ' fichier(s) — ' + tailleLisible(total)) : '';
+}
+document.addEventListener('DOMContentLoaded', renderFichiersForm);
+
+// Appelé après l'enregistrement d'une nouvelle demande CCR
+function lancerEnvoiPiecesForm(d) {
+  var fichiers = G.ccrFichiers.slice();
+  if (G._dernierPDF) fichiers.unshift(G._dernierPDF); // PDF « Demande CCR » joint automatiquement
+  G._dernierPDF = null;
+  var zone = ge('ccr-envoi-progress');
+  var afficher = function (txt, r) {
+    if (!zone) return;
+    zone.innerHTML = '<div style="font-size:12.5px;margin-bottom:6px">' + esc(txt) + '</div>'
+      + '<div style="height:8px;background:#E1E6E8;border-radius:5px;overflow:hidden"><div style="height:100%;width:' + Math.round((r || 0) * 100) + '%;background:var(--accent,#0E8F9E);transition:width .2s"></div></div>';
+  };
+  if (!fichiers.length) { afficher('Aucun document joint — vous pourrez les ajouter depuis l\'onglet Historique.', 0); return Promise.resolve(0); }
+  afficher('Préparation de ' + fichiers.length + ' document(s)…', 0);
+  return envoyerPieces(d, fichiers, afficher).then(function (n) {
+    G.ccrFichiers = []; renderFichiersForm();
+    if (zone) zone.innerHTML = '<div style="color:var(--green,#0B7A6E);font-weight:700">✅ ' + n + ' document(s) transmis de façon chiffrée à la TeamGarantie.</div>';
+    return n;
+  }).catch(function (e) {
+    console.warn('Envoi pièces:', e);
+    if (zone) zone.innerHTML = '<div style="color:#C0392B;font-weight:700">❌ Les documents n\'ont pas pu être envoyés (' + esc(e.message || 'erreur') + ').</div>'
+      + '<div style="font-size:12px;margin-top:4px">La demande est bien enregistrée. Réessayez depuis l\'onglet Historique : bandeau « Documents à envoyer ».</div>';
+  });
+}
+
+// Ajout de documents plus tard, pour une demande existante (bandeau usager / panneau Team)
+function choisirEtEnvoyerPieces(id) {
+  var d = getDemandeById(id);
+  if (!d) { toast('Demande introuvable.'); return; }
+  var inp = document.createElement('input');
+  inp.type = 'file'; inp.multiple = true;
+  inp.accept = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt';
+  inp.onchange = function () {
+    var files = [].slice.call(inp.files || []);
+    if (!files.length) return;
+    envoyerPieces(d, files, function (txt) { toast(txt); }).then(function (n) {
+      toast('✅ ' + n + ' document(s) transmis (chiffrés).');
+      if (typeof checkDocRequise === 'function') checkDocRequise();
+    }).catch(function (e) { console.warn(e); toast('❌ Envoi impossible : ' + (e.message || 'erreur')); });
+  };
+  inp.click();
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TEAMGARANTIE : clé privée, consultation, archivage sur V:\
+// ═══════════════════════════════════════════════════════════════════
+var _clePrivee = null;      // CryptoKey non exportable, en mémoire seulement
+var _nomsDocs = {};         // fid → nom déchiffré (en mémoire seulement)
+var _nomsArchives = {};     // fid → nom du fichier écrit sur V:\
+function cleDeverrouillee() { return !!_clePrivee; }
+
+function ouvrirModalCle() {
+  var m = ge('cle-modal'); if (!m) return;
+  var err = ge('cle-err'); if (err) err.style.display = 'none';
+  var pw = ge('cle-phrase'); if (pw) pw.value = '';
+  var inp = ge('cle-fichier'); if (inp) inp.value = '';
+  var info = ge('cle-source');
+  G._fichierCle = null;
+  if (info) info.textContent = 'Recherche de ' + CCR_NOM_FICHIER_CLE + ' sur ' + V_ROOT_LABEL + '…';
+  // On cherche d'abord le fichier de clé dans le dossier V:\ déjà autorisé
+  etatAccesV().then(function (etat) {
+    if (etat !== 'granted') throw new Error('pas d\'accès');
+    return _vRoot.getFileHandle(CCR_NOM_FICHIER_CLE).then(function (h) { return h.getFile(); }).then(function (f) { return f.text(); });
+  }).then(function (txt) {
+    G._fichierCle = txt;
+    if (info) info.innerHTML = '✔ Clé trouvée dans <code>' + esc(V_ROOT_LABEL + (_vRoot.name || '')) + '</code>';
+  }).catch(function () {
+    if (info) info.textContent = 'Sélectionnez le fichier ' + CCR_NOM_FICHIER_CLE + ' (rangé sur ' + V_ROOT_LABEL + ').';
+  });
+  m.classList.add('open');
+  setTimeout(function () { if (pw) pw.focus(); }, 100);
+}
+function fermerModalCle() { var m = ge('cle-modal'); if (m) m.classList.remove('open'); }
+
+function lireFichierCle(input) {
+  var f = input.files && input.files[0]; if (!f) return;
+  f.text().then(function (t) {
+    G._fichierCle = t;
+    var info = ge('cle-source'); if (info) info.textContent = '✔ Fichier choisi : ' + f.name;
+  });
+}
+
+function validerCle() {
+  var err = ge('cle-err');
+  var montrer = function (m) { if (err) { err.textContent = m; err.style.display = 'block'; } };
+  var phrase = (ge('cle-phrase') || {}).value || '';
+  if (!G._fichierCle) { montrer('Choisissez le fichier de clé.'); return; }
+  if (!phrase) { montrer('Saisissez la phrase secrète.'); return; }
+  var btn = ge('cle-ok'); if (btn) { btn.disabled = true; btn.textContent = 'Vérification…'; }
+  var f;
+  try { f = JSON.parse(G._fichierCle); } catch (e) { f = null; }
+  CCR_CRYPTO.ouvrirClePrivee(f, phrase).then(function (k) {
+    // la clé doit correspondre à la clé publique du site
+    var pub = typeof CCR_CLE_PUBLIQUE === 'string' ? JSON.parse(CCR_CLE_PUBLIQUE) : CCR_CLE_PUBLIQUE;
+    if (pub && f.publique && f.publique.n !== pub.n) throw new Error('autre');
+    _clePrivee = k; _nomsDocs = {}; G._fichierCle = null;
+    fermerModalCle();
+    toast('🔓 Documents déverrouillés pour cette session.');
+    rafraichirSuiviSiOuvert();
+  }).catch(function (e) {
+    var m = e && e.message;
+    montrer(m === 'phrase' ? 'Phrase secrète incorrecte.' : m === 'autre' ? 'Cette clé ne correspond pas à celle du site.' : m === 'format' ? 'Ce fichier n\'est pas une clé CCR.' : 'Clé illisible.');
+  }).then(function () { if (btn) { btn.disabled = false; btn.textContent = '🔓 Déverrouiller'; } });
+}
+
+// Déchiffre les noms des documents d'une demande (pour l'affichage)
+function chargerNomsDocs(d) {
+  if (!_clePrivee) return Promise.resolve();
+  var aFaire = docsChiffres(d).filter(function (x) { return !_nomsDocs[x.k]; });
+  return Promise.all(aFaire.map(function (x) {
+    return CCR_CRYPTO.cleFichier(_clePrivee, x.f.wk).then(function (cle) {
+      return CCR_CRYPTO.dechiffrerTexte(cle, x.f.ivn, x.f.nc).then(function (nom) {
+        _nomsDocs[x.k] = nom;
+        if (x.f.ncv) return CCR_CRYPTO.dechiffrerTexte(cle, x.f.ivv, x.f.ncv).then(function (n2) { _nomsArchives[x.k] = n2; });
+      });
+    }).catch(function (e) { console.warn('Nom doc:', e); _nomsDocs[x.k] = '⚠ illisible'; });
+  }));
+}
+
+// Télécharge depuis Firebase et déchiffre → File
+function lireDocChiffre(d, fid) {
+  var f = (d.docs || {})[fid];
+  if (!f) return Promise.reject(new Error('introuvable'));
+  return piecesRef(d).child(fid).once('value').then(function (snap) {
+    var v = snap.val();
+    if (!v || !v.m || !v.c) throw new Error('absent du cloud');
+    var b64 = '';
+    for (var i = 0; i < v.m.n; i++) b64 += (v.c[i] || v.c[String(i)] || '');
+    return CCR_CRYPTO.cleFichier(_clePrivee, f.wk).then(function (cle) {
+      return Promise.all([
+        CCR_CRYPTO.dechiffrerDonnees(cle, v.m.iv, CCR_CRYPTO.depuisB64(b64)),
+        _nomsDocs[fid] ? _nomsDocs[fid] : CCR_CRYPTO.dechiffrerTexte(cle, f.ivn, f.nc),
+        Promise.resolve(cle)
+      ]);
+    });
+  }).then(function (r) {
+    return { file: new File([r[0]], r[1], { type: f.mime || 'application/octet-stream' }), cle: r[2] };
+  });
+}
+
+function ouvrirDocChiffre(fid) {
+  var d = getDemandeById(G.activeId); if (!d) return;
+  if (!_clePrivee) { ouvrirModalCle(); return; }
+  var f = (d.docs || {})[fid] || {};
+  if (f.etat === 'archive') { // déjà sur V:\
+    if (_nomsArchives[fid]) ouvrirDocument(_nomsArchives[fid]);
+    else toast('⚠ Nom du fichier archivé inconnu.');
+    return;
+  }
+  var w = window.open('', '_blank');
+  toast('Déchiffrement…');
+  lireDocChiffre(d, fid).then(function (r) {
+    var url = URL.createObjectURL(r.file);
+    if (w) w.location.href = url; else window.open(url, '_blank');
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }).catch(function (e) {
+    if (w) w.close();
+    console.warn('Ouverture doc chiffré:', e);
+    toast('❌ Impossible d\'ouvrir le document (' + (e.message || 'erreur') + ').');
+  });
+}
+
+// Archive les documents « cloud » d'une demande sur V:\ puis les efface de Firebase
+function archiverDemande(d, silencieux) {
+  var aArchiver = docsDansLeCloud(d);
+  if (!aArchiver.length) return Promise.resolve(0);
+  if (!_clePrivee) { ouvrirModalCle(); return Promise.reject(new Error('clé verrouillée')); }
+  var n = 0;
+  return etatAccesV().then(function (etat) {
+    if (etat !== 'granted') throw new Error('accès V: non autorisé');
+    return ouvrirSousDossier(d, true);
+  }).then(function (dir) {
+    return aArchiver.reduce(function (p, x) {
+      return p.then(function () {
+        return lireDocChiffre(d, x.k).then(function (r) {
+          return ecrireFichier(dir, r.file).then(function (nomEcrit) {
+            _nomsArchives[x.k] = nomEcrit;
+            return CCR_CRYPTO.chiffrerTexte(r.cle, nomEcrit);
+          });
+        }).then(function (cv) {
+          var up = {};
+          up['docs/' + x.k + '/etat'] = 'archive';
+          up['docs/' + x.k + '/archive_le'] = Date.now();
+          up['docs/' + x.k + '/ncv'] = cv.c;
+          up['docs/' + x.k + '/ivv'] = cv.iv;
+          return demandesRef.child(cleDemande(d)).update(up);
+        }).then(function () {
+          n++;
+          return piecesRef(d).child(x.k).remove();
+        });
+      });
+    }, Promise.resolve());
+  }).then(function () {
+    var up = { dossier_docs: sousDossier(d) };
+    var change = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
+    if (change) up.statut = 'Documentation reçue';
+    if (!d.responsable && monPrenom()) up.responsable = monPrenom();
+    tracer(up, n + ' document(s) archivé(s) sur ' + V_ROOT_LABEL + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
+    return demandesRef.child(cleDemande(d)).update(up);
+  }).then(function () {
+    if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) sur ' + V_ROOT_LABEL);
+    return n;
+  });
+}
+
+function archiverDemandeActive() {
+  var d = getDemandeById(G.activeId); if (!d) return;
+  var b = ge('sp-archiver'); if (b) { b.disabled = true; b.textContent = 'Archivage…'; }
+  archiverDemande(d).catch(function (e) {
+    console.warn('Archivage:', e);
+    toast('❌ Archivage impossible : ' + (e.message || 'erreur'));
+  }).then(function () { setTimeout(rafraichirSuiviSiOuvert, 300); });
+}
+
+function archiverTout() {
+  if (!_clePrivee) { ouvrirModalCle(); toast('Déverrouillez d\'abord les documents.'); return; }
+  var liste = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
+  if (!liste.length) { toast('Rien à archiver.'); return; }
+  etatAccesV().then(function (etat) {
+    if (etat !== 'granted') { toast('⚠ Ouvrez une demande CCR et autorisez l\'accès au dossier V:\\ d\'abord.'); return; }
+    var total = 0, i = 0;
+    return liste.reduce(function (p, d) {
+      return p.then(function () {
+        i++; toast('Archivage ' + i + ' / ' + liste.length + '…');
+        return archiverDemande(d, true).then(function (n) { total += n; }).catch(function (e) { console.warn('Archivage', refDemande(d), e); });
+      });
+    }, Promise.resolve()).then(function () { toast('🗄 ' + total + ' document(s) archivé(s) sur ' + V_ROOT_LABEL); });
+  });
+}
+
+// Bandeau : documents encore dans le cloud
+function renderAlerteArchives() {
+  var b = ge('ccr-archive-banner'); if (!b) return;
+  if (G.role !== 'team' || !depotActif()) { b.style.display = 'none'; return; }
+  var dem = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
+  if (!dem.length) { b.style.display = 'none'; return; }
+  var nDocs = 0, vieux = 0, taille = 0;
+  dem.forEach(function (d) {
+    docsDansLeCloud(d).forEach(function (x) {
+      nDocs++; taille += x.f.taille || 0;
+      if (joursDepuis(x.f.t) >= CCR_ARCHIVE_ALERTE_JOURS) vieux++;
+    });
+  });
+  b.innerHTML = '📎 <strong>' + nDocs + ' document' + (nDocs > 1 ? 's' : '') + '</strong> reçu' + (nDocs > 1 ? 's' : '') + ' (' + dem.length + ' demande' + (dem.length > 1 ? 's' : '') + ', ' + tailleLisible(taille) + ') à archiver sur ' + esc(V_ROOT_LABEL)
+    + (vieux ? ' — <strong>' + vieux + '</strong> depuis plus de ' + CCR_ARCHIVE_ALERTE_JOURS + ' jours' : '')
+    + ' <button type="button" onclick="archiverTout()" style="margin-left:8px;background:#fff;color:#2C5AA0;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">' + (_clePrivee ? '🗄 Tout archiver' : '🔑 Déverrouiller pour archiver') + '</button>';
+  b.style.display = 'block';
+}
+
+// Badge du tableau : 📎 nombre de documents, ☁ = encore à archiver
+function badgeDocs(d) {
+  if (d.type !== 'CCR' || !d.docs) return '';
+  var n = Object.keys(d.docs).length; if (!n) return '';
+  var cloud = docsDansLeCloud(d).length;
+  return ' <span title="' + n + ' document(s)' + (cloud ? ', dont ' + cloud + ' à archiver' : '') + '" style="display:inline-block;margin-top:4px;padding:2px 7px;border-radius:6px;font-size:10.5px;font-weight:700;'
+    + (cloud ? 'background:#EAF1FB;color:#2C5AA0;border:1px solid #B8CCE8' : 'background:#EEF2F3;color:#5B6B70;border:1px solid #D5DEE0') + '">📎 ' + n + (cloud ? ' ☁' : '') + '</span>';
+}
+
+// Suppression d'une demande : effacer aussi ses documents du cloud
+function supprimerPiecesDemande(d) {
+  var r = piecesRef(d);
+  return r ? r.remove().catch(function (e) { console.warn('Suppression pièces:', e); }) : Promise.resolve();
+}

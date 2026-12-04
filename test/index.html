@@ -244,6 +244,9 @@
   <!-- Bandeau : demandes CCR sans mise à jour (TeamGarantie) -->
   <div id="ccr-alert-banner" style="display:none;background:#FDF3E4;color:#7A4A00;border-bottom:1px solid #F0D5A8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
 
+  <!-- Bandeau : documents chiffrés à archiver sur V:\ (TeamGarantie) -->
+  <div id="ccr-archive-banner" style="display:none;background:#EAF1FB;color:#1F3F73;border-bottom:1px solid #B8CCE8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
+
   <!-- Bandeau : documentation requise (côté usager) -->
   <div id="doc-required-banner" class="doc-banner" style="display:none"></div>
 
@@ -590,6 +593,28 @@
       </div>
     </div>
 
+    <!-- Section CCR — documents justificatifs (dépôt chiffré, option B) -->
+    <div class="f-section c-section" id="ccr-depot-section" style="display:none">
+      <div class="f-head"><div class="f-num">📎</div><div class="f-title">Documents justificatifs</div></div>
+      <div class="f-body">
+        <div id="ccr-depot-on" style="display:none">
+          <div class="info-box" style="background:#EAF1FB;border:1px solid #B8CCE8;color:#2C5AA0">
+            🔒 Les fichiers sont <strong>chiffrés sur votre poste</strong> avant l'envoi : seule la TeamGarantie peut les ouvrir.
+            Le PDF de la demande est ajouté automatiquement.
+          </div>
+          <label class="sp-docs-drop" style="margin-top:10px" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');ajouterFichiersForm(event.dataTransfer.files)">
+            <input type="file" id="ccr-fichiers" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt" style="display:none" onchange="ajouterFichiersForm(this.files)">
+            <strong>Glissez ici vos documents</strong><br><span>OR, devis, photos, historique d'entretien, feuille technicien, IQ… — ou cliquez pour choisir</span>
+          </label>
+          <div id="ccr-fichiers-liste" style="margin-top:8px"></div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px">
+            <span id="ccr-fichiers-total"></span><span>Max 10 Mo par fichier, 40 Mo au total — les photos sont réduites automatiquement</span>
+          </div>
+        </div>
+        <div id="ccr-depot-off" class="info-box">Après l'envoi de la demande, transmettez vos documents à la TeamGarantie par e-mail (un mail pré-rempli vous sera proposé).</div>
+      </div>
+    </div>
+
     <!-- Section 5 CCR — CIG -->
     <div class="f-section c-section" style="display:none">
       <div class="f-head"><div class="f-num">5</div><div class="f-title">Règles CIG</div></div>
@@ -833,6 +858,31 @@
   </div>
 </div>
 
+<!-- Déverrouillage de la clé privée CCR (TeamGarantie) -->
+<div id="cle-modal">
+  <div class="vm-box">
+    <div class="vm-icon">🔑</div>
+    <div class="vm-title">Déverrouiller les documents CCR</div>
+    <div class="vm-step active">
+      <div class="vm-sub">Les documents des usagers sont chiffrés. Pour les lire, il faut la <strong>clé privée</strong> TeamGarantie (fichier <code>cle-privee-ccr.json</code> sur V:\) et sa <strong>phrase secrète</strong>. La clé reste en mémoire jusqu'à la fermeture de l'onglet.</div>
+      <div id="cle-source" style="font-size:12.5px;margin:8px 0"></div>
+      <div class="field">
+        <label>Fichier de clé</label>
+        <input type="file" id="cle-fichier" accept=".json,application/json" onchange="lireFichierCle(this)">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Phrase secrète <span class="req">*</span></label>
+        <input type="password" id="cle-phrase" autocomplete="off" onkeydown="if(event.key==='Enter')validerCle()">
+        <div class="vm-pwd-err" id="cle-err"></div>
+      </div>
+      <div class="vm-btns" style="margin-top:14px">
+        <button class="vm-btn-cancel" onclick="fermerModalCle()">Annuler</button>
+        <button class="vm-btn-confirm" id="cle-ok" onclick="validerCle()" style="background:#2C5AA0">🔓 Déverrouiller</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="vider-modal">
   <div class="vm-box">
     <div class="vm-icon">🗑️</div>
@@ -875,6 +925,10 @@
 <script src="js/app.js"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
 <script src="js/ccr-suivi.js"></script>
+<!-- Dépôt chiffré des documents CCR (option B) -->
+<script src="js/ccr-cle.js"></script>
+<script src="js/ccr-crypto.js"></script>
+<script src="js/ccr-depot.js"></script>
 
 <script>
 // ══════════════════════════════════════════════════

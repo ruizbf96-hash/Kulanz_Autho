@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clé de chiffrement CCR – Team Garantie GEA – VW</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F6F4EF;color:#10293E;margin:0;padding:24px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px} h1 span{color:#0E8F9E}
+  .sub{color:#5B6B70;margin:0 0 20px;font-size:14px}
+  .card{background:#fff;border:1px solid #E7E2D7;border-radius:14px;padding:20px;margin-bottom:18px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+  input[type=password],input[type=file]{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #D5DEE0;border-radius:8px;font-size:14px}
+  button{padding:10px 16px;border:none;border-radius:8px;background:#0A7280;color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-top:14px}
+  button:disabled{opacity:.5;cursor:wait}
+  .warn{background:#FDF3E4;border:1px solid #F0D5A8;color:#7A4A00;border-radius:10px;padding:12px 14px;font-size:13px}
+  .ok{background:#E8F6EF;border:1px solid #A9DCC5;color:#0B7A6E;border-radius:10px;padding:12px 14px;font-size:13px;margin-top:12px}
+  .err{color:#C0392B;font-weight:600;font-size:13px;margin-top:8px}
+  textarea{width:100%;box-sizing:border-box;height:120px;font-family:monospace;font-size:11px;border:1px solid #D5DEE0;border-radius:8px;padding:8px}
+  code{background:#F4F6F7;padding:1px 5px;border-radius:4px}
+  ol{padding-left:20px;font-size:14px} li{margin:4px 0}
+  .fp{font-family:monospace;font-size:18px;font-weight:800;letter-spacing:2px;color:#2C5AA0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Clé de chiffrement <span>CCR</span></h1>
+  <p class="sub">Page réservée à la TeamGarantie — à utiliser une seule fois pour créer la clé, puis pour vérifier une clé.</p>
+
+  <div class="card">
+    <h2>Comment ça marche</h2>
+    <ol>
+      <li>Les usagers joignent leurs documents dans la demande CCR. Ils sont <strong>chiffrés dans leur navigateur</strong> avec la <strong>clé publique</strong> (pas secrète).</li>
+      <li>Seule la <strong>clé privée</strong> permet de les ouvrir. Elle est enregistrée dans le fichier <code>cle-privee-ccr.json</code>, lui-même protégé par une <strong>phrase secrète</strong>.</li>
+      <li>Rangez ce fichier sur <strong>V:\</strong>, à la racine du dossier CCR choisi dans le site (le site le trouvera tout seul), et gardez une <strong>copie de secours</strong> ailleurs (clé USB au coffre, par ex.).</li>
+      <li>Communiquez la phrase secrète uniquement aux membres de la TeamGarantie, de vive voix.</li>
+    </ol>
+    <div class="warn">⚠ Si le fichier de clé <strong>ou</strong> la phrase secrète est perdu, les documents encore dans le cloud (pas encore archivés sur V:\) ne pourront plus être ouverts. Les documents déjà archivés sur V:\ restent lisibles normalement.</div>
+  </div>
+
+  <div class="card">
+    <h2>1. Créer la clé</h2>
+    <label for="p1">Phrase secrète (au moins 14 caractères — par ex. 4 mots sans rapport)</label>
+    <input type="password" id="p1" autocomplete="new-password">
+    <label for="p2">Confirmer la phrase secrète</label>
+    <input type="password" id="p2" autocomplete="new-password">
+    <button id="btn-gen" onclick="generer()">🔑 Créer la clé et télécharger le fichier</button>
+    <div id="gen-err" class="err"></div>
+    <div id="gen-ok" style="display:none">
+      <div class="ok">✅ Fichier <code>cle-privee-ccr.json</code> téléchargé. Déplacez-le maintenant sur <strong>V:\</strong> (dossier CCR) et faites une copie de secours.<br>
+        Empreinte de la clé : <span class="fp" id="gen-fp"></span></div>
+      <label>Clé publique — à envoyer à la personne qui gère le site (ce n'est <strong>pas</strong> un secret) :</label>
+      <textarea id="gen-pub" readonly onclick="this.select()"></textarea>
+      <button onclick="copier()">📋 Copier la clé publique</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. Vérifier une clé</h2>
+    <label for="vf">Fichier <code>cle-privee-ccr.json</code></label>
+    <input type="file" id="vf" accept=".json,application/json">
+    <label for="vp">Phrase secrète</label>
+    <input type="password" id="vp" autocomplete="off">
+    <button onclick="verifier()" style="background:#2C5AA0">✔ Vérifier</button>
+    <div id="ver-res"></div>
+  </div>
+
+  <div class="card">
+    <h2>Clé publique actuellement utilisée par le site</h2>
+    <div id="site-cle" style="font-size:14px"></div>
+  </div>
+</div>
+
+<script src="js/ccr-cle.js"></script>
+<script src="js/ccr-crypto.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function telecharger(nom, txt){
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));
+  a.download=nom; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function generer(){
+  var p1=$('p1').value, p2=$('p2').value, err=$('gen-err'); err.textContent='';
+  if (!CCR_CRYPTO.dispo()) { err.textContent='Navigateur non compatible (utilisez Edge ou Chrome, en https).'; return; }
+  if (p1.length<14) { err.textContent='La phrase secrète doit faire au moins 14 caractères.'; return; }
+  if (p1!==p2) { err.textContent='Les deux phrases ne sont pas identiques.'; return; }
+  if (CCR_CLE_PUBLIQUE && !confirm('Le site utilise déjà une clé. En créer une nouvelle rendra illisibles, avec la nouvelle clé, les documents déjà envoyés et pas encore archivés.\n\nContinuer ?')) return;
+  var b=$('btn-gen'); b.disabled=true; b.textContent='Création… (quelques secondes)';
+  CCR_CRYPTO.genererPaire(p1).then(function(r){
+    telecharger('cle-privee-ccr.json', JSON.stringify(r.fichier, null, 1));
+    $('gen-pub').value = JSON.stringify(r.publique);
+    $('p1').value=''; $('p2').value='';
+    return CCR_CRYPTO.empreinte(r.publique);
+  }).then(function(fp){
+    $('gen-fp').textContent=fp; $('gen-ok').style.display='block';
+  }).catch(function(e){ console.error(e); err.textContent='Échec de la création : '+e.message; })
+  .then(function(){ b.disabled=false; b.textContent='🔑 Créer la clé et télécharger le fichier'; });
+}
+function copier(){
+  var t=$('gen-pub'); t.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function(){ alert('Clé publique copiée.'); }, function(){ document.execCommand('copy'); });
+}
+function verifier(){
+  var res=$('ver-res'), f=$('vf').files[0], p=$('vp').value;
+  res.innerHTML='';
+  if (!f||!p) { res.innerHTML='<div class="err">Choisissez le fichier et saisissez la phrase secrète.</div>'; return; }
+  var obj;
+  f.text().then(function(t){ obj=JSON.parse(t); return CCR_CRYPTO.ouvrirClePrivee(obj, p); })
+  .then(function(){ return CCR_CRYPTO.empreinte(obj.publique); })
+  .then(function(fp){
+    var site = CCR_CLE_PUBLIQUE ? (typeof CCR_CLE_PUBLIQUE==='string'?JSON.parse(CCR_CLE_PUBLIQUE):CCR_CLE_PUBLIQUE) : null;
+    var corresp = site ? (site.n===obj.publique.n ? '✅ Elle correspond à la clé utilisée par le site.' : '❌ Elle ne correspond PAS à la clé utilisée par le site.') : 'ℹ Le site n\'utilise pas encore de clé.';
+    res.innerHTML='<div class="ok">✅ Clé et phrase secrète valides. Empreinte : <span class="fp">'+fp+'</span><br>'+corresp+'</div>';
+  }).catch(function(e){
+    res.innerHTML='<div class="err">'+(e.message==='phrase'?'Phrase secrète incorrecte.':e.message==='format'?'Ce fichier n\'est pas une clé CCR.':'Fichier illisible.')+'</div>';
+  });
+}
+(function(){
+  var el=$('site-cle');
+  if (!CCR_CLE_PUBLIQUE) { el.innerHTML='Aucune — le dépôt chiffré est <strong>désactivé</strong> (les documents passent encore par e-mail).'; return; }
+  CCR_CRYPTO.empreinte(CCR_CLE_PUBLIQUE).then(function(fp){ el.innerHTML='Dépôt chiffré <strong>activé</strong>. Empreinte : <span class="fp">'+fp+'</span>'; });
+})();
+</script>
+</body>
+</html>
