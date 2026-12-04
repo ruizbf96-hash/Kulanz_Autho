@@ -801,3 +801,9 @@ th:first-child{border-left:3px solid var(--accent)}
 .tbl-scroll th:nth-child(4){width:175px}
 .tbl-scroll th:nth-child(6){width:215px}
 .tbl-scroll td:nth-child(4){overflow:visible}
+/* Bouton « Copier vers une demande CCR » entre les deux types */
+.type-toggle{align-items:center}
+#btn-copy-kulanz{display:inline-flex;align-items:center;gap:6px;margin-left:0;background:#fff;border:1.5px dashed #2C5AA0;color:#2C5AA0;border-radius:10px;padding:9px 14px;font-size:12.5px;cursor:pointer}
+#btn-copy-kulanz:hover{background:#EAF0FA;border-style:solid}
+#btn-copy-kulanz .cp-fleche{font-size:14px;transition:transform .18s}
+#btn-copy-kulanz:hover .cp-fleche{transform:translateX(3px)}
