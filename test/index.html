@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261204c">
+<link rel="stylesheet" href="css/app.css?v=20261204d">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -772,6 +772,16 @@
       <div class="sp-sec-title">Statut</div>
       <div class="field">
         <label>Nouveau statut</label>
+        <!-- Décision rapide (CCR) -->
+        <div id="sp-actions-ccr" style="display:none;margin-bottom:10px">
+          <div class="sp-actions">
+            <button type="button" data-st="Documentation reçue" onclick="choisirStatutRapide('Documentation reçue')">📄 Docs reçus</button>
+            <button type="button" data-st="Validée CCR" class="ok" onclick="choisirStatutRapide('Validée CCR')">✅ Validée CCR</button>
+            <button type="button" data-st="Traité sans participation" class="no" onclick="choisirStatutRapide('Traité sans participation')">❌ Sans participation</button>
+            <button type="button" data-st="Complément requis" class="comp" onclick="choisirStatutRapide('Complément requis')">🔄 Complément</button>
+          </div>
+          <div id="sp-actions-aide" class="sp-actions-aide" style="display:none"></div>
+        </div>
         <select class="sp-statut" id="sp-statut" onchange="onStatutChange()"></select>
         <!-- Bouton étape suivante (workflow CCR) -->
         <button type="button" id="sp-next-step" onclick="etapeSuivanteCCR()" style="display:none;width:100%;margin-top:10px;padding:9px;background:var(--accent-d,#0A7280);color:#fff;border:none;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">➡️ Passer à l'étape suivante</button>
@@ -794,6 +804,10 @@
     </div>
     <div class="sp-sec" id="sp-commerce" style="display:none">
       <div class="sp-sec-title">Commerce de détail</div>
+      <div class="field" id="c-accord-wrap" style="display:none;margin-bottom:10px">
+        <label>N° d'accord CCR <span class="opt">(optionnel)</span></label>
+        <input type="text" id="c-accord" placeholder="Ex : numéro / référence de l'accord constructeur">
+      </div>
       <table class="commerce-table">
         <thead><tr><th>Poste</th><th>Prise en charge %</th></tr></thead>
         <tbody>
@@ -934,15 +948,15 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261204c"></script>
+<script src="js/data.js?v=20261204d"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261204c"></script>
+<script src="js/app.js?v=20261204d"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261204c"></script>
+<script src="js/ccr-suivi.js?v=20261204d"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261204c"></script>
-<script src="js/ccr-crypto.js?v=20261204c"></script>
-<script src="js/ccr-depot.js?v=20261204c"></script>
+<script src="js/ccr-cle.js?v=20261204d"></script>
+<script src="js/ccr-crypto.js?v=20261204d"></script>
+<script src="js/ccr-depot.js?v=20261204d"></script>
 
 <script>
 // ══════════════════════════════════════════════════

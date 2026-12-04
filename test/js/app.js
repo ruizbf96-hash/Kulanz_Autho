@@ -2168,6 +2168,7 @@ function renderHisto() {
     var pec  = '—';
     if ((d.statut==='Traitée' || d.statut==='Validée CCR') && d.commerce) {
       var c=d.commerce, pts=[];
+      if(c.accord) pts.push('<div>Accord: '+esc(c.accord)+'</div>');
       if(c.mo_de)  pts.push('<div>MO: '+esc(c.mo_de)+'%</div>');
       if(c.pi_de)  pts.push('<div>Pièces: '+esc(c.pi_de)+'%</div>');
       if(c.moe_de) pts.push('<div>MO ext.: '+esc(c.moe_de)+'%</div>');
@@ -2551,6 +2552,8 @@ function openSP(id) {
   });
   var ext = ge('c-type-ext');
   if (ext) ext.value = c.type_ext || '';
+  var acc = ge('c-accord');
+  if (acc) acc.value = c.accord || '';
   var okBtn = ge('sp-ok-btn');
   if (okBtn) okBtn.disabled = false;
   onStatutChange();
@@ -2663,7 +2666,8 @@ function validerSP() {
     pi_de:  ge('c-pi')  ? ge('c-pi').value  : '',
     moe_de: ge('c-moe') ? ge('c-moe').value : '',
     pe_de:  ge('c-pe')  ? ge('c-pe').value  : '',
-    type_ext: ge('c-type-ext') ? ge('c-type-ext').value.trim() : ''
+    type_ext: ge('c-type-ext') ? ge('c-type-ext').value.trim() : '',
+    accord: ge('c-accord') ? ge('c-accord').value.trim() : ''
   };
 
   var d = G.demandes.find(function(x) { return x.id == G.activeId; });
@@ -2731,15 +2735,16 @@ function envoyerMailKulanz(d, statut, commentaire, commerce) {
   // Corps du mail
   var sep='━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━';
   var sep2='─────────────────────────────────────────────────────';
-  var statIcon=statut==='Traitée'?'✅':statut==='Traitée sans participation'?'❌':statut==='Complément requis'?'🔄':'🟡';
+  var statIcon=(statut==='Traitée'||statut==='Validée CCR')?'✅':(statut==='Traitée sans participation'||statut==='Traité sans participation')?'❌':statut==='Complément requis'?'🔄':'🟡';
   var corps=sep+'\n';
   corps+='🔧  DEMANDE '+((d.type||'KULANZ').toUpperCase())+' — '+(d.site||'').toUpperCase()+'\n';
   corps+=sep+'\n\n';
   if(_ref) corps+='  Référence      : '+_ref+'  (à garder dans l\'objet en cas de réponse)\n';
   corps+=statIcon+'  STATUT : '+statut.toUpperCase()+'\n'+sep2+'\n';
   if(commentaire) corps+='  Commentaire    : '+commentaire+'\n';
-  if(statut==='Traitée'&&commerce){
+  if((statut==='Traitée'||statut==='Validée CCR')&&commerce){
     corps+='\n💶  PARTICIPATION COMMERCIALE\n'+sep2+'\n';
+    if(commerce.accord) corps+='  N° d\'accord    : '+commerce.accord+'\n';
     if(commerce.mo_de)  corps+='  MO             : '+commerce.mo_de+' %\n';
     if(commerce.pi_de)  corps+='  Pièces         : '+commerce.pi_de+' %\n';
     if(commerce.moe_de) corps+='  MO Ext         : '+commerce.moe_de+' %\n';
