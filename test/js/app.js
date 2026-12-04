@@ -1569,7 +1569,7 @@ function envoyerFormulaire(confirme) {
     corps += 'Feuille Commentaire Technicien: ' + _fct + '\n\n';
     corps += 'PLAINTE CLIENT:\n' + (gv('plainte_client')||'') + '\n\n';
     corps += 'A joindre: PDF Demande CCR + justificatifs, puis envoyer depuis Outlook.\n';
-    corps += 'Team Garantie GEA - VW';
+    corps += 'Team Garantie GEA';
     // Id + référence de suivi calculés AVANT le mail (la référence est mise dans l'objet)
     var _origCCR = G.editingId ? getDemandeById(G.editingId) : null;
     var _idCCR   = _origCCR ? _origCCR.id : (Date.now()+'_'+Math.random().toString(36).slice(2,5));
@@ -1713,7 +1713,7 @@ function envoyerFormulaire(confirme) {
       _mot.forEach(function(m){ msg += '\u2022 '+m+'\n'; });
     }
   }
-  msg += '\n'+'\u2500'.repeat(40)+'\nTeam Garantie GEA \u2013 VW';
+  msg += '\n'+'\u2500'.repeat(40)+'\nTeam Garantie GEA';
   // 1) Construire l'enregistrement (sauvegarde prioritaire, independante de l'e-mail)
   var newD2 = {
     id: Date.now()+'_'+Math.random().toString(36).slice(2,5),
@@ -1873,7 +1873,7 @@ function envoyerConfirmationKulanz() {
     k.motifs.forEach(function(x){ corps += '\u2022 ' + x + '\n'; });
   }
   corps += '\nVotre demande a \u00e9t\u00e9 transmise \u00e0 la TeamGarantie.\nLa r\u00e9ponse vous sera envoy\u00e9e par e-mail.\n'
-         + sep + '\nTeam Garantie GEA \u2013 VW  |  Alsace  |  teamgarantie@geauto.fr\n';
+         + sep + '\nTeam Garantie GEA  |  Alsace  |  teamgarantie@geauto.fr\n';
 
   var dest = k.email || 'teamgarantie@geauto.fr';
   var cc = (dest.toLowerCase() !== 'teamgarantie@geauto.fr') ? '&cc=' + encodeURIComponent('teamgarantie@geauto.fr') : '';
@@ -1973,7 +1973,7 @@ function genererPDF() {
     });
     y+=5; doc.setDrawColor(200,200,200); doc.line(ml,y,ml+uw,y);
     doc.setFontSize(7); doc.setTextColor(160,160,160);
-    doc.text('Team Garantie GEA – VW — '+now, W/2, y+4, {align:'center'});
+    doc.text('Team Garantie GEA — '+now, W/2, y+4, {align:'center'});
     try { G._dernierPDF = new File([doc.output('blob')], fname, { type: 'application/pdf' }); } catch(e2) { G._dernierPDF = null; }
     doc.save(fname);
     toast('✔ PDF enregistré : '+fname);
@@ -2818,7 +2818,7 @@ function envoyerMailKulanz(d, statut, commentaire, commerce) {
     corps+=sep+'\n';
   }
   corps+='\n'+sep+'\n';
-  corps+='Team Garantie GEA – VW  |  Alsace  |  teamgarantie@geauto.fr\n';
+  corps+='Team Garantie GEA  |  Alsace  |  teamgarantie@geauto.fr\n';
   corps+=sep+'\n';
 
   // Ouvrir Outlook avec l'email pré-rempli
