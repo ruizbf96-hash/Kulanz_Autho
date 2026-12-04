@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261204b">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -157,8 +157,9 @@
 </div>
 
 <!-- ══ SUCCESS OVERLAY ══ -->
-<div id="success-overlay">
+<div id="success-overlay" onclick="if(event.target===this)fermerSucces()">
   <div class="success-box">
+    <button type="button" class="success-close" onclick="fermerSucces()" title="Fermer">✕</button>
     <div class="success-icon" style="font-size:52px">✅</div>
     <h2>Demande envoyée !</h2>
     <p>Votre demande a été transmise à <strong>teamgarantie@geauto.fr</strong></p>
@@ -933,15 +934,15 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js"></script>
+<script src="js/data.js?v=20261204b"></script>
 <!-- Application -->
-<script src="js/app.js"></script>
+<script src="js/app.js?v=20261204b"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js"></script>
+<script src="js/ccr-suivi.js?v=20261204b"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js"></script>
-<script src="js/ccr-crypto.js"></script>
-<script src="js/ccr-depot.js"></script>
+<script src="js/ccr-cle.js?v=20261204b"></script>
+<script src="js/ccr-crypto.js?v=20261204b"></script>
+<script src="js/ccr-depot.js?v=20261204b"></script>
 
 <script>
 // ══════════════════════════════════════════════════
