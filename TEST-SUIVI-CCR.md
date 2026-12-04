@@ -62,10 +62,13 @@ Ensuite, à chaque nouvelle session, un clic sur **« Autoriser l'accès »** (s
   les consulte, puis clique **« Archiver sur V:\ »** : les fichiers sont écrits en clair sur V:\
   et **effacés de Firebase**. Un bandeau rappelle les documents encore à archiver (« Tout archiver »).
 - Les photos de plus de 1 Mo sont réduites (2000 px max). Limites : 10 Mo par fichier, 40 Mo par envoi.
-- **Une zone par document** : 1 OR · 2 Devis · 3 Entretien · 4 Commentaire tech · 5 Photos / autres (facultatif).
+- **Une zone par document** : 1 OR · 2 Devis · 3 Entretien · 4 Commentaire tech · 5 Autres documents (zone libre, facultatif).
   Chaque fichier est **renommé automatiquement** `KVPS-type-châssis` :
-  `02154-OR123456-WVW….pdf`, `02154-Devis-WVW….pdf`, `02154-Entretien-WVW….pdf`,
-  `02154-CommentaireTech-WVW….pdf`, `02154-Photo-WVW….jpg` (plusieurs fichiers d'un même type : `-2`, `-3`…).
+  `02154-OR123456-WVW….pdf`, `02154-Devis-WVW….pdf`, `02154-CommentaireTech-WVW….pdf`.
+  **Entretien** : un fichier par entretien, sans limite (« ＋ Ajouter un entretien ») → `02154-Entretien1-…`,
+  `02154-Entretien2-…` ; lors d'un ajout plus tard, la numérotation continue (Entretien4, Entretien5…).
+  **Zone libre** : l'usager donne un nom court à chaque document → « photo du turbo » devient `02154-PhotoDuTurbo-WVW….jpg`
+  (sans nom : `Photo` pour une image, `Autre` sinon).
   Le PDF de la demande devient `02154-DemandeCCR-WVW….pdf`. Les règles de nommage sont en haut de `js/ccr-depot.js`.
 - La TeamGarantie voit dans chaque demande ce qui est reçu ou manquant (✔ OR ✔ Devis ✖ Entretien…) ;
   l'usager voit aussi ce qui manque à l'envoi et dans la fenêtre « Ajouter des documents ».
