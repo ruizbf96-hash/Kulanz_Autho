@@ -270,9 +270,12 @@ function sousDossier(d) {
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
   var base = V_ROOT_LABEL.replace(/\\$/, '');                       // V:\GARANTIE
-  var racine = /:/.test(nom) ? nom.replace(/\\$/, '')                   // racine du lecteur choisie directement
-    : (nom.toUpperCase() === base.split('\\').pop().toUpperCase() ? base // le dossier GARANTIE lui-même
-    : (base + '\\' + nom).replace(/\\$/, ''));
+  // Le navigateur ne donne que le NOM du dossier choisi : on ne complète le chemin
+  // que pour les dossiers attendus (GARANTIE, CCR…), sinon on affiche « …\<nom> ».
+  var racine = /:/.test(nom) ? nom.replace(/\\$/, '')
+    : nom.toUpperCase() === base.split('\\').pop().toUpperCase() ? base
+    : /^CCR/i.test(nom) ? base + '\\' + nom
+    : '…\\' + nom;
   return racine + '\\' + sousDossier(d).replace(/\//g, '\\');
 }
 
@@ -519,7 +522,7 @@ function rafraichirDocsSP() {
         + '<button type="button" onclick="choisirDossierV()" title="Changer de dossier CCR">📁</button></div>'
         + '<div style="font-size:11px;color:#888;margin-top:4px">Dossier CCR choisi : <strong>« ' + esc(_vRoot ? _vRoot.name : '') + ' »</strong> · '
         + '<a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
-      if (_vRoot && /^(GARANTIE|.*:.*)$/i.test(_vRoot.name || ''))
+      if (_vRoot && !/^CCR/i.test(_vRoot.name || ''))
         actions += '<div class="sp-docs-warn">⚠ Le dossier choisi est « ' + esc(_vRoot.name) + ' » : choisissez plutôt le dossier <strong>CCR</strong> (ou <strong>CCR_TEST</strong>) à l\'intérieur, via « Changer de dossier ».</div>';
       if (!_dossiersSitesFaits) creerDossiersSites();
     }
