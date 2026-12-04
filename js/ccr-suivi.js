@@ -231,9 +231,26 @@ function nomPropre(s) {
 function annee(d) { var ts = tsCreation(d); return String(ts ? new Date(ts).getFullYear() : new Date().getFullYear()); }
 
 // Dossier de la demande : <année>\<réf>_<site>_OR<n>_<châssis>
+// Un dossier par site (KVPS) sous le dossier CCR choisi :
+//   V:\GARANTIE\CCR\<site>\<année>\<réf>_OR<n>_<châssis>
+// Nom du dossier de chaque site (tel qu'il existe sur V:) — à adapter si besoin.
+var CCR_DOSSIER_SITE = {
+  'Audi Hœnheim':  'Audi Hoenheim',
+  'Audi Obernai':  'Audi Obernai',
+  'SEAT Hœnheim':  'SEAT Hoenheim',
+  'SEAT Illkirch': 'SEAT Illkirch',
+  'SKODA Hœnheim': 'SKODA Hoenheim',
+  'SKODA Obernai': 'SKODA Obernai',
+  'VW Bischheim':  'VW Bischheim',
+  'VW Illkirch':   'VW Illkirch',
+  'VW Obernai':    'VW Obernai'
+};
+function dossierSite(site) {
+  return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE'));
+}
 function sousDossier(d) {
   if (d.dossier_docs) return d.dossier_docs;
-  return annee(d) + '/' + nomPropre(refDemande(d) + '_' + (d.site || '') + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
+  return dossierSite(d.site) + '/' + annee(d) + '/' + nomPropre(refDemande(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
 }
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
@@ -368,7 +385,38 @@ function dateHeure(t) {
   return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
+// ── Boutons de décision rapides (CCR) : choisir le statut, compléter, puis ✔ Confirmer ──
+function choisirStatutRapide(st) {
+  var s = ge('sp-statut'); if (!s) return;
+  s.value = st; onStatutChange();
+  [].forEach.call(document.querySelectorAll('#sp-actions-ccr button'), function (b) { b.classList.toggle('actif', b.getAttribute('data-st') === st); });
+  var aide = ge('sp-actions-aide');
+  var cible;
+  if (st === 'Validée CCR') {
+    if (aide) aide.innerHTML = '✅ Saisissez l\'<strong>accord</strong> (N° d\'accord et prises en charge %), puis cliquez sur <strong>✔ Confirmer</strong>.';
+    cible = ge('c-accord') || ge('c-mo');
+  } else if (st === 'Complément requis') {
+    if (aide) aide.innerHTML = '🔄 Indiquez dans le <strong>commentaire</strong> ce qui manque, puis <strong>✔ Confirmer</strong> (l\'usager verra le commentaire).';
+    cible = ge('sp-comment');
+  } else {
+    if (aide) aide.innerHTML = 'Ajoutez un commentaire si besoin, puis cliquez sur <strong>✔ Confirmer</strong>.';
+    cible = ge('sp-comment');
+  }
+  if (aide) aide.style.display = 'block';
+  if (cible) { cible.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { cible.focus(); }, 300); }
+  var ok = ge('sp-ok-btn'); if (ok) { ok.classList.remove('pulse'); void ok.offsetWidth; ok.classList.add('pulse'); }
+}
+function majActionsCCR(d) {
+  var box = ge('sp-actions-ccr'); if (!box) return;
+  var estCCR = d && d.type === 'CCR' && G.role === 'team';
+  box.style.display = estCCR ? 'block' : 'none';
+  var aide = ge('sp-actions-aide'); if (aide) aide.style.display = 'none';
+  [].forEach.call(box.querySelectorAll('button'), function (b) { b.classList.toggle('actif', !!d && b.getAttribute('data-st') === d.statut); });
+  var acc = ge('c-accord-wrap'); if (acc) acc.style.display = (d && d.type === 'CCR') ? 'block' : 'none';
+}
+
 function renderSuiviSP(d) {
+  majActionsCCR(d);
   var sec = ge('sp-suivi-sec');
   if (!sec) return;
   if (!d || d.type !== 'CCR') { sec.style.display = 'none'; return; }

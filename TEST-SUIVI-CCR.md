@@ -4,7 +4,7 @@
 
 | Problème | Nouveauté |
 |---|---|
-| Les documents arrivent par mail, sans lien avec la demande | Chaque demande CCR a une **référence** (ex. `CCR-261203-K7Q`) dans l'objet de **tous** les mails. Dans le panneau de la demande, la TeamGarantie **glisse les pièces jointes** du mail : elles sont enregistrées dans `V:\GARANTIE\<dossier CCR>\<année>\<réf>_<site>_OR<n>_<châssis>\`. |
+| Les documents arrivent par mail, sans lien avec la demande | Chaque demande CCR a une **référence** (ex. `CCR-261203-K7Q`) dans l'objet de **tous** les mails. Dans le panneau de la demande, la TeamGarantie **glisse les pièces jointes** du mail : elles sont enregistrées dans `V:\GARANTIE\CCR\<site>\<année>\<réf>_OR<n>_<châssis>\` (un dossier par site : `Audi Hoenheim`, `VW Bischheim`… créé automatiquement ; correspondance dans `CCR_DOSSIER_SITE`, en haut de `js/ccr-suivi.js`). |
 | Le statut reste « Demande envoyée » après réception des docs | Déposer des documents passe **automatiquement** la demande en « Documentation reçue » et attribue le responsable (si vide). |
 | La réponse part d'Outlook, le statut n'est pas mis à jour | **Alertes** : bandeau « X demandes CCR sans mise à jour depuis plus de 3 jours », badge ⏰ par ligne (orange ≥ 3 j, rouge ≥ 7 j), filtres « ⏰ En retard » et « 👤 Mes demandes ». La référence est rappelée dans le mail de réponse. |
 | Pas de traçabilité | **Historique** daté dans chaque demande : qui a fait quoi, quand. |
@@ -127,3 +127,5 @@ Quota gratuit Firebase : 1 Go stocké, 10 Go téléchargés par mois → archive
 7. [ ] Passer en « Complément requis » → l'usager voit le bandeau avec le commentaire → « 📎 Ajouter les documents ».
 8. [ ] Recharger la page TeamGarantie → la clé est redemandée (elle n'est jamais enregistrée).
 9. [ ] Effacer une demande de test → ses documents disparaissent aussi du cloud.
+10. [ ] Archiver une demande VW Bischheim et une Audi Hœnheim → fichiers dans `…\VW Bischheim\…` et `…\Audi Hoenheim\…`.
+11. [ ] Bouton « ✅ Validée CCR » → saisir le N° d'accord et les % → « ✔ Confirmer » → statut, historique et mail contiennent l'accord.

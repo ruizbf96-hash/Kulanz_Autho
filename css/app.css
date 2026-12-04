@@ -663,3 +663,14 @@ select.row-statut:hover{filter:brightness(.97)}
 .arch-ligne{padding:3px 0;border-top:1px solid #D6E2F3}
 .arch-ligne code{font-weight:700;color:#2C5AA0}
 .arch-ligne button{margin-left:6px;background:#2C5AA0;color:#fff;border:none;border-radius:5px;padding:2px 9px;font-size:11.5px;font-weight:600;cursor:pointer}
+
+/* Boutons de décision rapides (CCR) */
+.sp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sp-actions button{padding:8px 6px;border-radius:8px;border:1.5px solid var(--line,#E7E2D7);background:#fff;font-weight:700;font-size:12.5px;cursor:pointer;color:#10293E}
+.sp-actions button.ok{border-color:#A9DCC5;color:#0B7A6E}
+.sp-actions button.no{border-color:#EEB9B2;color:#C0392B}
+.sp-actions button.comp{border-color:#F0D5A8;color:#B26A00}
+.sp-actions button.actif{background:#10293E;color:#fff;border-color:#10293E}
+.sp-actions-aide{margin-top:8px;font-size:12.5px;background:#F4F8FB;border:1px solid #D6E2F3;border-radius:8px;padding:8px 10px;line-height:1.45}
+@keyframes spPulse{0%{box-shadow:0 0 0 0 rgba(14,143,158,.6)}100%{box-shadow:0 0 0 12px rgba(14,143,158,0)}}
+.sp-ok.pulse{animation:spPulse 1s ease-out 2}
