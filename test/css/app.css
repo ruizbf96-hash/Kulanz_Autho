@@ -745,3 +745,53 @@ table.mode-pending th:nth-child(9),table.mode-pending td:nth-child(9){display:no
 #page-histo.vue-ccr .table-box{box-shadow:0 0 0 2px #2C5AA022}
 .dash-title a{color:var(--accent-d,#0A7280);text-transform:none;letter-spacing:0;font-weight:600;margin-left:4px}
 .copiable{white-space:nowrap}
+
+/* ═══ En-tête : menu unique ═══ */
+.h-user{position:relative}
+.h-menu-btn{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:4px 6px 4px 12px;cursor:pointer;transition:all .18s;font-family:inherit}
+.h-menu-btn:hover{border-color:var(--accent-line);box-shadow:0 2px 10px rgba(14,143,158,.12)}
+.h-menu-btn .h-role{border:none;background:none;padding:0;font-size:12.5px}
+.h-burger{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent-d);font-size:14px}
+.h-menu{display:none;position:absolute;right:0;top:calc(100% + 8px);min-width:240px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(16,41,62,.14);padding:6px;z-index:300}
+.h-menu.open{display:block;animation:menuIn .14s ease-out}
+@keyframes menuIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.h-menu a,.h-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:none;background:none;border-radius:9px;font-size:13px;font-weight:500;color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
+.h-menu a:hover,.h-menu button:hover{background:var(--accent-soft);color:var(--accent-d)}
+.h-menu .h-menu-out:hover{background:var(--red-soft);color:var(--red)}
+.h-menu-sep{height:1px;background:var(--line2);margin:4px 6px}
+.h-site-label{flex-direction:row;align-items:center;gap:6px}
+#h-site-name{margin-top:0}
+
+/* ═══ Page d'accueil claire et zen ═══ */
+#login-page{background:radial-gradient(900px 500px at 15% 0%, rgba(14,143,158,.10), transparent 60%),radial-gradient(800px 500px at 100% 100%, rgba(57,201,168,.10), transparent 60%),var(--bg)}
+.lp-wrap{background:rgba(255,255,255,.88);backdrop-filter:blur(8px);border:1px solid var(--line);box-shadow:0 20px 60px rgba(16,41,62,.08)}
+.lp-logo{color:var(--ink)}
+.lp-logo span{color:var(--accent)}
+.lp-sub{color:var(--muted)}
+.lp-card{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:0 2px 8px rgba(16,41,62,.04)}
+.lp-card:hover{background:#fff;border-color:var(--accent-line);box-shadow:0 10px 26px rgba(14,143,158,.14)}
+.lp-card-icon.user{background:var(--accent-soft);color:var(--accent-d)}
+.lp-card-icon.team{background:#FBF2DA;color:#9A6A00}
+.lp-card-title{color:var(--ink)}
+.lp-card-desc{color:var(--ink-soft)}
+.lp-site{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.lp-site:hover{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-d)}
+.lp-back{color:var(--muted)}
+.lp-back:hover{color:var(--accent-d)}
+/* champs et textes définis en ligne pour le thème sombre → version claire */
+#login-page p{color:var(--ink-soft)!important}
+#login-page label{color:var(--ink-soft)!important}
+#login-page input{background:#fff!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#login-page input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 3px var(--accent-soft)}
+#login-page #lp-site-choisi,#login-page strong{color:var(--accent-d)!important}
+#login-page a[href="tuto.html"]{background:var(--accent-soft)!important;border-color:var(--accent-line)!important;color:var(--accent-d)!important}
+#login-page button[onclick="demandeResetMdp()"]{color:var(--accent-d)!important}
+
+/* ═══ Tableaux : en-tête clair (plus de bandeau noir) ═══ */
+thead th{background:#EEF6F7;color:var(--accent-d);border-bottom:1px solid var(--accent-line)}
+th:first-child{border-left:3px solid var(--accent)}
+#page-histo.vue-ccr thead th{background:#EAF0FA;color:#2C5AA0;border-bottom-color:#B8CCE8}
+#page-histo.vue-ccr th:first-child{border-left-color:#2C5AA0}
+.t-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+#btn-c.active{background:#2C5AA0;border-color:#2C5AA0}
+.cat-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}

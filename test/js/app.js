@@ -3602,3 +3602,14 @@ function envoyerLienDeblocage() {
       showErr(msg);
     });
 }
+
+// ── Menu de l'en-tête (Guide, mot de passe, déblocage, déconnexion) ──
+function toggleMenuHaut(e) {
+  if (e) e.stopPropagation();
+  var m = ge('h-menu'); if (m) m.classList.toggle('open');
+}
+function fermerMenuHaut() { var m = ge('h-menu'); if (m) m.classList.remove('open'); }
+document.addEventListener('click', function (e) {
+  var u = ge('h-user'); if (u && !u.contains(e.target)) fermerMenuHaut();
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fermerMenuHaut(); });
