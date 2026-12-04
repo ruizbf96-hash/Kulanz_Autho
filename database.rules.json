@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "demandes": { ".read": "auth != null", ".write": "auth != null" },
+    "demandes_test": { ".read": "auth != null", ".write": "auth != null" },
+
+    "pieces": {
+      "$demande": {
+        ".read": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fichier": {
+          "m": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.hasChildren(['iv', 'n', 't'])" },
+          "c": { "$i": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.isString() && newData.val().length <= 524288" } }
+        }
+      }
+    },
+    "pieces_test": {
+      "$demande": {
+        ".read": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fichier": {
+          "m": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.hasChildren(['iv', 'n', 't'])" },
+          "c": { "$i": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.isString() && newData.val().length <= 524288" } }
+        }
+      }
+    },
+
+    "controle_garantie": { ".read": true, ".write": true },
+    "vgf_garanties": { ".read": true, ".write": true },
+    "vgf_cessions": { ".read": true, ".write": true },
+    "config": { ".read": true, ".write": true }
+  }
+}
