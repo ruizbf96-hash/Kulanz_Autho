@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261204d">
+<link rel="stylesheet" href="css/app.css?v=20261204e">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -300,7 +300,7 @@
 
     <!-- Section 1 : véhicule -->
     <div class="f-section">
-      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div></div>
+      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div><button type="button" class="dcs-btn" onclick="ouvrirDCS()" title="Lire une capture de l'écran OR de DCS Net">📸 Remplir depuis DCS Net</button></div>
       <div class="f-body">
         <div class="grid2">
           <div class="field ac-wrap">
@@ -886,6 +886,29 @@
   </div>
 </div>
 
+<!-- Remplir depuis une capture DCS Net (lecture dans le navigateur) -->
+<div id="dcs-modal">
+  <div class="vm-box" style="max-width:680px;width:100%;max-height:92vh;overflow:auto;text-align:left">
+    <div class="vm-title">📸 Remplir depuis DCS Net</div>
+    <div class="vm-sub">Ouvrez l'OR dans DCS Net (écran avec N°OR, VIN, interventions), puis capturez-le.<br>
+      🔒 La capture est lue <strong>dans votre navigateur</strong> : rien n'est envoyé sur Internet. Le nom, l'adresse et le téléphone du client ne sont pas repris.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
+      <button type="button" class="dcs-cap" onclick="dcsCapturer()">🖥 Capturer la fenêtre DCS Net</button>
+    </div>
+    <label class="dcs-zone" id="dcs-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');dcsAjouterFichiers(event.dataTransfer.files)">
+      <input type="file" accept="image/*" multiple style="display:none" onchange="dcsAjouterFichiers(this.files);this.value=''">
+      <span id="dcs-zone-txt"></span>
+    </label>
+    <div id="dcs-galerie" class="dcs-galerie"></div>
+    <div id="dcs-etat" class="dcs-etat"></div>
+    <div id="dcs-resultat"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerDCS()">Fermer</button>
+      <button class="vm-btn-confirm" id="dcs-appliquer" onclick="dcsAppliquer()" style="display:none">✔ Remplir le formulaire</button>
+    </div>
+  </div>
+</div>
+
 <!-- Déverrouillage de la clé privée CCR (TeamGarantie) -->
 <div id="cle-modal">
   <div class="vm-box">
@@ -948,15 +971,16 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261204d"></script>
+<script src="js/data.js?v=20261204e"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261204d"></script>
+<script src="js/app.js?v=20261204e"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261204d"></script>
+<script src="js/ccr-suivi.js?v=20261204e"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261204d"></script>
-<script src="js/ccr-crypto.js?v=20261204d"></script>
-<script src="js/ccr-depot.js?v=20261204d"></script>
+<script src="js/ccr-cle.js?v=20261204e"></script>
+<script src="js/ccr-crypto.js?v=20261204e"></script>
+<script src="js/ccr-depot.js?v=20261204e"></script>
+<script src="js/dcs-ocr.js?v=20261204e"></script>
 
 <script>
 // ══════════════════════════════════════════════════
