@@ -273,6 +273,7 @@ function sv(name, val) {
   var el = document.querySelector('#mainForm [name="'+name+'"]');
   if (el && val !== undefined) el.value = val;
 }
+function depotOn() { return typeof depotActif === 'function' && depotActif(); }
 function gr(name) {
   var el = document.querySelector('#mainForm [name="'+name+'"]:checked');
   return el ? el.value : '';
@@ -1414,7 +1415,8 @@ function collectData() {
       { l:'KULANZ effectuée', v:gr('kulanz_done') },
       { l:'CIG',              v:gr('cig') },
       { l:'Taux CIG',         v:gv('cig_taux') },
-      { l:'Pièces jointes',   v:pcs.join(' | ') },
+      { l:'N° IQ',            v:gv('iq_num') },
+      { l:'Pièces jointes',   v:depotOn() ? '' : pcs.join(' | ') },
     ]);
   }
   fields.push({ l:'Commentaires', v:gv('commentaires') });
@@ -1452,7 +1454,7 @@ function envoyerFormulaire(confirme) {
   var email = gv('email_usager');
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) mark('email_usager', 'E-mail invalide', 'email_usager');
   if (isCCR) {
-    if (!gr('elsa_dispo')) errs.push({ msg: 'Indiquez si le plan ELSA est disponible (Oui/Non)', focusId: 'factures-wrap' });
+    if (!depotOn() && !gr('elsa_dispo')) errs.push({ msg: 'Indiquez si le plan ELSA est disponible (Oui/Non)', focusId: 'factures-wrap' });
     if (!/^\d{9}$/.test(gv('iq_num'))) mark('iq-num', 'N° IQ obligatoire (9 chiffres)', 'iq-num');
     var chkE = ge('chk-engagement');
     if (!chkE || !chkE.checked) errs.push({ msg: 'Cochez la case d\'engagement', focusId: 'chk-engagement' });
@@ -2026,7 +2028,7 @@ function updateFormProgress() {
     /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(gv('email_usager'))
   ];
   if (isCCR) {
-    checks.push(!!gr('elsa_dispo'));
+    if (!depotOn()) checks.push(!!gr('elsa_dispo'));
     checks.push(/^\d{9}$/.test(gv('iq_num')));
     checks.push(!!(ge('chk-engagement') && ge('chk-engagement').checked));
   }
