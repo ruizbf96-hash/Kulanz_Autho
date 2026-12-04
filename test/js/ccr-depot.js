@@ -288,6 +288,9 @@ function renderFichiersForm() {
   var on = ge('ccr-depot-on'), off = ge('ccr-depot-off');
   if (on) on.style.display = actif ? 'block' : 'none';
   if (off) off.style.display = actif ? 'none' : 'block';
+  // Section 4 : avec le dépôt de documents, seules les cases « pièces à fournir » deviennent inutiles ; le N° IQ reste
+  [].forEach.call(document.querySelectorAll('.ccr-p4-old'), function (el) { el.style.display = actif ? 'none' : ''; });
+  var t4 = ge('ccr-p4-titre'); if (t4) t4.textContent = actif ? 'N° IQ' : 'Pièces à fournir';
   if (actif) renderZones('ccr-zones', 'form', G.ccrFichiers, infosForm());
 }
 document.addEventListener('DOMContentLoaded', function () {

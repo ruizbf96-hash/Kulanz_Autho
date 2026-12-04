@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261204f">
+<link rel="stylesheet" href="css/app.css?v=20261204g">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -548,8 +548,9 @@
 
     <!-- Section 4 CCR — pièces -->
     <div class="f-section c-section" style="display:none">
-      <div class="f-head"><div class="f-num">4</div><div class="f-title">Pièces à fournir</div></div>
+      <div class="f-head"><div class="f-num">4</div><div class="f-title" id="ccr-p4-titre">Pièces à fournir</div></div>
       <div class="f-body">
+        <div class="ccr-p4-old">
         <div class="chk-list">
           <label class="chk-item"><input type="checkbox" name="pieces[]" value="Devis"><span class="chk-item-txt"><strong>Devis</strong> – sans forfait, sans diagnostic</span></label>
         </div>
@@ -578,6 +579,7 @@
         </div>
 
         <div class="divider" style="margin:14px 0"></div>
+        </div>
 
         <!-- IQ n° : 9 chiffres obligatoire -->
         <div class="field">
@@ -586,10 +588,12 @@
           <span class="hint" id="iq-hint">0 / 9 chiffres</span>
         </div>
 
+        <div class="ccr-p4-old">
         <div class="divider" style="margin:14px 0"></div>
 
         <div class="chk-list">
           <label class="chk-item"><input type="checkbox" name="pieces[]" value="Feuille Commentaire Technicien"><span class="chk-item-txt"><strong>Feuille Commentaire Technicien</strong> avec diagnostic</span></label>
+        </div>
         </div>
       </div>
     </div>
@@ -971,16 +975,16 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261204f"></script>
+<script src="js/data.js?v=20261204g"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261204f"></script>
+<script src="js/app.js?v=20261204g"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261204f"></script>
+<script src="js/ccr-suivi.js?v=20261204g"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261204f"></script>
-<script src="js/ccr-crypto.js?v=20261204f"></script>
-<script src="js/ccr-depot.js?v=20261204f"></script>
-<script src="js/dcs-ocr.js?v=20261204f"></script>
+<script src="js/ccr-cle.js?v=20261204g"></script>
+<script src="js/ccr-crypto.js?v=20261204g"></script>
+<script src="js/ccr-depot.js?v=20261204g"></script>
+<script src="js/dcs-ocr.js?v=20261204g"></script>
 
 <script>
 // ══════════════════════════════════════════════════
