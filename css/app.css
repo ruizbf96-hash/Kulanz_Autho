@@ -706,3 +706,10 @@ select.row-statut:hover{filter:brightness(.97)}
 .dcs-tab th:nth-child(2),.dcs-tab td:nth-child(2){width:30%}
 .dcs-tab input[type=text],.dcs-tab textarea{max-width:100%;min-width:0}
 .dcs-info,.dcs-brut{text-align:left}
+/* Écran « Demande envoyée » : réponses Kulanz */
+.succ-rep{margin-top:10px;padding-top:8px;border-top:1px solid var(--line2,#e3ecee);text-align:left;font-size:12px}
+.succ-rep-t{font-weight:700;color:var(--accent-d,#0A7280);margin-bottom:4px}
+.succ-rep-l{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px dashed #e8eef0}
+.succ-rep-l strong{white-space:nowrap}
+.succ-rep-w{margin-top:6px;color:#8a4b00}
+.succ-rep-w ul{margin:4px 0 0 16px;padding:0}
