@@ -543,10 +543,10 @@ function archiverDemande(d, silencieux) {
     var change = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
     if (change) up.statut = 'Documentation reçue';
     if (!d.responsable && monPrenom()) up.responsable = monPrenom();
-    tracer(up, n + ' document(s) archivé(s) sur ' + V_ROOT_LABEL + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
+    tracer(up, n + ' document(s) archivé(s) dans ' + cheminAffiche(d) + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
     return demandesRef.child(cleDemande(d)).update(up);
   }).then(function () {
-    if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) sur ' + V_ROOT_LABEL);
+    if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) dans ' + cheminAffiche(d));
     return n;
   });
 }

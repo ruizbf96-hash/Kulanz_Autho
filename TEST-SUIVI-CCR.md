@@ -129,3 +129,18 @@ Quota gratuit Firebase : 1 Go stocké, 10 Go téléchargés par mois → archive
 9. [ ] Effacer une demande de test → ses documents disparaissent aussi du cloud.
 10. [ ] Archiver une demande VW Bischheim et une Audi Hœnheim → fichiers dans `…\VW Bischheim\…` et `…\Audi Hoenheim\…`.
 11. [ ] Bouton « ✅ Validée CCR » → saisir le N° d'accord et les % → « ✔ Confirmer » → statut, historique et mail contiennent l'accord.
+
+---
+
+# 📸 Remplir depuis DCS Net (lecture de capture, gratuite)
+
+Bouton **« 📸 Remplir depuis DCS Net »** dans la section 1 du formulaire (Kulanz et CCR).
+- Capture de la fenêtre DCS Net (bouton), ou **Windows + Maj + S** puis **Ctrl+V**, ou glisser une image.
+- Lecture **dans le navigateur** (Tesseract.js, téléchargé une fois depuis cdn.jsdelivr.net) : rien n'est envoyé, pas de clé API.
+- Champs remplis : châssis, N° OR, kilométrage, conseiller (CCS), plainte client, référence pièce, N° IQ.
+  Le nom, l'adresse et le téléphone du client ne sont jamais repris. Fenêtre de vérification avant de remplir.
+- Règles de lecture : `js/dcs-ocr.js` (fonction `dcsAnalyser`).
+
+1. [ ] Ouvrir un OR dans DCS Net → « 📸 Remplir depuis DCS Net » → « Capturer la fenêtre » → choisir l'onglet DCS Net.
+2. [ ] Vérifier chaque champ lu (surtout le châssis) → « ✔ Remplir le formulaire ».
+3. [ ] OR long : ajouter une 2e capture → les lignes de pièces s'ajoutent.

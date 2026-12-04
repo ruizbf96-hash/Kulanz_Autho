@@ -254,7 +254,7 @@ function sousDossier(d) {
 }
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
-  var racine = /:/.test(nom) ? nom.replace(/\\$/, '') : V_ROOT_LABEL + nom; // racine du lecteur choisie directement
+  var racine = /:/.test(nom) ? nom.replace(/\\$/, '') : (V_ROOT_LABEL + nom).replace(/\\$/, ''); // racine du lecteur choisie directement
   return racine + '\\' + sousDossier(d).replace(/\//g, '\\');
 }
 
@@ -471,7 +471,7 @@ function rafraichirDocsSP() {
     if (!cleDeverrouillee()) {
       actionsB = '<button type="button" class="sp-docs-btn" style="background:#2C5AA0;margin-bottom:8px" onclick="ouvrirModalCle()">🔑 Déverrouiller les documents chiffrés</button>';
     } else if (nbCloud) {
-      actionsB = '<button type="button" id="sp-archiver" class="sp-docs-btn" style="background:#2C5AA0;margin-bottom:8px" onclick="archiverDemandeActive()">🗄 Archiver ' + nbCloud + ' document(s) sur ' + esc(V_ROOT_LABEL) + ' et les retirer du cloud</button>';
+      actionsB = '<button type="button" id="sp-archiver" class="sp-docs-btn" style="background:#2C5AA0;margin-bottom:8px" onclick="archiverDemandeActive()">🗄 Archiver ' + nbCloud + ' document(s) et les retirer du cloud<span class="sp-arch-chemin">' + esc(cheminAffiche(d)) + '</span></button>';
     }
   }
   if (G.role === 'team' && depotActif()) {
