@@ -375,7 +375,7 @@ function ouvrirApp() {
     ge('h-role').textContent = '🔐 TeamGarantie';
     var _bd = ge('btn-debloquer'); if (_bd) _bd.style.display = '';
     // TeamGarantie: accès total — formulaire + historique + tous les sites
-    ge('site-bar').style.display = 'block'; // Visible pour choisir le site
+    ge('site-bar').style.display = 'none'; // le choix du site se fait avec les cartes « Vue d'ensemble »
     ge('dash-wrap').classList.add('on');
     ge('h-site-name').textContent = 'Tous les sites';
     // Permettre la sélection de site dans le formulaire
@@ -2348,7 +2348,7 @@ function renderDash() {
   var _dt = document.querySelector('.dash-title');
   if (_dt) _dt.innerHTML = curFilter
     ? 'Site sélectionné — <a href="#" onclick="event.preventDefault();dashTous()">↩ voir tous les sites</a>'
-    : 'Vue d\'ensemble — Demandes par site';
+    : 'Choisissez un site — demandes par site';
   SITES.forEach(function(site) {
     if (curFilter && site !== curFilter) return;   // site choisi : on n'affiche que lui
     var sd    = G.demandes.filter(function(d) { return d.site===site; });
@@ -2390,23 +2390,22 @@ function dashTous() {
 
 function dashClick(el) {
   var site = el.getAttribute('data-site');
-  // Toggle: si déjà sélectionné, déselectionner
+  // Clic sur le site déjà choisi → retour à « tous les sites »
   var curSite = ge('f-site').value;
   var newSite = (curSite === site) ? '' : site;
-  // Mettre à jour site actif (pour TeamGarantie, G.site reste '')
-  ge('f-site').value = newSite;
-  ge('h-site-name').textContent = newSite || 'Tous les sites';
-  // Synchroniser site-bar boutons
-  [].forEach.call(document.querySelectorAll('.s-btn'), function(b) {
-    b.classList.toggle('active', b.textContent.trim() === newSite);
-  });
-  // Basculer sur la file "Demandes à traiter" (mode pending)
-  [].forEach.call(document.querySelectorAll('.page'), function(p) { p.classList.remove('active'); });
-  [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
-  G.histoMode = 'pending';
-  ge('page-histo').classList.add('active');
-  if (ge('tab-demandes')) ge('tab-demandes').classList.add('active');
-  ge('type-bar').style.display = 'none';
+  var surFormulaire = ge('page-form') && ge('page-form').classList.contains('active');
+  // Même effet que l'ancienne barre de sites : site, KVPS, questions Kulanz du formulaire
+  selectSite(null, newSite);
+  if (!newSite) { var sf = ge('site-field'); if (sf) sf.style.display = 'none'; }
+  if (!surFormulaire) {
+    // Basculer sur la file "Demandes à traiter"
+    [].forEach.call(document.querySelectorAll('.page'), function(p) { p.classList.remove('active'); });
+    [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
+    G.histoMode = 'pending';
+    ge('page-histo').classList.add('active');
+    if (ge('tab-demandes')) ge('tab-demandes').classList.add('active');
+    ge('type-bar').style.display = 'none';
+  }
   renderHisto();
   renderDash();
 }

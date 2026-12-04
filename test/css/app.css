@@ -795,3 +795,9 @@ th:first-child{border-left:3px solid var(--accent)}
 .t-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 #btn-c.active{background:#2C5AA0;border-color:#2C5AA0}
 .cat-btn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Largeurs : châssis sur une ligne sans chevaucher le code dommage */
+.tbl-scroll th:nth-child(1){width:120px}
+.tbl-scroll th:nth-child(3){width:80px}
+.tbl-scroll th:nth-child(4){width:175px}
+.tbl-scroll th:nth-child(6){width:215px}
+.tbl-scroll td:nth-child(4){overflow:visible}
