@@ -515,7 +515,8 @@ function rafraichirDocsSP() {
         + '<input type="file" id="sp-docs-input" multiple style="display:none" onchange="deposerDocuments(this.files)">'
         + '<strong>Glissez ici les pièces jointes du mail</strong><br><span>ou cliquez pour choisir les fichiers</span></label>'
         + '<div class="sp-docs-path"><code title="' + esc(cheminAffiche(d)) + '">' + esc(cheminAffiche(d)) + '</code>'
-        + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button></div>'
+        + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button>'
+        + '<button type="button" onclick="choisirDossierV()" title="Changer de dossier CCR">📁</button></div>'
         + '<div style="font-size:11px;color:#888;margin-top:4px">Dossier CCR choisi : <strong>« ' + esc(_vRoot ? _vRoot.name : '') + ' »</strong> · '
         + '<a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
       if (_vRoot && /^(GARANTIE|.*:.*)$/i.test(_vRoot.name || ''))
