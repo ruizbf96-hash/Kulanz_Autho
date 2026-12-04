@@ -204,6 +204,7 @@ function choisirDossierV() {
     return idb('put', h);
   }).then(function () {
     toast('✔ Dossier « ' + _vRoot.name + ' » enregistré.');
+    creerDossiersSites();
     rafraichirDocsSP();
   }).catch(function (e) {
     if (e && e.name === 'AbortError') return;
@@ -217,11 +218,24 @@ function autoriserDossierV() {
   chargerDossierV().then(function (h) {
     if (!h) { choisirDossierV(); return; }
     return h.requestPermission({ mode: 'readwrite' }).then(function (p) {
-      if (p === 'granted') toast('✔ Accès au dossier autorisé.');
+      if (p === 'granted') { toast('✔ Accès au dossier autorisé.'); creerDossiersSites(); }
       else toast('⚠ Accès refusé.');
       rafraichirDocsSP();
     });
   }).catch(function (e) { console.warn('Permission:', e); choisirDossierV(); });
+}
+
+// Crée (si absents) les dossiers de tous les sites sous le dossier CCR choisi
+var _dossiersSitesFaits = false;
+function creerDossiersSites() {
+  return chargerDossierV().then(function (root) {
+    if (!root) return;
+    var noms = {};
+    Object.keys(CCR_DOSSIER_SITE).forEach(function (k) { noms[dossierSite(k)] = 1; });
+    return Object.keys(noms).reduce(function (p, n) {
+      return p.then(function () { return root.getDirectoryHandle(n, { create: true }); });
+    }, Promise.resolve()).then(function () { _dossiersSitesFaits = true; });
+  }).catch(function (e) { console.warn('Dossiers des sites:', e); });
 }
 
 function nomPropre(s) {
@@ -498,7 +512,10 @@ function rafraichirDocsSP() {
         + '<input type="file" id="sp-docs-input" multiple style="display:none" onchange="deposerDocuments(this.files)">'
         + '<strong>Glissez ici les pièces jointes du mail</strong><br><span>ou cliquez pour choisir les fichiers</span></label>'
         + '<div class="sp-docs-path"><code title="' + esc(cheminAffiche(d)) + '">' + esc(cheminAffiche(d)) + '</code>'
-        + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button></div>';
+        + '<button type="button" onclick="copierChemin()" title="Copier le chemin">📋</button></div>'
+        + '<div style="font-size:11px;color:#888;margin-top:4px">Dossier CCR choisi : <strong>« ' + esc(_vRoot ? _vRoot.name : '') + ' »</strong> · '
+        + '<a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
+      if (!_dossiersSitesFaits) creerDossiersSites();
     }
     box.innerHTML = actionsB + actions + '<div style="margin-top:10px">' + liste + '</div>';
   });
