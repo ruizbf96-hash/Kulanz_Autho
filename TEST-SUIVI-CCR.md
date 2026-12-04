@@ -62,6 +62,13 @@ Ensuite, à chaque nouvelle session, un clic sur **« Autoriser l'accès »** (s
   les consulte, puis clique **« Archiver sur V:\ »** : les fichiers sont écrits en clair sur V:\
   et **effacés de Firebase**. Un bandeau rappelle les documents encore à archiver (« Tout archiver »).
 - Les photos de plus de 1 Mo sont réduites (2000 px max). Limites : 10 Mo par fichier, 40 Mo par envoi.
+- **Une zone par document** : 1 OR · 2 Devis · 3 Entretien · 4 Commentaire tech · 5 Photos / autres (facultatif).
+  Chaque fichier est **renommé automatiquement** `KVPS-type-châssis` :
+  `02154-OR123456-WVW….pdf`, `02154-Devis-WVW….pdf`, `02154-Entretien-WVW….pdf`,
+  `02154-CommentaireTech-WVW….pdf`, `02154-Photo-WVW….jpg` (plusieurs fichiers d'un même type : `-2`, `-3`…).
+  Le PDF de la demande devient `02154-DemandeCCR-WVW….pdf`. Les règles de nommage sont en haut de `js/ccr-depot.js`.
+- La TeamGarantie voit dans chaque demande ce qui est reçu ou manquant (✔ OR ✔ Devis ✖ Entretien…) ;
+  l'usager voit aussi ce qui manque à l'envoi et dans la fenêtre « Ajouter des documents ».
 
 Tant que la clé publique n'est pas renseignée dans `js/ccr-cle.js`, le site garde l'ancien
 fonctionnement (documents par e-mail). Rien ne change pour les usagers.
@@ -108,7 +115,7 @@ Quota gratuit Firebase : 1 Go stocké, 10 Go téléchargés par mois → archive
 ## Liste de tests (option B)
 
 1. [ ] `cle-ccr.html` : créer la clé, vérifier la clé (mauvaise phrase refusée, bonne acceptée).
-2. [ ] Usager : nouvelle demande CCR avec 2–3 documents dont une photo de téléphone → écran
+2. [ ] Usager : nouvelle demande CCR, un fichier dans chaque zone (dont une photo de téléphone) → noms affichés `KVPS-type-châssis` → écran
        « ✅ N document(s) transmis », aucun mail ouvert.
 3. [ ] TeamGarantie : notification reçue ; bandeau bleu « documents à archiver » ; badge 📎 ☁ dans le tableau.
 4. [ ] Ouvrir la demande → « 🔑 Déverrouiller » → la clé est trouvée sur V:\ → phrase secrète → les noms apparaissent.

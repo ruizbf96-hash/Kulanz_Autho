@@ -75,13 +75,14 @@ function envoyerPieces(d, files, onProgress) {
   onProgress = onProgress || function () {};
   if (!depotActif()) return Promise.reject(new Error('Dépôt chiffré non configuré'));
   if (!db) return Promise.reject(new Error('Base indisponible'));
-  files = [].slice.call(files || []);
-  if (!files.length) return Promise.resolve(0);
+  // éléments : { cat, file } (ou File seul → « autre »), renommés automatiquement
+  var items = renommerTous(d, [].slice.call(files || []).map(function (x) { return x && x.file ? x : { cat: 'autre', file: x }; }));
+  if (!items.length) return Promise.resolve(0);
   _envoiEnCours++;
-  var meta = {}, faits = 0, prets = [];
+  var meta = {}, faits = 0, prets = [], cats = [];
 
-  return files.reduce(function (p, f) { // 1) compression des photos
-    return p.then(function () { return compresserImage(f).then(function (x) { prets.push(x); }); });
+  return items.reduce(function (p, it) { // 1) compression des photos
+    return p.then(function () { return compresserImage(it.file).then(function (x) { prets.push(x); cats.push(it.cat); }); });
   }, Promise.resolve()).then(function () {
     var err = verifierFichiers(prets);
     if (err) throw new Error(err);
@@ -102,7 +103,7 @@ function envoyerPieces(d, files, onProgress) {
               });
             }, Promise.resolve());
           }).then(function () {
-            meta[fid] = { wk: c.wk, ivn: c.ivn, nc: c.nc, taille: f.size, mime: f.type || '', t: Date.now(), par: emailConnecte() || G.site || '', etat: 'cloud' };
+            meta[fid] = { wk: c.wk, ivn: c.ivn, nc: c.nc, cat: cats[idx], taille: f.size, mime: f.type || '', t: Date.now(), par: emailConnecte() || G.site || '', etat: 'cloud' };
             faits++;
           });
         });
@@ -144,44 +145,115 @@ function notifierTeamDocs(d, n) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// FORMULAIRE CCR (usager) : liste des fichiers à joindre
+// TYPES DE DOCUMENTS + NOMMAGE AUTOMATIQUE
+// Nom du fichier : <KVPS>-<type>-<châssis>.<ext>
+//   ex. 02154-OR123456-WVWZZZ1KZAW000123.pdf / 02154-Devis-WVWZZZ1KZAW000123.pdf
+// Plusieurs fichiers du même type : …-Devis-<châssis>-2.pdf, -3…
 // ═══════════════════════════════════════════════════════════════════
-G.ccrFichiers = [];
-
-function ajouterFichiersForm(files) {
-  [].forEach.call(files || [], function (f) {
-    var deja = G.ccrFichiers.some(function (x) { return x.name === f.name && x.size === f.size; });
-    if (!deja) G.ccrFichiers.push(f);
-  });
-  var inp = ge('ccr-fichiers'); if (inp) inp.value = '';
-  renderFichiersForm();
+var CCR_TYPES_DOCS = [
+  { cat: 'or',          titre: 'OR',                  aide: 'Ordre de réparation',                         nom: function (d) { return 'OR' + (d.or || ''); } },
+  { cat: 'devis',       titre: 'Devis',               aide: 'Sans forfait, sans diagnostic',               nom: function () { return 'Devis'; } },
+  { cat: 'entretien',   titre: 'Entretien',           aide: 'Plan ELSA ou factures d\'entretien',          nom: function () { return 'Entretien'; } },
+  { cat: 'commentaire', titre: 'Commentaire tech',    aide: 'Feuille commentaire technicien avec diagnostic', nom: function () { return 'CommentaireTech'; } },
+  { cat: 'autre',       titre: 'Photos / autres',     aide: 'Facultatif : photos de la pièce, IQ…',        nom: function () { return 'Photo'; }, facultatif: true }
+];
+var CCR_TYPE_DEMANDE = { cat: 'demande', titre: 'Demande CCR', nom: function () { return 'DemandeCCR'; } };
+function typeDoc(cat) {
+  for (var i = 0; i < CCR_TYPES_DOCS.length; i++) if (CCR_TYPES_DOCS[i].cat === cat) return CCR_TYPES_DOCS[i];
+  return cat === 'demande' ? CCR_TYPE_DEMANDE : CCR_TYPES_DOCS[CCR_TYPES_DOCS.length - 1];
 }
-function retirerFichierForm(i) { G.ccrFichiers.splice(i, 1); renderFichiersForm(); }
-function viderFichiersForm() { G.ccrFichiers = []; renderFichiersForm(); }
+function extension(nom) { var m = /\.([a-z0-9]{1,5})$/i.exec(nom || ''); return m ? '.' + m[1].toLowerCase() : ''; }
+// d : { kvps, site, or, chassis } ; n : rang dans le type (1, 2, 3…)
+function nomAutomatique(d, cat, nomOriginal, n) {
+  var kvps = d.kvps || KVPS_MAP[d.site] || 'KVPS';
+  var base = kvps + '-' + typeDoc(cat).nom(d) + '-' + (d.chassis || 'CHASSIS') + (n > 1 ? '-' + n : '');
+  return base.replace(/[\\/:*?"<>|\s]+/g, '') + extension(nomOriginal);
+}
+// Liste [{cat,file}] → fichiers renommés (numérotation par type)
+function renommerTous(d, items) {
+  var compte = {};
+  return items.map(function (it) {
+    var n = compte[it.cat] = (compte[it.cat] || 0) + 1;
+    var nom = nomAutomatique(d, it.cat, it.file.name, n);
+    return { cat: it.cat, file: new File([it.file], nom, { type: it.file.type }) };
+  });
+}
 
+// ═══════════════════════════════════════════════════════════════════
+// ZONES DE DÉPÔT PAR TYPE (formulaire CCR + fenêtre « Ajouter des documents »)
+// état : { or:[File], devis:[File], … }
+// ═══════════════════════════════════════════════════════════════════
+function etatVide() { var e = {}; CCR_TYPES_DOCS.forEach(function (t) { e[t.cat] = []; }); return e; }
+function itemsDe(etat) {
+  var out = [];
+  CCR_TYPES_DOCS.forEach(function (t) { (etat[t.cat] || []).forEach(function (f) { out.push({ cat: t.cat, file: f }); }); });
+  return out;
+}
+
+// Rendu des zones dans un conteneur. cle = 'form' | 'ajout' ; infos = { kvps, site, or, chassis } pour l'aperçu des noms
+function renderZones(conteneurId, cle, etat, infos) {
+  var box = ge(conteneurId); if (!box) return;
+  var total = 0;
+  box.innerHTML = CCR_TYPES_DOCS.map(function (t, i) {
+    var fichiers = etat[t.cat] || [];
+    var lignes = fichiers.map(function (f, j) {
+      total += f.size;
+      return '<div class="dz-file"><span>📄 <strong>' + esc(nomAutomatique(infos, t.cat, f.name, j + 1)) + '</strong>'
+        + ' <span class="sp-histo-par">(' + esc(f.name) + ' · ' + esc(tailleLisible(f.size)) + ')</span></span>'
+        + '<button type="button" title="Retirer" onclick="retirerFichierZone(\'' + cle + '\',\'' + t.cat + '\',' + j + ')">✕</button></div>';
+    }).join('');
+    var ok = fichiers.length > 0;
+    return '<div class="dz' + (ok ? ' ok' : '') + '" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')"'
+      + ' ondrop="event.preventDefault();this.classList.remove(\'over\');ajouterFichiersZone(\'' + cle + '\',\'' + t.cat + '\',event.dataTransfer.files)">'
+      + '<div class="dz-head"><span class="dz-num">' + (ok ? '✔' : (i + 1)) + '</span>'
+      + '<span class="dz-titre"><strong>' + esc(t.titre) + '</strong>' + (t.facultatif ? ' <span class="opt">(facultatif)</span>' : '') + '<br><span class="dz-aide">' + esc(t.aide) + '</span></span>'
+      + '<label class="dz-btn">' + (ok ? '＋ Ajouter' : 'Choisir / glisser') + '<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt" style="display:none" onchange="ajouterFichiersZone(\'' + cle + '\',\'' + t.cat + '\',this.files);this.value=\'\'"></label></div>'
+      + lignes + '</div>';
+  }).join('');
+  var tot = ge(conteneurId + '-total');
+  var nb = itemsDe(etat).length;
+  if (tot) tot.textContent = nb ? (nb + ' fichier(s) — ' + tailleLisible(total)) : '';
+}
+
+function etatZone(cle) { return cle === 'ajout' ? G.ajoutFichiers : G.ccrFichiers; }
+function ajouterFichiersZone(cle, cat, files) {
+  var etat = etatZone(cle); if (!etat) return;
+  [].forEach.call(files || [], function (f) {
+    var deja = etat[cat].some(function (x) { return x.name === f.name && x.size === f.size; });
+    if (!deja) etat[cat].push(f);
+  });
+  rafraichirZones(cle);
+}
+function retirerFichierZone(cle, cat, j) { var etat = etatZone(cle); if (etat) { etat[cat].splice(j, 1); rafraichirZones(cle); } }
+function rafraichirZones(cle) { if (cle === 'ajout') renderZonesAjout(); else renderFichiersForm(); }
+
+// ── Formulaire CCR (usager) ──
+G.ccrFichiers = etatVide();
+function viderFichiersForm() { G.ccrFichiers = etatVide(); renderFichiersForm(); }
+function infosForm() {
+  return { kvps: (ge('kvps') && ge('kvps').value) || KVPS_MAP[(ge('f-site') || {}).value] || '', site: (ge('f-site') || {}).value || G.site,
+           or: (document.querySelector('[name="or_number"]') || {}).value || '', chassis: ((document.querySelector('[name="chassis"]') || {}).value || '').toUpperCase() };
+}
 function renderFichiersForm() {
   var actif = depotActif();
   var on = ge('ccr-depot-on'), off = ge('ccr-depot-off');
   if (on) on.style.display = actif ? 'block' : 'none';
   if (off) off.style.display = actif ? 'none' : 'block';
-  var ul = ge('ccr-fichiers-liste'); if (!ul) return;
-  var total = 0;
-  ul.innerHTML = G.ccrFichiers.map(function (f, i) {
-    total += f.size;
-    var trop = Mo(f.size) > CCR_MAX_FICHIER_MO && !/^image\//.test(f.type);
-    return '<div class="sp-doc-row"><span>📄 ' + esc(f.name) + ' <span class="sp-histo-par">' + esc(tailleLisible(f.size)) + '</span>'
-      + (trop ? ' <strong style="color:#C0392B">trop gros</strong>' : '') + '</span>'
-      + '<button type="button" onclick="retirerFichierForm(' + i + ')" style="border:none;background:none;color:#C0392B;cursor:pointer;font-size:13px" title="Retirer">✕</button></div>';
-  }).join('');
-  var t = ge('ccr-fichiers-total');
-  if (t) t.textContent = G.ccrFichiers.length ? (G.ccrFichiers.length + ' fichier(s) — ' + tailleLisible(total)) : '';
+  if (actif) renderZones('ccr-zones', 'form', G.ccrFichiers, infosForm());
 }
-document.addEventListener('DOMContentLoaded', renderFichiersForm);
+document.addEventListener('DOMContentLoaded', function () {
+  renderFichiersForm();
+  // l'aperçu des noms suit la saisie du châssis / OR / site
+  document.addEventListener('input', function (e) {
+    var n = e.target && e.target.name;
+    if (n === 'chassis' || n === 'or_number' || n === 'kvps') renderFichiersForm();
+  });
+});
 
 // Appelé après l'enregistrement d'une nouvelle demande CCR
 function lancerEnvoiPiecesForm(d) {
-  var fichiers = G.ccrFichiers.slice();
-  if (G._dernierPDF) fichiers.unshift(G._dernierPDF); // PDF « Demande CCR » joint automatiquement
+  var items = itemsDe(G.ccrFichiers);
+  if (G._dernierPDF) items.unshift({ cat: 'demande', file: G._dernierPDF }); // PDF « Demande CCR » joint automatiquement
   G._dernierPDF = null;
   var zone = ge('ccr-envoi-progress');
   var afficher = function (txt, r) {
@@ -189,11 +261,13 @@ function lancerEnvoiPiecesForm(d) {
     zone.innerHTML = '<div style="font-size:12.5px;margin-bottom:6px">' + esc(txt) + '</div>'
       + '<div style="height:8px;background:#E1E6E8;border-radius:5px;overflow:hidden"><div style="height:100%;width:' + Math.round((r || 0) * 100) + '%;background:var(--accent,#0E8F9E);transition:width .2s"></div></div>';
   };
-  if (!fichiers.length) { afficher('Aucun document joint — vous pourrez les ajouter depuis l\'onglet Historique.', 0); return Promise.resolve(0); }
-  afficher('Préparation de ' + fichiers.length + ' document(s)…', 0);
-  return envoyerPieces(d, fichiers, afficher).then(function (n) {
-    G.ccrFichiers = []; renderFichiersForm();
-    if (zone) zone.innerHTML = '<div style="color:var(--green,#0B7A6E);font-weight:700">✅ ' + n + ' document(s) transmis de façon chiffrée à la TeamGarantie.</div>';
+  if (!items.length) { afficher('Aucun document joint — vous pourrez les ajouter depuis l\'onglet Historique.', 0); return Promise.resolve(0); }
+  afficher('Préparation de ' + items.length + ' document(s)…', 0);
+  return envoyerPieces(d, items, afficher).then(function (n) {
+    viderFichiersForm();
+    var manquants = typesManquants(d, items);
+    if (zone) zone.innerHTML = '<div style="color:var(--green,#0B7A6E);font-weight:700">✅ ' + n + ' document(s) transmis de façon chiffrée à la TeamGarantie.</div>'
+      + (manquants.length ? '<div style="color:#B26A00;font-size:12.5px;margin-top:6px">⚠ Manquant : ' + esc(manquants.join(', ')) + ' — vous pourrez l\'ajouter depuis l\'onglet Historique.</div>' : '');
     return n;
   }).catch(function (e) {
     console.warn('Envoi pièces:', e);
@@ -202,22 +276,68 @@ function lancerEnvoiPiecesForm(d) {
   });
 }
 
-// Ajout de documents plus tard, pour une demande existante (bandeau usager / panneau Team)
+// Types obligatoires encore absents (documents déjà déposés + items en cours)
+function typesManquants(d, items) {
+  var presents = {};
+  Object.keys((d && d.docs) || {}).forEach(function (k) { if (d.docs[k].cat) presents[d.docs[k].cat] = true; });
+  (items || []).forEach(function (it) { presents[it.cat] = true; });
+  return CCR_TYPES_DOCS.filter(function (t) { return !t.facultatif && !presents[t.cat]; }).map(function (t) { return t.titre; });
+}
+
+// Résumé par type pour le panneau TeamGarantie : « OR ✔ · Devis ✔ · Entretien ✖ … »
+function resumeTypesDocs(d) {
+  var cpt = {};
+  Object.keys((d && d.docs) || {}).forEach(function (k) { var c = d.docs[k].cat; if (c) cpt[c] = (cpt[c] || 0) + 1; });
+  return CCR_TYPES_DOCS.filter(function (t) { return !t.facultatif || cpt[t.cat]; }).map(function (t) {
+    var n = cpt[t.cat] || 0;
+    return '<span class="sp-type ' + (n ? 'ok' : 'ko') + '">' + (n ? '✔' : '✖') + ' ' + esc(t.titre) + (n > 1 ? ' ×' + n : '') + '</span>';
+  }).join(' ');
+}
+
+// ── Fenêtre « Ajouter des documents » (demande existante : bandeau usager / panneau Team) ──
+G.ajoutFichiers = null; G.ajoutId = null;
 function choisirEtEnvoyerPieces(id) {
   var d = getDemandeById(id);
   if (!d) { toast('Demande introuvable.'); return; }
-  var inp = document.createElement('input');
-  inp.type = 'file'; inp.multiple = true;
-  inp.accept = '.pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt';
-  inp.onchange = function () {
-    var files = [].slice.call(inp.files || []);
-    if (!files.length) return;
-    envoyerPieces(d, files, function (txt) { toast(txt); }).then(function (n) {
-      toast('✅ ' + n + ' document(s) transmis (chiffrés).');
-      if (typeof checkDocRequise === 'function') checkDocRequise();
-    }).catch(function (e) { console.warn(e); toast('❌ Envoi impossible : ' + (e.message || 'erreur')); });
-  };
-  inp.click();
+  G.ajoutId = id; G.ajoutFichiers = etatVide();
+  var t = ge('ajout-titre'); if (t) t.textContent = refDemande(d) + ' — OR ' + (d.or || '') + ' — ' + (d.chassis || '');
+  var c = ge('ajout-cmt');
+  if (c) {
+    var m = typesManquants(d, []);
+    c.innerHTML = (d.statut === 'Complément requis' && d.commentaire_team ? '🔄 <strong>Complément demandé :</strong> « ' + esc(d.commentaire_team) + ' »<br>' : '')
+      + (m.length ? '⚠ Pas encore reçu : <strong>' + esc(m.join(', ')) + '</strong>' : '✔ Tous les documents obligatoires ont déjà été reçus.');
+  }
+  var p = ge('ajout-progress'); if (p) p.innerHTML = '';
+  var b = ge('ajout-ok'); if (b) { b.disabled = false; b.textContent = '🔒 Chiffrer et envoyer'; }
+  renderZonesAjout();
+  var mo = ge('ajout-modal'); if (mo) mo.classList.add('open');
+}
+function renderZonesAjout() {
+  var d = getDemandeById(G.ajoutId); if (!d || !G.ajoutFichiers) return;
+  renderZones('ajout-zones', 'ajout', G.ajoutFichiers, d);
+}
+function fermerAjout() {
+  if (_envoiEnCours > 0) { toast('⏳ Envoi en cours, patientez…'); return; }
+  var mo = ge('ajout-modal'); if (mo) mo.classList.remove('open');
+  G.ajoutFichiers = null;
+}
+function validerAjout() {
+  var d = getDemandeById(G.ajoutId); if (!d) return;
+  var items = itemsDe(G.ajoutFichiers || {});
+  if (!items.length) { toast('Ajoutez au moins un document.'); return; }
+  var b = ge('ajout-ok'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
+  var p = ge('ajout-progress');
+  envoyerPieces(d, items, function (txt, r) {
+    if (p) p.innerHTML = '<div style="font-size:12.5px;margin-bottom:4px">' + esc(txt) + '</div><div style="height:7px;background:#E1E6E8;border-radius:5px;overflow:hidden"><div style="height:100%;width:' + Math.round((r || 0) * 100) + '%;background:var(--accent,#0E8F9E)"></div></div>';
+  }).then(function (n) {
+    toast('✅ ' + n + ' document(s) transmis (chiffrés).');
+    fermerAjout();
+    if (typeof checkDocRequise === 'function') checkDocRequise();
+  }).catch(function (e) {
+    console.warn(e);
+    if (p) p.innerHTML = '<div style="color:#C0392B;font-weight:600">❌ Envoi impossible : ' + esc(e.message || 'erreur') + '</div>';
+    if (b) { b.disabled = false; b.textContent = '🔒 Chiffrer et envoyer'; }
+  });
 }
 
 // ═══════════════════════════════════════════════════════════════════
