@@ -230,27 +230,28 @@ function nomPropre(s) {
 
 function annee(d) { var ts = tsCreation(d); return String(ts ? new Date(ts).getFullYear() : new Date().getFullYear()); }
 
-// Dossier de la demande : <année>\<réf>_<site>_OR<n>_<châssis>
-// Un dossier par site (KVPS) sous le dossier CCR choisi :
-//   V:\GARANTIE\CCR\<site>\<année>\<réf>_OR<n>_<châssis>
+// Dossier de la demande — un dossier par site (KVPS) sous le dossier CCR choisi :
+//   V:\GARANTIE\CCR\AUDI HOENHEIM\<réf>_OR<n>_<châssis>
 // Nom du dossier de chaque site (tel qu'il existe sur V:) — à adapter si besoin.
 var CCR_DOSSIER_SITE = {
-  'Audi Hœnheim':  'Audi Hoenheim',
-  'Audi Obernai':  'Audi Obernai',
-  'SEAT Hœnheim':  'SEAT Hoenheim',
-  'SEAT Illkirch': 'SEAT Illkirch',
-  'SKODA Hœnheim': 'SKODA Hoenheim',
-  'SKODA Obernai': 'SKODA Obernai',
-  'VW Bischheim':  'VW Bischheim',
-  'VW Illkirch':   'VW Illkirch',
-  'VW Obernai':    'VW Obernai'
+  'Audi Hœnheim':  'AUDI HOENHEIM',
+  'Audi Obernai':  'AUDI OBERNAI',
+  'SEAT Hœnheim':  'SEAT HOENHEIM',
+  'SEAT Illkirch': 'SEAT ILLKIRCH',
+  'SKODA Hœnheim': 'SKODA HOENHEIM',
+  'SKODA Obernai': 'SKODA OBERNAI',
+  'VW Bischheim':  'VW BISCHHEIM',
+  'VW Illkirch':   'VW ILLKIRCH',
+  'VW Obernai':    'VW OBERNAI'
 };
+var CCR_SOUS_DOSSIER_ANNEE = false; // true → ajoute un dossier <année> sous le site
 function dossierSite(site) {
-  return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE'));
+  return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').toUpperCase());
 }
 function sousDossier(d) {
   if (d.dossier_docs) return d.dossier_docs;
-  return dossierSite(d.site) + '/' + annee(d) + '/' + nomPropre(refDemande(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
+  return dossierSite(d.site) + '/' + (CCR_SOUS_DOSSIER_ANNEE ? annee(d) + '/' : '')
+    + nomPropre(refDemande(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
 }
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
