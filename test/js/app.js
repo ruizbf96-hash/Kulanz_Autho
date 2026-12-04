@@ -1743,7 +1743,7 @@ function envoyerFormulaire(confirme) {
       '<strong>Site\u00a0:</strong> '+esc(rec.site)+'<br>'+
       '<strong>Type\u00a0:</strong> '+esc(rec.type)+'<br>'+
       '<strong>N\u00b0 OR\u00a0:</strong> '+esc(rec.or)+'<br>'+
-      '<strong>Ch\u00e2ssis\u00a0:</strong> '+esc(rec.chassis);
+      '<strong>Ch\u00e2ssis\u00a0:</strong> '+esc(rec.chassis) + recapReponsesKulanz(d.fields, _mot);
     var _cdbK = ge('ccr-docs-block'); if (_cdbK) _cdbK.style.display = 'none';
     G._lastKulanz = { site: rec.site, or: rec.or, chassis: rec.chassis, kvps: rec.kvps, email: email, fields: d.fields, motifs: _mot || [] };
     var _kcb = ge('kulanz-confirm-block'); if (_kcb) _kcb.style.display = 'block';
@@ -1811,6 +1811,25 @@ document.addEventListener('keydown', function(e) {
 
 // E-mail de confirmation d'envoi (Kulanz) : adressé à l'usager, TeamGarantie en copie.
 // Même objet que le futur mail de réponse (« Demande Kulanz_VIN_KVPS ») → même conversation.
+// Réponses aux questions de vérification Kulanz (libellés se terminant par « ? »)
+function reponsesKulanz(fields) {
+  return (fields || []).filter(function(f){ return f.v && /\?\s*$/.test(f.l); });
+}
+// Bloc « Vos réponses » de l'écran « Demande envoyée »
+function recapReponsesKulanz(fields, motifs) {
+  var rep = reponsesKulanz(fields);
+  if (!rep.length && !(motifs && motifs.length)) return '';
+  var h = '<div class="succ-rep"><div class="succ-rep-t">\uD83D\uDCCB Vos r\u00e9ponses</div>';
+  rep.forEach(function(f){
+    h += '<div class="succ-rep-l"><span>' + esc(f.l) + '</span><strong>' + esc(f.v) + '</strong></div>';
+  });
+  if (motifs && motifs.length) {
+    h += '<div class="succ-rep-w"><strong>\u26A0 Points d\'attention</strong><ul>'
+      + motifs.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
+  }
+  return h + '</div>';
+}
+
 function envoyerConfirmationKulanz() {
   var k = G._lastKulanz;
   if (!k) { toast('Aucune demande \u00e0 confirmer.'); return; }
@@ -1825,6 +1844,11 @@ function envoyerConfirmationKulanz() {
   var corps = '\uD83D\uDD27  DEMANDE KULANZ \u2014 ' + (k.site || '').toUpperCase() + '\n'
             + '\uD83D\uDCE8  CONFIRMATION D\'ENVOI DE LA DEMANDE\n' + sep + '\n';
   rows.forEach(function(f){ corps += '  ' + (f.l + '                  ').slice(0, 18) + ': ' + f.v + '\n'; });
+  var rep = reponsesKulanz(k.fields);
+  if (rep.length) {
+    corps += '\n\uD83D\uDCCB  R\u00c9PONSES AUX V\u00c9RIFICATIONS\n';
+    rep.forEach(function(f){ corps += '\u2022 ' + f.l + ' ' + f.v + '\n'; });
+  }
   if (k.motifs && k.motifs.length) {
     corps += '\n\u26A0\uFE0F  POINTS D\'ATTENTION\n';
     k.motifs.forEach(function(x){ corps += '\u2022 ' + x + '\n'; });
@@ -1834,7 +1858,7 @@ function envoyerConfirmationKulanz() {
 
   var dest = k.email || 'teamgarantie@geauto.fr';
   var cc = (dest.toLowerCase() !== 'teamgarantie@geauto.fr') ? '&cc=' + encodeURIComponent('teamgarantie@geauto.fr') : '';
-  ouvrirMailto('mailto:' + dest + '?subject=' + encodeURIComponent(sujet) + cc + '&body=' + encodeURIComponent(corps.substring(0, 1800)));
+  ouvrirMailto('mailto:' + dest + '?subject=' + encodeURIComponent(sujet) + cc + '&body=' + encodeURIComponent(corps.substring(0, 2400)));
   toast('\uD83D\uDCE7 E-mail de confirmation pr\u00e9par\u00e9 \u2014 v\u00e9rifiez avant d\'envoyer');
 }
 
