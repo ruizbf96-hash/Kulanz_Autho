@@ -653,3 +653,9 @@ select.row-statut:hover{filter:brightness(.97)}
 .sp-type.ko{background:#FDECEA;color:#C0392B;border:1px solid #EEB9B2}
 .dz-rang{display:inline-block;font-size:11px;font-weight:700;color:#0A7280;background:var(--accent-soft,#E4F3F4);border-radius:5px;padding:1px 6px;margin-right:6px}
 .dz-lib{display:block;width:100%;max-width:340px;margin:2px 0 4px;padding:5px 8px;font-size:12.5px;border:1px solid var(--line,#E7E2D7);border-radius:6px}
+
+/* Fenêtre « Demande envoyée » : défilement si elle dépasse l'écran + bouton fermer */
+#success-overlay{overflow-y:auto}
+.success-box{position:relative;max-height:calc(100vh - 40px);overflow-y:auto}
+.success-close{position:absolute;top:10px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line,#E7E2D7);background:#fff;color:#5B6B70;font-size:15px;cursor:pointer;line-height:1}
+.success-close:hover{background:#F4F6F7;color:#10293E}

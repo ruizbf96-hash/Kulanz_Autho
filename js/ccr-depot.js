@@ -609,3 +609,16 @@ function supprimerPiecesDemande(d) {
   var r = piecesRef(d);
   return r ? r.remove().catch(function (e) { console.warn('Suppression pièces:', e); }) : Promise.resolve();
 }
+
+// Fermer la fenêtre « Demande envoyée » (✕, clic à côté, Échap) — pas pendant l'envoi des documents
+function fermerSucces() {
+  if (_envoiEnCours > 0) { toast('⏳ Envoi des documents en cours, patientez…'); return; }
+  nouvelleDemande();
+}
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  var o = ge('success-overlay');
+  if (o && o.classList.contains('open')) fermerSucces();
+});
+console.info('[CCR] Dépôt chiffré ' + (depotActif() ? 'ACTIF' : 'INACTIF') + (G.test ? ' (mode test)' : '')
+  + (typeof CCR_CLE_PUBLIQUE !== 'undefined' && CCR_CLE_PUBLIQUE ? '' : ' — aucune clé publique') + (CCR_CRYPTO.dispo() ? '' : ' — chiffrement indisponible'));
