@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261204n">
+<link rel="stylesheet" href="css/app.css?v=20261204o">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -202,31 +202,27 @@
   <div class="h-top">
     <div class="h-logo">Team Garantie <span>GEA – VW</span></div>
     <div class="h-right">
-      <a href="tuto.html" target="_blank">📖 Guide</a>
       <div class="h-site-label">
-        <span>Site sélectionné</span>
+        <span>Site</span>
         <span id="h-site-name">—</span>
-      </div>
-      <div class="h-db">
-        <div class="h-db-dot" id="db-dot"></div>
-        <span class="h-db-txt">DB</span>
       </div>
       <div class="h-alert" id="h-alert">
         <span class="h-alert-dot"></span>
         <span id="h-alert-txt">En attente</span>
       </div>
       <div class="h-user" id="h-user">
-        <span class="h-role" id="h-role"></span>
-        <button class="btn-logout" onclick="changerMonMdp()" title="Changer mon mot de passe" style="border-color:var(--accent-line);color:var(--accent-d)">
-          🔑 Mot de passe
+        <button type="button" class="h-menu-btn" onclick="toggleMenuHaut(event)" title="Menu">
+          <span class="h-db-dot" id="db-dot" title="Connexion à la base"></span>
+          <span class="h-role" id="h-role"></span>
+          <span class="h-burger">☰</span>
         </button>
-        <button class="btn-logout" id="btn-debloquer" onclick="ouvrirDeblocage()" title="Envoyer un lien de réinitialisation à un utilisateur bloqué" style="display:none;border-color:#F0D5A8;color:#B26A00">
-          🆘 Débloquer un utilisateur
-        </button>
-        <button class="btn-logout" onclick="deconnecter()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          Déconnexion
-        </button>
+        <div class="h-menu" id="h-menu">
+          <a href="tuto.html" target="_blank">📖 Guide d'utilisation</a>
+          <button type="button" onclick="fermerMenuHaut();changerMonMdp()">🔑 Changer mon mot de passe</button>
+          <button type="button" id="btn-debloquer" onclick="fermerMenuHaut();ouvrirDeblocage()" style="display:none">🆘 Débloquer un utilisateur</button>
+          <div class="h-menu-sep"></div>
+          <button type="button" class="h-menu-out" onclick="fermerMenuHaut();deconnecter()">⏏ Déconnexion</button>
+        </div>
       </div>
     </div>
   </div>
@@ -974,16 +970,16 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261204n"></script>
+<script src="js/data.js?v=20261204o"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261204n"></script>
+<script src="js/app.js?v=20261204o"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261204n"></script>
+<script src="js/ccr-suivi.js?v=20261204o"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261204n"></script>
-<script src="js/ccr-crypto.js?v=20261204n"></script>
-<script src="js/ccr-depot.js?v=20261204n"></script>
-<script src="js/dcs-ocr.js?v=20261204n"></script>
+<script src="js/ccr-cle.js?v=20261204o"></script>
+<script src="js/ccr-crypto.js?v=20261204o"></script>
+<script src="js/ccr-depot.js?v=20261204o"></script>
+<script src="js/dcs-ocr.js?v=20261204o"></script>
 
 <script>
 // ══════════════════════════════════════════════════
