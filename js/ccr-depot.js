@@ -592,7 +592,25 @@ function renderAlerteArchives() {
   b.innerHTML = '📎 <strong>' + nDocs + ' document' + (nDocs > 1 ? 's' : '') + '</strong> reçu' + (nDocs > 1 ? 's' : '') + ' (' + dem.length + ' demande' + (dem.length > 1 ? 's' : '') + ', ' + tailleLisible(taille) + ') à archiver sur ' + esc(V_ROOT_LABEL)
     + (vieux ? ' — <strong>' + vieux + '</strong> depuis plus de ' + CCR_ARCHIVE_ALERTE_JOURS + ' jours' : '')
     + ' <button type="button" onclick="archiverTout()" style="margin-left:8px;background:#fff;color:#2C5AA0;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">' + (_clePrivee ? '🗄 Tout archiver' : '🔑 Déverrouiller pour archiver') + '</button>';
+  // Détail : quelle demande (référence, site, OR, châssis) — les plus anciennes d'abord
+  dem.sort(function (a, b2) { return tsCreation(a) - tsCreation(b2); });
+  var MAX = 6;
+  b.innerHTML += '<div class="arch-liste">' + dem.slice(0, MAX).map(function (d) {
+    var n = docsDansLeCloud(d).length;
+    return '<div class="arch-ligne"><code>' + esc(refDemande(d)) + '</code> ' + esc(d.site || '')
+      + ' — OR <strong>' + esc(d.or || '—') + '</strong> — châssis <strong>' + esc(d.chassis || '—') + '</strong>'
+      + ' — ' + n + ' doc' + (n > 1 ? 's' : '')
+      + ' <button type="button" onclick="ouvrirDemandeArchive(\'' + esc(String(d.id)) + '\')">Ouvrir</button></div>';
+  }).join('')
+    + (dem.length > MAX ? '<div class="arch-ligne">… et ' + (dem.length - MAX) + ' autre(s) : onglet Demandes → CCR (badge 📎 ☁)</div>' : '')
+    + '</div>';
   b.style.display = 'block';
+}
+
+// Bouton « Ouvrir » du bandeau : affiche la demande dans le panneau de validation
+function ouvrirDemandeArchive(id) {
+  if (typeof setHistoType === 'function' && G.histoType !== 'CCR') setHistoType('CCR');
+  openSP(id);
 }
 
 // Badge du tableau : 📎 nombre de documents, ☁ = encore à archiver
