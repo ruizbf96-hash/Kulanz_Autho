@@ -427,7 +427,8 @@ function rafraichirDocsSP() {
     }
   }
   if (G.role === 'team' && depotActif()) {
-    actionsB += '<div style="text-align:right;margin:-2px 0 8px"><a href="#" style="font-size:11.5px" onclick="event.preventDefault();choisirEtEnvoyerPieces(G.activeId)">＋ Ajouter un document chiffré (sans V:)</a></div>';
+    actionsB = '<div class="sp-types">' + resumeTypesDocs(d) + '</div>' + actionsB
+      + '<div style="text-align:right;margin:-2px 0 8px"><a href="#" style="font-size:11.5px" onclick="event.preventDefault();choisirEtEnvoyerPieces(G.activeId)">＋ Ajouter un document chiffré (sans V:)</a></div>';
   }
 
   if (G.role !== 'team') { box.innerHTML = liste; return; }

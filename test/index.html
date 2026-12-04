@@ -602,13 +602,10 @@
             🔒 Les fichiers sont <strong>chiffrés sur votre poste</strong> avant l'envoi : seule la TeamGarantie peut les ouvrir.
             Le PDF de la demande est ajouté automatiquement.
           </div>
-          <label class="sp-docs-drop" style="margin-top:10px" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');ajouterFichiersForm(event.dataTransfer.files)">
-            <input type="file" id="ccr-fichiers" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx,.txt" style="display:none" onchange="ajouterFichiersForm(this.files)">
-            <strong>Glissez ici vos documents</strong><br><span>OR, devis, photos, historique d'entretien, feuille technicien, IQ… — ou cliquez pour choisir</span>
-          </label>
-          <div id="ccr-fichiers-liste" style="margin-top:8px"></div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px">
-            <span id="ccr-fichiers-total"></span><span>Max 10 Mo par fichier, 40 Mo au total — les photos sont réduites automatiquement</span>
+          <div style="font-size:12px;color:var(--muted);margin:10px 0 6px">Chaque fichier est <strong>renommé automatiquement</strong> : <code>KVPS-type-châssis</code> (ex. <code>02154-Devis-WVWZZZ…</code>).</div>
+          <div id="ccr-zones"></div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:6px">
+            <span id="ccr-zones-total"></span><span>Max 10 Mo par fichier, 40 Mo au total — les photos sont réduites automatiquement</span>
           </div>
         </div>
         <div id="ccr-depot-off" class="info-box">Après l'envoi de la demande, transmettez vos documents à la TeamGarantie par e-mail (un mail pré-rempli vous sera proposé).</div>
@@ -854,6 +851,22 @@
         <button class="vm-btn-cancel" onclick="fermerDeblocage()">Fermer</button>
         <button class="vm-btn-confirm" onclick="envoyerLienDeblocage()" style="background:#0A7280">📧 Envoyer le lien</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ajout de documents à une demande CCR existante (dépôt chiffré) -->
+<div id="ajout-modal">
+  <div class="vm-box" style="max-width:620px;width:100%;max-height:92vh;overflow:auto">
+    <div class="vm-title">📎 Ajouter des documents</div>
+    <div class="vm-sub" id="ajout-titre" style="font-family:monospace"></div>
+    <div id="ajout-cmt" style="font-size:12.5px;margin:6px 0 10px"></div>
+    <div id="ajout-zones"></div>
+    <div id="ajout-zones-total" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div>
+    <div id="ajout-progress" style="margin-top:10px"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerAjout()">Fermer</button>
+      <button class="vm-btn-confirm" id="ajout-ok" onclick="validerAjout()" style="background:#2C5AA0">🔒 Chiffrer et envoyer</button>
     </div>
   </div>
 </div>

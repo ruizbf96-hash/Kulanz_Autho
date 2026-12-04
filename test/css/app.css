@@ -632,3 +632,22 @@ select.row-statut:hover{filter:brightness(.97)}
 #cle-modal.open{display:flex}
 .sp-doc-etat{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;background:#EEF2F3;color:#5B6B70}
 .sp-doc-etat.cloud{background:#EAF1FB;color:#2C5AA0}
+
+/* ── Zones de dépôt par type de document ── */
+#ajout-modal{position:fixed;inset:0;background:rgba(16,41,62,.5);z-index:800;display:none;align-items:center;justify-content:center;padding:20px}
+#ajout-modal.open{display:flex}
+.dz{border:1.5px dashed var(--accent-line,#A9DCE0);border-radius:10px;padding:9px 11px;margin-bottom:8px;background:#fff;transition:all .15s}
+.dz.ok{border-style:solid;border-color:#A9DCC5;background:#F3FBF7}
+.dz.over{background:#D2ECEE;border-color:var(--accent,#0E8F9E)}
+.dz-head{display:flex;align-items:center;gap:10px}
+.dz-num{width:24px;height:24px;border-radius:50%;background:var(--accent-soft,#E4F3F4);color:var(--accent-d,#0A7280);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dz.ok .dz-num{background:#0B7A6E;color:#fff}
+.dz-titre{flex:1;font-size:13px;line-height:1.3}
+.dz-aide{font-size:11.5px;color:#5B6B70}
+.dz-btn{font-size:12px;font-weight:700;color:var(--accent-d,#0A7280);border:1px solid var(--accent-line,#A9DCE0);border-radius:7px;padding:5px 10px;cursor:pointer;white-space:nowrap;background:var(--accent-soft,#E4F3F4)}
+.dz-file{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;padding:5px 0 0 34px;word-break:break-all}
+.dz-file button{border:none;background:none;color:#C0392B;cursor:pointer;font-size:13px}
+.sp-types{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.sp-type{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.sp-type.ok{background:#E8F6EF;color:#0B7A6E;border:1px solid #A9DCC5}
+.sp-type.ko{background:#FDECEA;color:#C0392B;border:1px solid #EEB9B2}
