@@ -515,6 +515,7 @@ function selectSite(btn, name) {
   var sf = ge('site-field'); if (sf) sf.style.display = 'flex';
   renderKulanzForm(name);
   if (typeof updateFormProgress === 'function') updateFormProgress();
+  if (G.role === 'team') { renderDash(); if (ge('page-histo') && ge('page-histo').classList.contains('active')) renderHisto(); }
 }
 
 function setType(t) {
@@ -2061,12 +2062,12 @@ function setHistoType(type) {
   G.histoType = type;
   var k = ge('htab-kulanz'), c = ge('htab-ccr');
   if (k) { var aK = (type==='Kulanz');
-    k.style.background = aK ? 'var(--accent)' : 'var(--card)';
+    k.style.background = aK ? 'var(--accent-d,#0A7280)' : 'var(--card)';
     k.style.color      = aK ? '#fff' : 'var(--ink)';
     k.classList.toggle('active', aK);
   }
   if (c) { var aC = (type==='CCR');
-    c.style.background = aC ? 'var(--accent)' : 'var(--card)';
+    c.style.background = aC ? '#2C5AA0' : 'var(--card)';
     c.style.color      = aC ? '#fff' : 'var(--ink)';
     c.classList.toggle('active', aC);
   }
@@ -2142,7 +2143,13 @@ function renderHisto() {
 
   // Titre + colonne d'action selon le mode
   var titleEl = ge('histo-title');
-  if (titleEl) titleEl.textContent = (mode==='pending') ? 'Demandes à traiter' : 'Historique (demandes traitées)';
+  if (titleEl) {
+    var _tCls = fT === 'CCR' ? 'tp-ccr' : 'tp-kul';
+    titleEl.innerHTML = (mode==='pending' ? 'Demandes à traiter' : 'Historique')
+      + ' <span class="type-pill ' + _tCls + '">' + (fT === 'CCR' ? '📋 CCR' : '🔧 Kulanz') + '</span>'
+      + (fS ? ' <span class="site-pill">📍 ' + esc(fS) + '</span>' : '');
+  }
+  var _pg = ge('page-histo'); if (_pg) { _pg.classList.toggle('vue-ccr', fT === 'CCR'); _pg.classList.toggle('vue-kul', fT !== 'CCR'); }
 
   // Stats calculées sur le type actif (+ site, + mode)
   var scope = G.demandes.filter(function(d) {
@@ -2230,7 +2237,6 @@ function renderHisto() {
     return '<tr style="cursor:pointer" onclick="histoRowClick(\''+esc(String(d.id))+'\')" title="Cliquer pour ouvrir">'+
       '<td>'+esc(d.date||'')+(refDemande(d)?'<div style="font-size:10px;font-family:monospace;color:var(--accent-d,#0A7280);font-weight:700">'+esc(refDemande(d))+'</div>':'')+'</td>'+
       '<td style="font-weight:500">'+esc(d.site||'')+'</td>'+
-      '<td><span style="font-size:11px;font-weight:600;color:var(--gold)">'+esc(d.type||'')+'</span></td>'+
       '<td style="font-family:monospace">'+copiable(d.or)+'</td>'+
       '<td style="font-family:monospace;font-size:11px">'+copiable(d.chassis)+'</td>'+
       '<td style="font-size:11px">'+esc(d.code_dommage||'')+'</td>'+
@@ -2339,7 +2345,12 @@ function renderDash() {
   var totalWait = 0;
   var html = '';
   var curFilter = ge('f-site').value || '';
+  var _dt = document.querySelector('.dash-title');
+  if (_dt) _dt.innerHTML = curFilter
+    ? 'Site sélectionné — <a href="#" onclick="event.preventDefault();dashTous()">↩ voir tous les sites</a>'
+    : 'Vue d\'ensemble — Demandes par site';
   SITES.forEach(function(site) {
+    if (curFilter && site !== curFilter) return;   // site choisi : on n'affiche que lui
     var sd    = G.demandes.filter(function(d) { return d.site===site; });
     var total = sd.length;
     var wait  = sd.filter(function(d) { return d.statut==='En attente'; }).length;
@@ -2369,6 +2380,12 @@ function renderDash() {
       alert.classList.remove('on');
     }
   }
+}
+
+function dashTous() {
+  var cur = ge('f-site').value; if (!cur) return;
+  var el = document.querySelector('.d-card[data-site="' + cur.replace(/"/g, '\\"') + '"]');
+  if (el) dashClick(el);
 }
 
 function dashClick(el) {
