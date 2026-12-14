@@ -96,6 +96,53 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(dgiMaj, 700);   // le code dommage change par plusieurs chemins (pièce, saisie, copie, brouillon)
 });
 
+// ── Véhicule lu sur la capture ElsaPro + recherche DG IDEAL ─────────
+// Marque(s) GBS d'après le constructeur (3 premiers caractères du châssis), comme le script DGI
+function dgiMarques(vin) {
+  var w = String(vin || '').toUpperCase().slice(0, 3);
+  if (w === 'TMB') return 'SKODA';
+  if (w === 'VSS') return 'SEAT,CUPRA';
+  if (/^(WAU|WUA|TRU|WA1)$/.test(w)) return 'AUDI';
+  if (w === 'WV1' || w === 'WV2') return 'VU,VW';
+  return 'VW';
+}
+function dgiMajVehicule() {
+  var el = ge('dgi-veh-lu'); if (!el) return;
+  var v = G._dgiVeh;
+  if (!v) { el.className = 'dgi-veh-lu'; el.innerHTML = 'Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l\'écran.'; return; }
+  el.className = 'dgi-veh-lu ok';
+  el.innerHTML = '✔ ' + (v.libelle ? '<b>' + esc(v.libelle) + '</b> · ' : '')
+    + 'modèle <b>' + esc(v.modele || '?') + '</b> · moteur <b>' + esc(v.moteur || '?') + '</b> · boîte <b>' + esc(v.boite || '?') + '</b>';
+}
+function dgiChercher() {
+  var code = dgiCode();
+  if (!code) { toast('⚠ Choisissez d\'abord le code dommage'); return; }
+  var v = G._dgiVeh;
+  if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches de ce code dommage.\n\nChercher quand même ?')) return;
+  v = v || {};
+  var vin = v.vin || (gv('chassis') || '').toUpperCase();
+  var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
+  // Script DGI ≥ 3.8 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
+  if (document.documentElement.getAttribute('data-dgi')) {
+    document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
+    return;
+  }
+  // Sinon : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
+  var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
+    + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
+  var w = window.open(DGI_GBS_URL + '#gbs=' + encodeURIComponent(q), 'gbsFiches');
+  if (!w) { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
+  try { w.focus(); } catch (e) { /* ignoré */ }
+  toast('🔎 GBS ouvert sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
+    + ' — si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
+}
+// Si le châssis de la demande change, le véhicule lu ne correspond plus
+setInterval(function () {
+  var v = G._dgiVeh; if (!v || !v.vin) return;
+  var ch = (gv('chassis') || '').trim().toUpperCase();
+  if (ch && ch !== v.vin) { G._dgiVeh = null; dgiMajVehicule(); }
+}, 1000);
+
 // ── Enregistrement, réouverture, e-mails ────────────────────────────
 (function () {
   var _snap = formSnapshot;
@@ -103,6 +150,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var b = _snap.apply(this, arguments);
     if (dgiActif()) { var v = dgiValeur(); b.dg_ideal = v.dg_ideal; b.dg_ideal_num = v.dg_ideal_num; }
     else { b.dg_ideal = ''; b.dg_ideal_num = ''; }
+    b.dgi_veh = G._dgiVeh || null;   // châssis, libellé, modèle, moteur, boîte (jamais le nom ni l'immat)
     return b;
   };
   var _fill = fillFormFromRecord;
@@ -110,6 +158,7 @@ document.addEventListener('DOMContentLoaded', function () {
     _fill.apply(this, arguments);
     [].forEach.call(document.querySelectorAll('[name="dg_ideal"]'), function (r) { r.checked = !!b && r.value === b.dg_ideal; });
     if (ge('dg_ideal_num')) ge('dg_ideal_num').value = (b && b.dg_ideal_num) || '';
+    G._dgiVeh = (b && b.dgi_veh) || null; dgiMajVehicule();
     dgiReponse(); _dgiEtat = ''; dgiMaj();
   };
   var _collect = collectData;
@@ -129,13 +178,13 @@ document.addEventListener('DOMContentLoaded', function () {
       var v = dgiValeur();
       if (!v.dg_ideal) {
         var q = document.querySelector('.dgi-q'); if (q) q.classList.add('field-error');
-        alert('⚠ DG IDEAL : indiquez si une DG IDEAL existe pour ce dommage (Oui / Non).\n\nCliquez sur « Ouvrir ElsaPro », ouvrez le véhicule et cherchez avec le bouton DGI.');
+        alert('⚠ DG IDEAL : indiquez si une DG IDEAL existe pour ce dommage (Oui / Non).\n\n① Capture ElsaPro (sélection du véhicule) → ② Chercher la DG IDEAL → ③ répondez.');
         try { ge('dgi-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignoré */ }
         return;
       }
       if (v.dg_ideal === 'OUI' && !v.dg_ideal_num) {
         var n = ge('dg_ideal_num'); if (n) { n.classList.add('field-error'); n.focus(); }
-        alert('⚠ DG IDEAL : collez le n° de la DG IDEAL trouvée avec le bouton DGI d\'ElsaPro.');
+        alert('⚠ DG IDEAL : collez le n° de la DG IDEAL trouvée.');
         return;
       }
     }
@@ -148,6 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var r = _nv.apply(this, arguments);
       [].forEach.call(document.querySelectorAll('[name="dg_ideal"]'), function (x) { x.checked = false; });
       if (ge('dg_ideal_num')) ge('dg_ideal_num').value = '';
+      G._dgiVeh = null; dgiMajVehicule();
       dgiReponse(); _dgiEtat = ''; dgiMaj();
       return r;
     };
