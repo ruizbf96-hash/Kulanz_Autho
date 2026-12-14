@@ -5,8 +5,10 @@
 // Le site prend la version la plus récente de l'outil GBS 1971 dans
 //   V:\GARANTIE\Demandes CCR
 // remplit les cellules jaunes de l'onglet de la marque avec la demande,
-// et enregistre la copie dans le même dossier :
-//   GBS_<référence>_<châssis>.xlsm
+// et enregistre la copie dans le DOSSIER DE LA DEMANDE (avec les documents) :
+//   V:\GARANTIE\CCR\<SITE>\<réf>_OR<n>_<châssis>\GBS_<référence>_<châssis>.xlsm
+// Créée par le bouton du panneau, ou automatiquement après l'enregistrement
+// des documents (dépôt / archivage) si les accès aux dossiers sont déjà donnés.
 // L'outil d'origine n'est jamais modifié ; ses macros sont conservées.
 // À l'ouverture, Excel recalcule le résultat ; il reste à vérifier,
 // enregistrer et exporter en PDF (Fichier > Exporter > PDF).
@@ -262,44 +264,91 @@ function gbsNomFichier(d) {
   return 'GBS_' + r + '_' + String(d.chassis || '').replace(/[^A-Za-z0-9]/g, '') + '.xlsm';
 }
 
-function gbsCreerFichier() {
-  var d = getDemandeById(G.activeId);
-  if (!d) return;
+// Génère le classeur rempli et l'écrit dans le DOSSIER DE LA DEMANDE
+// (le même que celui des documents : V:\GARANTIE\CCR\<SITE>\<réf>_OR<n>_<châssis>).
+// opts.auto : appel automatique après l'enregistrement des documents →
+//   silencieux, et ne remplace jamais un fichier existant (il a pu être complété dans Excel).
+function gbsGenerer(d, sourceDir, opts) {
+  opts = opts || {};
   var x = gbsLignesCellules(d);
-  if (!x.nbReponses) { toast('⚠ Aucune réponse Kulanz / CIG pour cette demande.'); return; }
-  var nom = gbsNomFichier(d), dossier, outil, res;
-  toast('Création du fichier GBS…');
-  gbsDossierAutorise().then(function (h) {
-    dossier = h;
-    return gbsDernierOutil(h);
+  var nom = gbsNomFichier(d), dest, outil, res;
+  return ouvrirSousDossier(d, true).then(function (h) {
+    dest = h;
+    return dest.getFileHandle(nom).then(function () { return true; }, function () { return false; });
+  }).then(function (existe) {
+    if (existe && opts.auto) throw new Error('existe');
+    if (existe && !confirm('Le fichier « ' + nom + ' » existe déjà dans le dossier de la demande.\nLe remplacer par une nouvelle version ?')) throw new Error('annule');
+    return gbsDernierOutil(sourceDir);
   }).then(function (o) {
-    if (!o) throw new Error('aucun outil GBS 1971 (.xlsm) dans « ' + dossier.name + ' » — choisissez le dossier ' + GBS_DOSSIER_LABEL);
+    if (!o) throw new Error('aucun outil GBS 1971 (.xlsm) dans « ' + sourceDir.name + ' » — choisissez le dossier ' + GBS_DOSSIER_LABEL);
     outil = o;
     return Promise.all([gbsChargerJSZip(), o.fichier.arrayBuffer()]);
   }).then(function (t) {
     return gbsRemplirClasseur(t[0], t[1], x.onglet, x.lignes);
   }).then(function (r) {
     res = r;
-    return dossier.getFileHandle(nom).then(function () {
-      if (!confirm('Le fichier « ' + nom + ' » existe déjà dans ce dossier.\nLe remplacer par une nouvelle version ?')) throw new Error('annule');
-    }, function () { /* n'existe pas */ });
-  }).then(function () {
-    return dossier.getFileHandle(nom, { create: true });
+    return dest.getFileHandle(nom, { create: true });
   }).then(function (fh) { return fh.createWritable(); })
     .then(function (w) { return w.write(res.donnees).then(function () { return w.close(); }); })
     .then(function () {
-      var up = { gbs_fichier: dossier.name + '\\' + nom };
-      tracer(up, 'Fichier GBS rempli créé : ' + nom + ' (depuis ' + outil.nom + ')');
+      var up = { gbs_fichier: cheminAffiche(d) + '\\' + nom, dossier_docs: sousDossier(d) };
+      tracer(up, 'Fichier GBS rempli ' + (opts.auto ? 'créé automatiquement' : 'créé') + ' : ' + nom + ' (depuis ' + outil.nom + ')');
       if (demandesRef) demandesRef.child(cleDemande(d)).update(up);
-      d.gbs_fichier = up.gbs_fichier;
-      toast('✔ ' + nom + ' créé dans « ' + dossier.name + ' » — ' + res.ok + ' cellules remplies'
-        + (res.erreurs.length ? ' · ⚠ ' + res.erreurs.join(' ; ') : ''));
-      gbsMajBloc();
-    }).catch(function (e) {
-      if (e && (e.name === 'AbortError' || e.message === 'annule')) return;
-      console.warn('Fichier GBS:', e);
-      toast('❌ ' + (e && e.message || e));
+      d.gbs_fichier = up.gbs_fichier; d.dossier_docs = up.dossier_docs;
+      return { nom: nom, res: res };
     });
+}
+
+// Bouton du panneau
+function gbsCreerFichier() {
+  var d = getDemandeById(G.activeId);
+  if (!d) return;
+  if (!gbsLignesCellules(d).nbReponses) { toast('⚠ Aucune réponse Kulanz / CIG pour cette demande.'); return; }
+  toast('Création du fichier GBS…');
+  // 1) accès au dossier CCR des demandes (celui des documents)
+  chargerDossierV().then(function (v) {
+    if (!v) throw new Error('choisissez d\'abord le dossier CCR des demandes (section Documents)');
+    return v.queryPermission({ mode: 'readwrite' }).then(function (p) {
+      return p === 'granted' ? p : v.requestPermission({ mode: 'readwrite' });
+    }).then(function (p) { if (p !== 'granted') throw new Error('accès au dossier des demandes refusé'); });
+  }).then(function () {
+    // 2) accès au dossier « Demandes CCR » où se trouve l'outil GBS 1971
+    return gbsDossierAutorise();
+  }).then(function (src) {
+    return gbsGenerer(d, src);
+  }).then(function (r) {
+    toast('✔ ' + r.nom + ' créé dans le dossier de la demande — ' + r.res.ok + ' cellules remplies'
+      + (r.res.erreurs.length ? ' · ⚠ ' + r.res.erreurs.join(' ; ') : ''));
+    gbsMajBloc();
+    if (typeof rafraichirDocsSP === 'function') setTimeout(rafraichirDocsSP, 300);
+  }).catch(function (e) {
+    if (e && (e.name === 'AbortError' || e.message === 'annule')) return;
+    console.warn('Fichier GBS:', e);
+    toast('❌ Fichier GBS : ' + (e && e.message || e) + ' — réessayez le bouton');
+  });
+}
+
+// Création automatique, appelée après l'enregistrement des documents d'une demande.
+// Sans clic, le navigateur ne peut pas demander d'accès : on ne fait rien si les
+// accès ne sont pas déjà donnés (le bouton du panneau reste disponible).
+function gbsAuto(d) {
+  if (!GBS_EXPORT || !d || !gbsLignesCellules(d).nbReponses) return Promise.resolve(false);
+  var src;
+  return gbsChargerDossier().then(function (h) {
+    if (!h) throw new Error('pas de dossier');
+    src = h;
+    return h.queryPermission({ mode: 'readwrite' });
+  }).then(function (p) {
+    if (p !== 'granted') throw new Error('pas d\'accès');
+    return gbsGenerer(d, src, { auto: true });
+  }).then(function (r) {
+    toast('📄 ' + r.nom + ' créé dans le dossier de la demande');
+    if (G.activeId === d.id) { gbsMajBloc(); if (typeof rafraichirDocsSP === 'function') setTimeout(rafraichirDocsSP, 300); }
+    return true;
+  }).catch(function (e) {
+    if (!/existe|pas de dossier|pas d'accès/.test(e && e.message || '')) console.warn('GBS auto:', e);
+    return false;
+  });
 }
 
 // ── Bloc dans la fiche TeamGarantie ─────────────────────────────────
@@ -318,8 +367,9 @@ function gbsMajBloc() {
         ? '<button type="button" class="gbs-btn-export" onclick="gbsCreerFichier()">📄 Créer le fichier GBS rempli — onglet ' + esc(x.onglet) + '</button>'
         : '<div class="gbs-vide">Aucune réponse Kulanz / CIG enregistrée pour cette demande.</div>')
       + (d.gbs_fichier ? '<div class="gbs-exp-ok">✔ Déjà créé : ' + esc(d.gbs_fichier) + '</div>' : '')
-      + '<div class="gbs-exp-aide">Dossier : ' + dossier + '<br>'
-      + 'Le site prend l\'outil GBS 1971 le plus récent du dossier, le remplit et l\'enregistre à côté : <strong>' + esc(gbsNomFichier(d)) + '</strong>.'
+      + '<div class="gbs-exp-aide">Outil GBS 1971 pris dans : ' + dossier + '<br>'
+      + 'Le site prend l\'outil le plus récent, le remplit et l\'enregistre <strong>dans le dossier de la demande</strong>, avec les documents : <strong>'
+      + esc(cheminAffiche(d) + '\\' + gbsNomFichier(d)) + '</strong>. Il est aussi créé automatiquement quand les documents sont enregistrés.'
       + ' Ouvrez-le dans Excel, vérifiez, cochez l\'engagement « 0. », enregistrez, puis <strong>Fichier › Exporter › PDF</strong>.</div>';
   });
 }

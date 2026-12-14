@@ -575,6 +575,7 @@ function archiverDemande(d, silencieux) {
     return demandesRef.child(cleDemande(d)).update(up);
   }).then(function () {
     if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) dans ' + cheminAffiche(d));
+    if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier (test2)
     return n;
   });
 }

@@ -357,6 +357,7 @@ function deposerDocuments(files) {
           var s = ge('sp-statut'); if (s) { s.value = 'Documentation reçue'; onStatutChange(); }
         }
         if (update.responsable) { var r = ge('sp-responsable'); if (r && !r.value) r.value = update.responsable; }
+        if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier (test2)
       });
     });
   }).catch(function (e) {
