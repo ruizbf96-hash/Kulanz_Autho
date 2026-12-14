@@ -951,43 +951,33 @@ header.header-hidden .h-top{cursor:pointer}
 .dgi-btn-cap{background:#0E8C9B}
 .dgi-btn3{background:#fff;color:#a35f00;border:1px solid #F0C27E;font-weight:600}
 
-/* ══ Questionnaire Kulanz : barre de progression + propositions de présentation A / B ══ */
-#kulanz-questions:not(.kq-a):not(.kq-b) .gbs-n:after{content:". "}
+/* ══ Questionnaire Kulanz : barre de progression + présentation en liste ══ */
+#kulanz-questions:not(.kq-b) .gbs-n:after{content:". "}
 .kq-barre{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .kq-prog{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--ink-soft)}
 .kq-prog-b{width:160px;height:8px;border-radius:5px;background:#E6EEF1;overflow:hidden}
 .kq-prog-b i{display:block;height:100%;background:var(--accent,#0E8C9B);transition:width .25s}
 .kq-prog.fini{color:#0B7A4E}.kq-prog.fini .kq-prog-b i{background:#1E9E5A}
-.kq-choix{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
-.kq-choix button{border:1px solid var(--line,#dfe6e9);background:#fff;border-radius:7px;padding:3px 9px;font-size:12px;cursor:pointer;font-family:inherit;color:var(--ink-soft)}
-.kq-choix button.on{background:var(--ink,#16303F);color:#fff;border-color:var(--ink,#16303F)}
 
 /* Commun A / B : libellés lisibles, boutons-réponses au lieu des petits ronds */
-.kq-a .gbs-intro,.kq-b .gbs-intro{font-size:12px;padding:7px 11px}
-.kq-a .gbs-q>label,.kq-b .gbs-q>label{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.4;display:flex;gap:9px;align-items:flex-start}
-.kq-a .gbs-n,.kq-b .gbs-n{flex-shrink:0;min-width:28px;height:24px;padding:0 6px;border-radius:12px;background:#E6EEF1;color:var(--ink-soft);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
-.kq-a .gbs-q.kq-ok .gbs-n,.kq-b .gbs-q.kq-ok .gbs-n{background:#1E9E5A;color:#fff}
-.kq-a .gbs-radios,.kq-b .gbs-radios{gap:6px;margin-top:0}
-.kq-a .gbs-radios .r-item,.kq-b .gbs-radios .r-item{position:relative;padding:7px 14px;border:1.5px solid #CFDCE1;border-radius:9px;background:#fff;font-size:13.5px;font-weight:600;color:var(--ink-soft);transition:all .15s;user-select:none}
-.kq-a .gbs-radios .r-item:hover,.kq-b .gbs-radios .r-item:hover{border-color:var(--accent,#0E8C9B);color:var(--ink)}
-.kq-a .gbs-radios .r-item input,.kq-b .gbs-radios .r-item input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.kq-a .gbs-radios .r-item:has(input:checked),.kq-b .gbs-radios .r-item:has(input:checked){background:var(--accent,#0E8C9B);border-color:var(--accent,#0E8C9B);color:#fff}
-.kq-a .gbs-radios .r-item:has(input[value="OUI"]:checked),.kq-b .gbs-radios .r-item:has(input[value="OUI"]:checked){background:#1E7F9A;border-color:#1E7F9A}
-.kq-a .gbs-radios .r-item:has(input:focus-visible),.kq-b .gbs-radios .r-item:has(input:focus-visible){outline:2px solid #F39200;outline-offset:2px}
-.kq-a .gbs-tag,.kq-b .gbs-tag{align-self:center}
 
-/* A · Cartes sur 2 colonnes : chaque question est une carte aérée */
-.kq-a .kq-qs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.kq-a .gbs-q{margin:0;background:#fff;border:1px solid #DCE6EA;border-left:4px solid #CFDCE1;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,background .2s}
-.kq-a .gbs-q.kq-ok{border-left-color:#1E9E5A;background:#FBFEFC}
-.kq-a .gbs-q:has(.gbs-liste){grid-column:1/-1}
-.kq-a .gbs-q.gbs-enfant{background:#F6F9FA;border-style:dashed;border-left-style:solid}
-.kq-a .gbs-q.gbs-enfant>label:before{content:"↳";color:var(--muted);font-weight:700;margin-right:-4px}
-.kq-a .gbs-radios.gbs-liste{flex-direction:row;flex-wrap:wrap}
-.kq-a .knok-item{margin-top:0!important}
-.kq-a #tpi-num-field{grid-column:1/-1}
 
 /* B · Liste : une ligne par question, la question à gauche, les réponses à droite */
+/* Libellés lisibles, boutons-réponses au lieu des petits ronds */
+.kq-b .gbs-intro{font-size:12px;padding:7px 11px}
+.kq-b .gbs-q>label{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ink);line-height:1.4;display:flex;gap:9px;align-items:flex-start}
+.kq-b .gbs-n{flex-shrink:0;min-width:28px;height:24px;padding:0 6px;border-radius:12px;background:#E6EEF1;color:var(--ink-soft);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.kq-b .gbs-q.kq-ok .gbs-n{background:#1E9E5A;color:#fff}
+.kq-b .gbs-radios{gap:6px;margin-top:0}
+.kq-b .gbs-radios .r-item{position:relative;padding:7px 14px;border:1.5px solid #CFDCE1;border-radius:9px;background:#fff;font-size:13.5px;font-weight:600;color:var(--ink-soft);transition:all .15s;user-select:none}
+.kq-b .gbs-radios .r-item:hover{border-color:var(--accent,#0E8C9B);color:var(--ink)}
+.kq-b .gbs-radios .r-item input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.kq-b .gbs-radios .r-item:has(input:checked){background:var(--accent,#0E8C9B);border-color:var(--accent,#0E8C9B);color:#fff}
+.kq-b .gbs-radios .r-item:has(input[value="OUI"]:checked){background:#1E7F9A;border-color:#1E7F9A}
+.kq-b .gbs-radios .r-item:has(input:focus-visible){outline:2px solid #F39200;outline-offset:2px}
+.kq-b .gbs-tag{align-self:center;white-space:nowrap}
+
+/* Liste : une ligne par question, la question à gauche, les réponses à droite */
 .kq-b .kq-qs{border:1px solid #DCE6EA;border-radius:12px;overflow:hidden;background:#fff}
 .kq-b .gbs-q{margin:0;padding:11px 14px;display:grid;grid-template-columns:1fr auto;gap:8px 18px;align-items:center;border-bottom:1px solid #EDF2F4}
 .kq-b .gbs-q:nth-child(even){background:#FAFCFD}
@@ -1003,11 +993,7 @@ header.header-hidden .h-top{cursor:pointer}
 .kq-b #tpi-num-field{padding:6px 14px 10px 52px;margin:0!important}
 
 @media (max-width:760px){
-  .kq-a .kq-qs{grid-template-columns:1fr}
   .kq-b .gbs-q{grid-template-columns:1fr}
   .kq-b .gbs-radios{justify-content:flex-start;flex-wrap:wrap;padding-left:37px}
 }
-.kq-a .gbs-q#gbs-q-gbs_marque{grid-column:1/-1}
-.kq-a .gbs-tag,.kq-b .gbs-tag{white-space:nowrap}
 .kq-b .gbs-q>label>.gbs-lt:first-child{padding-left:37px}
-.kq-a .gbs-q>label>.gbs-lt:first-child{padding-left:0}

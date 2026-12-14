@@ -312,10 +312,7 @@ renderKulanzForm = function (site) {
     + '<div class="gbs-intro">Questions de l\'<strong>outil GBS 1971</strong> (v' + GBS_VERSION + ') — le résultat Kulanz / CIG se calcule en direct en bas de la section.'
     + ' La <strong>date de mise en circulation</strong> (point 1) sert à calculer l\'âge du véhicule.</div>';
   h += '<div class="kq-barre"><div class="kq-prog" id="kq-prog"></div>'
-    + '<div class="kq-choix" id="kq-choix"' + (G.test ? '' : ' style="display:none"') + '>Présentation : '
-    + '<button type="button" data-v="a" onclick="kqPresentation(\'a\')">A · Cartes</button>'
-    + '<button type="button" data-v="b" onclick="kqPresentation(\'b\')">B · Liste</button>'
-    + '<button type="button" data-v="0" onclick="kqPresentation(\'0\')">Actuelle</button></div></div>';
+    + '</div>';
   h += '<div class="kq-qs">';
   qs.forEach(function (q) { h += gbsQuestionHtml(q); });
   h += '</div><div class="gbs-age" id="gbs-age"></div>';
@@ -356,15 +353,9 @@ function gbsMajAffichage() {
   var tf = ge('tpi-num-field'); if (tf) tf.style.display = gr('tpi') === 'OUI' ? 'block' : 'none';
   kqProgression();
 }
-// ── Présentation du questionnaire (propositions A / B, choix enregistré sur le poste) ──
-function kqPresentation(v) {
-  var zone = ge('kulanz-questions'); if (!zone) return;
-  try {
-    if (v) localStorage.setItem('gea_kq', v);
-    v = localStorage.getItem('gea_kq') || (G.test ? 'a' : '0');
-  } catch (e) { v = v || '0'; }
-  zone.classList.toggle('kq-a', v === 'a'); zone.classList.toggle('kq-b', v === 'b');
-  [].forEach.call(zone.querySelectorAll('#kq-choix button'), function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); });
+// ── Présentation du questionnaire : liste (question à gauche, réponses à droite) ──
+function kqPresentation() {
+  var zone = ge('kulanz-questions'); if (zone) zone.classList.add('kq-b');
 }
 function kqProgression() {
   var zone = ge('kulanz-questions'), el = ge('kq-prog'); if (!zone || !el) return;
