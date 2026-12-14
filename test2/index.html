@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214i">
+<link rel="stylesheet" href="css/app.css?v=20261214j">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -238,6 +238,16 @@
     🧪 MODE TEST — les demandes créées ici sont séparées des vraies demandes. Les e-mails commencent par [TEST].
   </div>
 
+  <!-- Onglets -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
+    <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
+    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique</button>
+  </div>
+
+  <!-- Partie repliable : se replie en douceur au défilement (le haut et les onglets restent fixes) -->
+  <div class="h-collapse" id="h-collapse">
+
   <!-- Bandeau : demandes CCR sans mise à jour (TeamGarantie) -->
   <div id="ccr-alert-banner" style="display:none;background:#FDF3E4;color:#7A4A00;border-bottom:1px solid #F0D5A8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
 
@@ -267,13 +277,6 @@
     <div class="dash-grid" id="dash-grid"></div>
   </div>
 
-  <!-- Onglets -->
-  <div class="nav-tabs">
-    <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
-    <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
-    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique</button>
-  </div>
-
   <!-- Type de demande -->
   <div class="type-bar" id="type-bar">
     <div class="type-toggle">
@@ -284,6 +287,7 @@
       <button class="t-btn" id="btn-c" onclick="setType('C')">Demande CCR</button>
     </div>
   </div>
+  </div><!-- /h-collapse -->
 </header>
 
 <!-- ══ PAGE FORMULAIRE ══ -->
@@ -974,18 +978,18 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214i"></script>
+<script src="js/data.js?v=20261214j"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214i"></script>
-<script src="js/gbs.js?v=20261214i"></script>
-<script src="js/gbs-export.js?v=20261214i"></script>
+<script src="js/app.js?v=20261214j"></script>
+<script src="js/gbs.js?v=20261214j"></script>
+<script src="js/gbs-export.js?v=20261214j"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214i"></script>
+<script src="js/ccr-suivi.js?v=20261214j"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214i"></script>
-<script src="js/ccr-crypto.js?v=20261214i"></script>
-<script src="js/ccr-depot.js?v=20261214i"></script>
-<script src="js/dcs-ocr.js?v=20261214i"></script>
+<script src="js/ccr-cle.js?v=20261214j"></script>
+<script src="js/ccr-crypto.js?v=20261214j"></script>
+<script src="js/ccr-depot.js?v=20261214j"></script>
+<script src="js/dcs-ocr.js?v=20261214j"></script>
 
 <script>
 // ══════════════════════════════════════════════════

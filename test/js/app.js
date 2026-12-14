@@ -2434,6 +2434,8 @@ function renderDash() {
     '</div>';
   });
   grid.innerHTML = html;
+  grid.classList.toggle('dash-plat', !!curFilter);   // site choisi : barre plate sur une ligne
+  var _dw = ge('dash-wrap'); if (_dw) _dw.classList.toggle('dash-plat-wrap', !!curFilter);
   renderAlertesCCR();
   var alert = ge('h-alert');
   var atxt  = ge('h-alert-txt');
@@ -3497,19 +3499,21 @@ function checkKulanzNok() {
   var ticking  = false;
   var THRESHOLD = 60; // pixels à scroller avant de cacher
 
+  // Le haut (logo, site, menu) et les onglets restent fixes ; seule la partie
+  // « site sélectionné / type de demande » se replie, en douceur (CSS .h-collapse).
+  // Hystérésis (replier > 90 px, déplier < 10 px) pour éviter les à-coups.
   function onScroll() {
     if (!ticking) {
       window.requestAnimationFrame(function() {
         header = header || document.querySelector('header');
         if (!header) { ticking = false; return; }
         var y = window.pageYOffset || document.documentElement.scrollTop;
-        if (y > THRESHOLD) {
-          // Dès qu'on a scrollé plus de THRESHOLD px → cacher
-          header.classList.add('header-hidden');
-        } else {
-          // Seulement au top → montrer
-          header.classList.remove('header-hidden');
-        }
+        var col = document.getElementById('h-collapse');
+        var hCol = col ? col.scrollHeight : 0;
+        // page trop courte : replier ferait remonter la page et déplier aussitôt → on ne replie pas
+        var marge = document.documentElement.scrollHeight - window.innerHeight;
+        if (y > 90 && marge > hCol + 120) header.classList.add('header-hidden');
+        else if (y < 10) header.classList.remove('header-hidden');
         lastY = y <= 0 ? 0 : y;
         ticking = false;
       });
@@ -3522,12 +3526,11 @@ function checkKulanzNok() {
     window.addEventListener('scroll', onScroll, { passive: true });
   }
 
-  // Cliquer sur le bas du header caché le fait réapparaître
+  // Partie repliée : un clic sur le haut fixe (hors menu / onglets) la redéplie
   document.addEventListener('click', function(e) {
     var h = document.querySelector('header');
-    if (h && h.classList.contains('header-hidden')) {
-      h.classList.remove('header-hidden');
-    }
+    if (!h || !h.classList.contains('header-hidden') || !e.target.closest) return;
+    if (e.target.closest('.h-top') && !e.target.closest('.h-user')) h.classList.remove('header-hidden');
   });
 
   // Lancer après le login
