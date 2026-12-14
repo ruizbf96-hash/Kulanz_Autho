@@ -922,3 +922,10 @@ header.header-hidden .h-top{cursor:pointer}
 .nav-filtres .btn-vider{padding:6px 12px}
 #barre-liste{display:none!important}
 @media (max-width:1180px){.nav-filtres{flex-wrap:wrap;margin-left:0;width:100%;padding:6px 0}}
+
+/* Fiche DGI (GBS) dans « Nature du dommage » */
+.dgi-box{grid-column:1/-1;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF6EA;border:1px solid #F5C98A;border-left:4px solid #f39200;border-radius:10px;padding:10px 14px;margin:2px 0 6px}
+.dgi-txt{font-size:13px;color:var(--ink)}
+.dgi-aide{font-size:11.5px;color:var(--muted);margin-top:2px}
+.dgi-btn{background:#f39200;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.dgi-btn:hover{filter:brightness(1.07)}
