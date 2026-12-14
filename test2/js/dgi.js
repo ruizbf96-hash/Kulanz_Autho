@@ -112,7 +112,7 @@ function dgiMajVehicule() {
   if (!v) { el.className = 'dgi-veh-lu'; el.innerHTML = 'Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l\'écran.'; return; }
   el.className = 'dgi-veh-lu ok';
   el.innerHTML = '✔ ' + (v.libelle ? '<b>' + esc(v.libelle) + '</b> · ' : '')
-    + 'modèle <b>' + esc(v.modele || '?') + '</b> · moteur <b>' + esc(v.moteur || '?') + '</b> · boîte <b>' + esc(v.boite || '?') + '</b>';
+    + (v.type ? 'type <b>' + esc(v.type) + '</b> · ' : '') + 'code modèle <b>' + esc(v.modele || '?') + '</b> · moteur <b>' + esc(v.moteur || '?') + '</b> · boîte <b>' + esc(v.boite || '?') + '</b>';
 }
 function dgiChercher() {
   var code = dgiCode();

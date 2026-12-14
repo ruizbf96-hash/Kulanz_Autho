@@ -17,7 +17,7 @@ function elsaLettres(t) { return String(t || '').toUpperCase().replace(/0/g, 'O'
 
 function elsaAnalyser(texte) {
   var T = String(texte || '').replace(/[|]/g, 'I');
-  var r = { vin: '', modele: '', libelle: '', annee: '', moteur: '', boite: '' };
+  var r = { vin: '', modele: '', type: '', libelle: '', annee: '', moteur: '', boite: '' };
   r.vin = (typeof dcsVIN === 'function' ? dcsVIN(T) : ((T.toUpperCase().match(/[A-HJ-NPR-Z0-9]{17}/) || [''])[0])) || '';
   // En-tête « ( n°, VIN, libellé, année, immat, MOTEUR, BOITE, nom ) »
   var lignes = T.split(/\n/), entete = '';
@@ -36,6 +36,8 @@ function elsaAnalyser(texte) {
     toks.forEach(function (t, j) { if (iAn < 0 && /^(19|20)\d\d$/.test(t)) iAn = j; });
     if (iAn > 0) { r.libelle = toks.slice(0, iAn).join(',').replace(/^[^A-Z0-9]+/, '').trim(); r.annee = toks[iAn]; }
     // moteur = 4 lettres SUIVI de la boîte (3 caractères) : évite de prendre un nom de client de 4 lettres
+    // Type véhicule (ex. CD13CM) : juste après l'année, 6 caractères — ses 2 premiers = code modèle
+    if (iAn >= 0 && toks[iAn + 1] && /^[A-Z0-9]{2}[0-9]{2}[A-Z0-9]{2}$/.test(toks[iAn + 1].replace(/\s/g, ''))) r.type = toks[iAn + 1].replace(/\s/g, '');
     for (var j = Math.max(iAn + 1, 0); j < toks.length - 1; j++) {
       var m4 = elsaLettres(toks[j]);
       if (/^[A-Z]{4}$/.test(m4) && /^[A-Z0-9]{3}$/.test(toks[j + 1])) { r.moteur = m4; r.boite = toks[j + 1]; break; }
@@ -49,7 +51,11 @@ function elsaAnalyser(texte) {
   if (mL) { var lrm = elsaLettres(mL[1]); if (!r.moteur) r.moteur = lrm; else if (lrm !== r.moteur) r.doute.moteur = lrm; }
   if (mB) { if (!r.boite) r.boite = mB[1]; else if (mB[1] !== r.boite) r.doute.boite = mB[1]; }
   if (!r.libelle) { var mM = T.match(/Mod[eè]le\s*:?\s*([^\n]{3,40})/i); if (mM) r.libelle = mM[1].trim(); }
-  if (r.vin) r.modele = r.vin.slice(6, 8);
+  // Ligne « Type : CD13CM » du bloc Données véhicule (prioritaire sur l'en-tête si lue)
+  var mT = U.match(/\bTYPE\s*:?\s*([A-Z0-9]{2}[0-9]{2}[A-Z0-9]{2})\b/);
+  if (mT) { if (r.type && r.type !== mT[1]) r.doute.type = r.type; r.type = mT[1]; }
+  // Code modèle GBS = 2 premiers caractères du Type (CD13CM → CD) ; à défaut, caractères 7-8 du châssis
+  r.modele = r.type ? r.type.slice(0, 2) : (r.vin ? r.vin.slice(6, 8) : '');
   return r;
 }
 
@@ -120,7 +126,7 @@ function elsaLire() {
   });
 }
 var ELSA_CHAMPS = [
-  { k: 'vin', l: 'Châssis' }, { k: 'libelle', l: 'Véhicule' }, { k: 'modele', l: 'Modèle (car. 7-8 du châssis)' },
+  { k: 'vin', l: 'Châssis' }, { k: 'libelle', l: 'Véhicule' }, { k: 'type', l: 'Type véhicule' }, { k: 'modele', l: 'Code modèle (2 premiers car. du Type)' },
   { k: 'moteur', l: 'Moteur (LRM)' }, { k: 'boite', l: 'Boîte (LBV)' }
 ];
 function elsaAfficher(r) {
@@ -129,19 +135,24 @@ function elsaAfficher(r) {
   ELSA_CHAMPS.forEach(function (c) {
     var v = r[c.k] || '';
     h += '<tr><td>' + c.l + (c.k === 'vin' && v && chForm && v !== chForm ? ' <span class="dcs-warn">≠ châssis de la demande (' + esc(chForm) + ')</span>' : '')
-      + (c.k !== 'libelle' && !v ? ' <span class="dcs-warn">non lu</span>' : '')
+      + (c.k !== 'libelle' && c.k !== 'type' && !v ? ' <span class="dcs-warn">non lu</span>' : '')
       + (r.doute && r.doute[c.k] ? ' <span class="dcs-warn">à vérifier : lu aussi « ' + esc(r.doute[c.k]) + ' »</span>' : '') + '</td>'
-      + '<td><input type="text" id="elsa-v-' + c.k + '" value="' + esc(v) + '"' + (c.k === 'vin' ? ' oninput="elsaMajModele()"' : '') + '></td></tr>';
+      + '<td><input type="text" id="elsa-v-' + c.k + '" value="' + esc(v) + '"' + (c.k === 'vin' || c.k === 'type' ? ' oninput="elsaMajModele()"' : '') + '></td></tr>';
   });
   h += '</table>';
   if (_elsa.texte) h += '<details class="dcs-brut"><summary>Texte lu (pour contrôle)</summary><pre>' + esc(_elsa.texte) + '</pre></details>';
   ge('elsa-resultat').innerHTML = h;
   ge('elsa-appliquer').style.display = '';
 }
-function elsaMajModele() { var v = (ge('elsa-v-vin').value || '').trim().toUpperCase(); if (v.length === 17) ge('elsa-v-modele').value = v.slice(6, 8); }
+function elsaMajModele() {
+  var t = (ge('elsa-v-type') && ge('elsa-v-type').value || '').trim().toUpperCase();
+  var v = (ge('elsa-v-vin').value || '').trim().toUpperCase();
+  if (t.length >= 2) ge('elsa-v-modele').value = t.slice(0, 2);
+  else if (v.length === 17) ge('elsa-v-modele').value = v.slice(6, 8);
+}
 function elsaAppliquer() {
   var g = function (k) { return (ge('elsa-v-' + k).value || '').trim(); };
-  var veh = { vin: g('vin').toUpperCase(), libelle: g('libelle'), modele: g('modele').toUpperCase(),
+  var veh = { vin: g('vin').toUpperCase(), libelle: g('libelle'), modele: g('modele').toUpperCase(), type: g('type').toUpperCase(),
     moteur: elsaLettres(g('moteur')).replace(/[^A-Z]/g, '').slice(0, 4), boite: g('boite').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) };
   var chForm = (gv('chassis') || '').toUpperCase();
   if (veh.vin && chForm && veh.vin !== chForm && !confirm('Le châssis lu sur ElsaPro (' + veh.vin + ') est différent de celui de la demande (' + chForm + ').\n\nUtiliser quand même ce véhicule pour la recherche ?')) return;
