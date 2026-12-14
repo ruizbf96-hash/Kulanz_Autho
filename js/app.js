@@ -2657,7 +2657,7 @@ function openSP(id) {
   // Vérifications KULANZ / CIG (réponses du demandeur + résultat de l'outil GBS) ; résumé pour une CCR
   var ksec = ge('sp-kulanz-sec');
   var klist = ge('sp-kulanz-list');
-  if (ksec && klist) {
+  if (ksec && klist) try {
     var _kt = ksec.querySelector('.sp-sec-title');
     var ligne = function(l, v, color) {
       return '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line,#eee)">'
@@ -2684,7 +2684,7 @@ function openSP(id) {
     } else {
       ksec.style.display = 'none';
     }
-  }
+  } catch (eK) { console.warn('Bloc Kulanz/CIG du panneau :', eK); ksec.style.display = 'none'; } // ne jamais bloquer le panneau
   var stat = ge('sp-statut');
   // Remplir le menu selon le type (CCR = workflow dédié, Kulanz = statuts classiques)
   remplirStatutsOptions(d.type, d.statut);
