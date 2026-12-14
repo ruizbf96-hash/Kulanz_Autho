@@ -119,7 +119,7 @@ function majFiltreStatuts(type) {
   var list = (type === 'CCR') ? STATUTS_ORDRE_CCR : STATUTS_ORDRE;
   var cur = s.value;
   s.innerHTML = '<option value="">Tous statuts</option>' + list.map(function (st) {
-    return '<option value="' + esc(st) + '">' + esc(st) + '</option>';
+    return '<option value="' + esc(st) + '">' + esc(typeof libStatut === 'function' ? libStatut(st) : st) + '</option>';
   }).join('');
   s.value = list.indexOf(cur) !== -1 ? cur : '';
   var box = ge('f-suivi-box');
@@ -348,7 +348,7 @@ function deposerDocuments(files) {
       var changeStatut = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
       var action = noms.length + ' document' + (noms.length > 1 ? 's' : '') + ' déposé' + (noms.length > 1 ? 's' : '') + ' : ' + noms.map(function (x) { return x.nom; }).join(', ');
       if (changeStatut) update.statut = 'Documentation reçue';
-      if (!d.responsable && monPrenom()) update.responsable = monPrenom();
+      majResponsable(d, update);
       tracer(update, action.slice(0, 300), changeStatut ? 'Documentation reçue' : null);
       return (demandesRef ? demandesRef.child(cleDemande(d)).update(update) : Promise.resolve()).then(function () {
         toast('✔ ' + noms.length + ' document(s) enregistré(s) sur ' + V_ROOT_LABEL
@@ -454,7 +454,7 @@ function renderSuiviSP(d) {
     lignes.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
     h.innerHTML = lignes.map(function (l) {
       return '<div class="sp-histo-row"><span class="sp-histo-t">' + esc(dateHeure(l.t)) + '</span>'
-        + '<span>' + (l.statut ? '<strong>' + esc(statutInfo(l.statut).icon + ' ' + l.statut) + '</strong>' + (l.action ? ' — ' : '') : '')
+        + '<span>' + (l.statut ? '<strong>' + esc(statutInfo(l.statut).icon + ' ' + (typeof libStatut === 'function' ? libStatut(l.statut) : l.statut)) + '</strong>' + (l.action ? ' — ' : '') : '')
         + esc(l.action || '') + (l.par ? ' <span class="sp-histo-par">(' + esc(String(l.par).split('@')[0]) + ')</span>' : '') + '</span></div>';
     }).join('');
   }

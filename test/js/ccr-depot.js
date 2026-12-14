@@ -130,13 +130,13 @@ function envoyerPieces(d, files, onProgress) {
 
 // Notification à la TeamGarantie (sans donnée client : référence, site, OR, nombre de documents)
 function notifierTeamDocs(d, n) {
-  if (G.test || !n || typeof WEB3_KEY === 'undefined') return;
+  if (!n || typeof WEB3_KEY === 'undefined') return;
   try {
     fetch('https://api.web3forms.com/submit', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         access_key: WEB3_KEY,
-        subject: '[CCR] ' + refDemande(d) + ' – ' + (d.site || '') + ' – ' + n + ' document(s) à traiter',
+        subject: (G.test ? '[TEST] ' : '') + '[CCR] ' + refDemande(d) + ' – ' + (d.site || '') + ' – ' + n + ' document(s) à traiter',
         message: 'Référence : ' + refDemande(d) + '\nSite : ' + (d.site || '') + '\nN° OR : ' + (d.or || '') +
           '\nDocuments déposés (chiffrés) : ' + n + '\n\nOuvrez le site Team Garantie pour les consulter et les archiver sur V:\\.'
       })
@@ -570,7 +570,7 @@ function archiverDemande(d, silencieux) {
     var up = { dossier_docs: sousDossier(d) };
     var change = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
     if (change) up.statut = 'Documentation reçue';
-    if (!d.responsable && monPrenom()) up.responsable = monPrenom();
+    majResponsable(d, up);
     tracer(up, n + ' document(s) archivé(s) dans ' + cheminAffiche(d) + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
     return demandesRef.child(cleDemande(d)).update(up);
   }).then(function () {

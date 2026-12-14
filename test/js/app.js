@@ -143,6 +143,8 @@ var STATUTS_ORDRE_CCR = CCR_WORKFLOW.concat(CCR_FINAUX).concat(['Complément req
 var RESPONSABLES = ['', 'Nico', 'Marion', 'Céline', 'Tahir', 'Omar'];
 var STATUTS_ORDRE = ['En attente','Traitée','Traitée sans participation','Complément requis'];
 function statutInfo(s) { return STATUTS[s] || STATUTS['En attente']; }
+// Libellé affiché (la valeur enregistrée ne change pas)
+function libStatut(s) { return s === 'Demande envoyée' ? 'Demande CCR envoyée' : (s || ''); }
 function statutEstTraite(s) { return !!(STATUTS[s] && STATUTS[s].traite); }
 
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
@@ -1631,7 +1633,14 @@ function envoyerFormulaire(confirme) {
       newD.maj_le = Date.now();
     }
     if (demandesRef) demandesRef.child('d'+String(newD.id).replace(/[^a-zA-Z0-9]/g,'')).set(newD)
-      .then(function(){ if (_depotB) lancerEnvoiPiecesForm(newD); })
+      .then(function(){
+        var _m = 'NOUVELLE DEMANDE CCR EN ATTENTE \u2014 ' + newD.site + '\nR\u00e9f\u00e9rence : ' + newD.ref + '\n\n';
+        d.fields.filter(function(f){ return f.v; }).forEach(function(f){ _m += f.l + ' : ' + f.v + '\n'; });
+        _m += '\nStatut : Demande CCR envoy\u00e9e' + (_depotB ? ' \u2014 documents d\u00e9pos\u00e9s (chiffr\u00e9s) sur le site' : '') + '\n\nTeam Garantie GEA';
+        notifierTeamNouvelle('[' + newD.ref + '] Nouvelle demande CCR en attente \u2013 ' + newD.site + ' \u2013 OR ' + newD.or + ' \u2013 ' + newD.chassis,
+          _m, newD.conseiller_client || newD.site, newD.email_usager);
+        if (_depotB) lancerEnvoiPiecesForm(newD);
+      })
       .catch(function(e){
         console.warn('Firebase CCR:',e);
         var _z = ge('ccr-envoi-progress'); if (_z) _z.innerHTML = '<div style="color:#C0392B;font-weight:700">❌ La demande n\'a pas pu être enregistrée. Vérifiez la connexion et réessayez.</div>';
@@ -1678,6 +1687,7 @@ function envoyerFormulaire(confirme) {
       +'\u261d\ufe0f Cliquez sur le champ puis Ctrl+C pour copier</span></div>'
       +'<br>\ud83d\udcce <strong>3.</strong> Joindre le <strong>PDF</strong> + documents justificatifs'
       +'<br>\ud83d\udce4 <strong>4.</strong> Envoyer depuis Outlook</div>';
+    titreSucces('Demande CCR envoyée !', 'Statut : 📨 Demande CCR envoyée. La TeamGarantie est prévenue automatiquement par e-mail.');
     G._dirty = false; ge('success-overlay').classList.add('open');
     // Bloc documents CCR : afficher + mémoriser la demande pour le mailto
     G._lastCCR = { site: newD.site, or: newD.or, chassis: newD.chassis, email: newD.email_usager, ref: newD.ref };
@@ -1744,16 +1754,8 @@ function envoyerFormulaire(confirme) {
   saveP.then(function(rec){
     // 3) Notification "nouvelle demande" a la TeamGarantie -- en arriere-plan, NON bloquante.
     //    Si l'envoi echoue (reseau, spam...), la demande reste enregistree.
-    if (!G.test) try {
-      fetch('https://api.web3forms.com/submit', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({
-          access_key: WEB3_KEY,
-          subject: '['+d.type+'] Nouvelle demande \u2013 '+d.site+' \u2013 OR '+gv('or_number'),
-          message: msg, from_name: gv('conseiller_client')||d.site, replyto: email
-        })
-      }).catch(function(e){ console.warn('Notif TeamGarantie non envoyee:', e); });
-    } catch(e){ console.warn('Notif TeamGarantie:', e); }
+    notifierTeamNouvelle('Nouvelle demande Kulanz \u2013 ' + d.site + ' \u2013 OR ' + gv('or_number') + ' \u2013 ' + gv('chassis'),
+      msg, gv('conseiller_client') || d.site, email);
 
     // 4) Nettoyage brouillon + ecran de succes
     try { (function(){ try{ var _lk=localStorage.getItem('gea_draft_last')||'gea_draft';localStorage.removeItem(_lk);localStorage.removeItem('gea_draft_last'); }catch(e){} })(); } catch(e) {}
@@ -1765,7 +1767,9 @@ function envoyerFormulaire(confirme) {
       '<strong>Ch\u00e2ssis\u00a0:</strong> '+esc(rec.chassis) + recapReponsesKulanz(d.fields, _mot);
     var _cdbK = ge('ccr-docs-block'); if (_cdbK) _cdbK.style.display = 'none';
     G._lastKulanz = { site: rec.site, or: rec.or, chassis: rec.chassis, kvps: rec.kvps, email: email, fields: d.fields, motifs: _mot || [] };
-    var _kcb = ge('kulanz-confirm-block'); if (_kcb) _kcb.style.display = 'block';
+    // Plus de mail de confirmation à préparer : la TeamGarantie est prévenue automatiquement
+    var _kcb = ge('kulanz-confirm-block'); if (_kcb) _kcb.style.display = 'none';
+    titreSucces('Demande Kulanz envoyée !', 'La TeamGarantie est prévenue automatiquement par e-mail. Vous recevrez la réponse par e-mail.');
     G._dirty = false; ge('success-overlay').classList.add('open');
   })
   .catch(function(err){ console.error(err); toast('\u274c Erreur d\'enregistrement \u2013 reessayez.'); })
@@ -1847,6 +1851,11 @@ function recapReponsesKulanz(fields, motifs) {
       + motifs.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
   }
   return h + '</div>';
+}
+
+function titreSucces(titre, sous) {
+  var t = ge('success-titre'); if (t) t.textContent = titre;
+  var p = ge('success-sous'); if (p) p.textContent = sous;
 }
 
 function envoyerConfirmationKulanz() {
@@ -2093,25 +2102,56 @@ function changerResponsable(id, resp) {
 }
 
 // Changement de statut directement depuis le tableau (CCR uniquement)
+// Statuts qui ouvrent Outlook avec le mail prérempli pour l'usager
+function statutOuvreMail(type, statut) {
+  return (type === 'CCR')
+    ? (CCR_MAIL.indexOf(statut) !== -1)
+    : (statut === 'Complément requis' || statut === 'Traitée' || statut === 'Traitée sans participation');
+}
+// Statuts qui demandent la saisie de l'accord / des % avant le mail
+function statutDemandeAccord(statut) { return statut === 'Traitée' || statut === 'Validée CCR'; }
+
+// Responsable = dernier intervenant TeamGarantie (personne connectée)
+function majResponsable(d, update) {
+  var moi = (typeof monPrenom === 'function') ? monPrenom() : '';
+  if (moi && d && d.responsable !== moi) { update.responsable = moi; d.responsable = moi; return moi; }
+  return '';
+}
+
+// Notification « nouvelle demande » à la TeamGarantie (Web3Forms, en arrière-plan, non bloquante)
+function notifierTeamNouvelle(sujet, message, nom, replyto) {
+  if (typeof WEB3_KEY === 'undefined' || !WEB3_KEY) return;
+  try {
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ access_key: WEB3_KEY, subject: (G.test ? '[TEST] ' : '') + sujet,
+        message: message, from_name: nom || 'Team Garantie GEA', replyto: replyto || undefined })
+    }).catch(function(e){ console.warn('Notif TeamGarantie non envoyee:', e); });
+  } catch(e){ console.warn('Notif TeamGarantie:', e); }
+}
+
 function changerStatutLigne(id, nouveauStatut) {
   if (G.role !== 'team') return;
   var d = G.demandes.find(function(x) { return x.id == id; });
   if (!d) return;
   var ancienStatut = d.statut;
-  var envoieMail = (CCR_MAIL.indexOf(nouveauStatut) !== -1);
-
-  if (envoieMail) {
-    if (!confirm('Passer la demande au statut « ' + nouveauStatut + ' » ?\n\nUn e-mail sera préparé pour l\'usager.')) {
-      renderHisto();
-      return;
-    }
+  // « Traitée » / « Validée CCR » : il faut l'accord et les % → on ouvre la fiche avec ce statut choisi
+  if (statutDemandeAccord(nouveauStatut)) {
+    renderHisto();
+    openSP(d.id);
+    var _ss = ge('sp-statut');
+    if (_ss) { _ss.value = nouveauStatut; onStatutChange(); }
+    if (typeof choisirStatutRapide === 'function' && d.type === 'CCR') choisirStatutRapide(nouveauStatut);
+    var _c = ge('c-accord') || ge('c-mo'); if (_c) try { _c.focus(); } catch(e) {}
+    toast('Saisissez l\'accord puis cliquez sur Confirmer — le mail s\'ouvrira ensuite.');
+    return;
   }
+  var envoieMail = statutOuvreMail(d.type, nouveauStatut);
 
   d.statut = nouveauStatut;
   var update = { statut: nouveauStatut };
-  // Responsable automatique : la personne connectée qui traite la demande
-  if (!d.responsable && typeof monPrenom === 'function' && monPrenom()) { update.responsable = d.responsable = monPrenom(); }
-  tracer(update, 'Statut changé depuis le tableau' + (update.responsable ? ' — responsable : ' + update.responsable : ''), nouveauStatut);
+  var _resp = majResponsable(d, update);
+  tracer(update, 'Statut changé depuis le tableau' + (_resp ? ' — responsable : ' + _resp : ''), nouveauStatut);
   var key = 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, '');
   var save = demandesRef ? demandesRef.child(key).update(update) : Promise.resolve();
 
@@ -2248,10 +2288,10 @@ function renderHisto() {
         ? '<select class="row-statut badge '+bc+'" data-id="'+esc(String(d.id))+'" onclick="event.stopPropagation()" onchange="changerStatutLigne(\''+esc(String(d.id))+'\',this.value)" style="font-size:11.5px;padding:5px 8px;border-radius:8px;cursor:pointer;font-weight:600">'
           + STATUTS_ORDRE_CCR.map(function(st){
               var inf=statutInfo(st);
-              return '<option value="'+esc(st)+'"'+(st===d.statut?' selected':'')+'>'+inf.icon+' '+esc(st)+'</option>';
+              return '<option value="'+esc(st)+'"'+(st===d.statut?' selected':'')+'>'+inf.icon+' '+esc(libStatut(st))+'</option>';
             }).join('')
           + '</select>'
-        : '<span class="badge '+bc+'" style="font-size:12px;padding:5px 10px">'+ic+' '+esc(d.statut||'')+'</span>'
+        : '<span class="badge '+bc+'" style="font-size:12px;padding:5px 10px">'+ic+' '+esc(libStatut(d.statut))+'</span>'
       )+badgeAge(d)+(typeof badgeDocs==='function'?badgeDocs(d):'')+'</td>'+
       '<td>'+(
         (d.type==='CCR' && G.role==='team')
@@ -2637,7 +2677,7 @@ function openSP(id) {
   if (cmt) cmt.value = d.commentaire_team || '';
   var resp = ge('sp-responsable');
   // Responsable automatique : si personne n'est encore attribué, on propose la personne connectée
-  if (resp) resp.value = d.responsable || (G.role === 'team' && typeof monPrenom === 'function' ? monPrenom() : '') || '';
+  if (resp) resp.value = (G.role === 'team' && typeof monPrenom === 'function' ? monPrenom() : '') || d.responsable || '';
   var err = ge('sp-pwd-err');
   if (err) err.style.display = 'none';
   var c = d.commerce || {};
@@ -2699,7 +2739,7 @@ function remplirStatutsOptions(type, current) {
   if (current && list.indexOf(current) === -1) list.unshift(current);
   s.innerHTML = list.map(function(st) {
     var info = statutInfo(st);
-    return '<option value="' + esc(st) + '">' + info.icon + ' ' + esc(st) + '</option>';
+    return '<option value="' + esc(st) + '">' + info.icon + ' ' + esc(libStatut(st)) + '</option>';
   }).join('');
 }
 
@@ -2794,9 +2834,7 @@ function validerSP() {
       closeSP(); renderHisto(); renderDash();
       toast('✔ Statut mis à jour : '+statut);
       // Envoi mail : CCR → statuts finaux (Validée/sans participation) + Complément requis ; Kulanz → Complément requis, Traitée, Traitée sans participation
-      var doitEnvoyer = (d.type === 'CCR')
-        ? (CCR_MAIL.indexOf(statut) !== -1)
-        : (statut === 'Complément requis' || statut === 'Traitée' || statut === 'Traitée sans participation');
+      var doitEnvoyer = statutOuvreMail(d.type, statut);
       if (doitEnvoyer) {
         envoyerMailKulanz(d, statut, commentaire, commerce);
       }
