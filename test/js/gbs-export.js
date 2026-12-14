@@ -300,7 +300,9 @@ function gbsGenerer(d, sourceDir, opts) {
 }
 
 // Bouton du panneau
+// Réservé à la TeamGarantie : les usagers (sites) ne créent ni dossier ni fichier GBS.
 function gbsCreerFichier() {
+  if (G.role !== 'team') return;
   var d = getDemandeById(G.activeId);
   if (!d) return;
   if (!gbsLignesCellules(d).nbReponses) { toast('⚠ Aucune réponse Kulanz / CIG pour cette demande.'); return; }
@@ -332,7 +334,7 @@ function gbsCreerFichier() {
 // Sans clic, le navigateur ne peut pas demander d'accès : on ne fait rien si les
 // accès ne sont pas déjà donnés (le bouton du panneau reste disponible).
 function gbsAuto(d) {
-  if (!GBS_EXPORT || !d || !gbsLignesCellules(d).nbReponses) return Promise.resolve(false);
+  if (!GBS_EXPORT || G.role !== 'team' || !d || !gbsLignesCellules(d).nbReponses) return Promise.resolve(false);
   var src;
   return gbsChargerDossier().then(function (h) {
     if (!h) throw new Error('pas de dossier');
