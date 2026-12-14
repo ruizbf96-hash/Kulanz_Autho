@@ -35,19 +35,19 @@ function elsaAnalyser(texte) {
     var iAn = -1;
     toks.forEach(function (t, j) { if (iAn < 0 && /^(19|20)\d\d$/.test(t)) iAn = j; });
     if (iAn > 0) { r.libelle = toks.slice(0, iAn).join(',').replace(/^[^A-Z0-9]+/, '').trim(); r.annee = toks[iAn]; }
-    for (var j = Math.max(iAn + 1, 0); j < toks.length; j++) {
+    // moteur = 4 lettres SUIVI de la boîte (3 caractères) : évite de prendre un nom de client de 4 lettres
+    for (var j = Math.max(iAn + 1, 0); j < toks.length - 1; j++) {
       var m4 = elsaLettres(toks[j]);
-      if (/^[A-Z]{4}$/.test(m4) && j > iAn + 1) {       // après l'immatriculation
-        r.moteur = m4;
-        if (toks[j + 1] && /^[A-Z0-9]{3}$/.test(toks[j + 1])) r.boite = toks[j + 1];
-        break;
-      }
+      if (/^[A-Z]{4}$/.test(m4) && /^[A-Z0-9]{3}$/.test(toks[j + 1])) { r.moteur = m4; r.boite = toks[j + 1]; break; }
     }
   }
   // Plan B : libellés du bloc « Données véhicule »
   var U = T.toUpperCase();
-  if (!r.moteur) { var mL = U.match(/\bLRM\b\s*:?\s*([A-Z0-9]{4})\b/); if (mL) r.moteur = elsaLettres(mL[1]); }
-  if (!r.boite)  { var mB = U.match(/\bLBV\b\s*:?\s*([A-Z0-9]{3})\b/); if (mB) r.boite = mB[1]; }
+  // Lignes « LRM » / « LBV » : complètent l'en-tête ; si les deux lectures diffèrent, on le signale
+  r.doute = {};
+  var mL = U.match(/\bLRM\b\s*:?\s*([A-Z0-9]{4})\b/), mB = U.match(/\bLBV\b\s*:?\s*([A-Z0-9]{3})\b/);
+  if (mL) { var lrm = elsaLettres(mL[1]); if (!r.moteur) r.moteur = lrm; else if (lrm !== r.moteur) r.doute.moteur = lrm; }
+  if (mB) { if (!r.boite) r.boite = mB[1]; else if (mB[1] !== r.boite) r.doute.boite = mB[1]; }
   if (!r.libelle) { var mM = T.match(/Mod[eè]le\s*:?\s*([^\n]{3,40})/i); if (mM) r.libelle = mM[1].trim(); }
   if (r.vin) r.modele = r.vin.slice(6, 8);
   return r;
@@ -129,7 +129,8 @@ function elsaAfficher(r) {
   ELSA_CHAMPS.forEach(function (c) {
     var v = r[c.k] || '';
     h += '<tr><td>' + c.l + (c.k === 'vin' && v && chForm && v !== chForm ? ' <span class="dcs-warn">≠ châssis de la demande (' + esc(chForm) + ')</span>' : '')
-      + (c.k !== 'libelle' && !v ? ' <span class="dcs-warn">non lu</span>' : '') + '</td>'
+      + (c.k !== 'libelle' && !v ? ' <span class="dcs-warn">non lu</span>' : '')
+      + (r.doute && r.doute[c.k] ? ' <span class="dcs-warn">à vérifier : lu aussi « ' + esc(r.doute[c.k]) + ' »</span>' : '') + '</td>'
       + '<td><input type="text" id="elsa-v-' + c.k + '" value="' + esc(v) + '"' + (c.k === 'vin' ? ' oninput="elsaMajModele()"' : '') + '></td></tr>';
   });
   h += '</table>';
