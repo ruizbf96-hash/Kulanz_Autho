@@ -76,17 +76,28 @@ function elsaGalerie() {
     ? '🔁 Remplacer la capture : <strong>Ctrl+V</strong>, glisser ou cliquer'
     : '<strong>Ctrl+V</strong> (après Windows + Maj + S), glisser une image ou <strong>cliquer</strong>';
 }
+// Capture de l'onglet ou de la fenêtre ElsaPro SANS quitter la page Kulanz :
+// CaptureController « no-focus-change » empêche Chrome / Edge de basculer sur l'onglet capturé.
+function elsaRevenir() { try { window.focus(); } catch (e) { /* ignoré */ } }
 function elsaCapturer() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) { toast('Capture non disponible : utilisez Windows + Maj + S puis Ctrl+V'); return; }
-  navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'window' }, audio: false }).then(function (flux) {
+  var cc = null;
+  try { if (window.CaptureController) cc = new CaptureController(); } catch (e) { cc = null; }
+  var opts = { video: true, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' };
+  if (cc) opts.controller = cc;
+  navigator.mediaDevices.getDisplayMedia(opts).then(function (flux) {
+    // doit être appelé tout de suite après le choix, sinon le navigateur a déjà changé d'onglet
+    try { if (cc && cc.setFocusBehavior) cc.setFocusBehavior('no-focus-change'); } catch (e) { /* ignoré */ }
+    elsaRevenir();
     var v = document.createElement('video'); v.srcObject = flux; v.muted = true;
-    return v.play().then(function () { return new Promise(function (ok) { setTimeout(ok, 350); }); }).then(function () {
+    return v.play().then(function () { return new Promise(function (ok) { setTimeout(ok, 400); }); }).then(function () {
       var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
       c.getContext('2d').drawImage(v, 0, 0);
       flux.getTracks().forEach(function (tr) { tr.stop(); });
+      elsaRevenir();
       elsaAjouterImage(c.toDataURL('image/png'));
     });
-  }).catch(function () { /* annulé */ });
+  }).catch(function () { elsaRevenir(); });
 }
 function elsaLire() {
   var etat = ge('elsa-etat');

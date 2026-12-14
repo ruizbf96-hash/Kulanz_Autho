@@ -130,11 +130,15 @@ function dgiChercher() {
   // Sinon : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
   var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
     + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
-  var w = window.open(DGI_GBS_URL + '#gbs=' + encodeURIComponent(q), 'gbsFiches');
+  // GBS s'ouvre dans une petite fenêtre à droite : la page Kulanz reste ouverte et visible
+  var W = Math.min(900, Math.round(screen.availWidth * 0.5)), H = screen.availHeight - 40;
+  var L = (screen.availLeft || 0) + screen.availWidth - W, T = (screen.availTop || 0);
+  var w = window.open(DGI_GBS_URL + '#gbs=' + encodeURIComponent(q), 'gbsFiches',
+    'popup=yes,width=' + W + ',height=' + H + ',left=' + L + ',top=' + T);
   if (!w) { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
-  try { w.focus(); } catch (e) { /* ignoré */ }
-  toast('🔎 GBS ouvert sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
-    + ' — si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
+  setTimeout(function () { try { window.focus(); } catch (e) { /* ignoré */ } }, 300);
+  toast('🔎 GBS ouvert à côté sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
+    + ' — notez le n° puis revenez ici. Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
 }
 // Si le châssis de la demande change, le véhicule lu ne correspond plus
 setInterval(function () {
