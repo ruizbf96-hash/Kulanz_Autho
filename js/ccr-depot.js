@@ -414,7 +414,8 @@ function ouvrirModalCle() {
     return _vRoot.getFileHandle(CCR_NOM_FICHIER_CLE).then(function (h) { return h.getFile(); }).then(function (f) { return f.text(); });
   }).then(function (txt) {
     G._fichierCle = txt;
-    if (info) info.innerHTML = '✔ Clé trouvée dans <code>' + esc(V_ROOT_LABEL + (_vRoot.name || '')) + '</code>';
+    if (info) info.innerHTML = '✔ Clé trouvée dans le dossier <strong>« ' + esc(_vRoot.name || '') + ' »</strong>';
+    verifierFichierCle(txt);
   }).catch(function () {
     if (info) info.textContent = 'Sélectionnez le fichier ' + CCR_NOM_FICHIER_CLE + ' (rangé sur ' + V_ROOT_LABEL + ').';
   });
@@ -428,6 +429,27 @@ function lireFichierCle(input) {
   f.text().then(function (t) {
     G._fichierCle = t;
     var info = ge('cle-source'); if (info) info.textContent = '✔ Fichier choisi : ' + f.name;
+    verifierFichierCle(t);
+  });
+}
+
+// Compare le fichier de clé à la clé du site AVANT la phrase secrète (empreintes visibles)
+function clePubliqueSite() { return typeof CCR_CLE_PUBLIQUE === 'string' ? JSON.parse(CCR_CLE_PUBLIQUE) : CCR_CLE_PUBLIQUE; }
+function verifierFichierCle(txt) {
+  var info = ge('cle-source'), f;
+  try { f = JSON.parse(txt); } catch (e) { f = null; }
+  var pub = clePubliqueSite();
+  if (!f || f.type !== 'gea-ccr-cle-privee' || !f.publique) {
+    if (info) info.innerHTML += '<div class="cle-emp ko">⚠ Ce fichier n\'est pas une clé CCR.</div>';
+    return;
+  }
+  Promise.all([CCR_CRYPTO.empreinte(f.publique), pub ? CCR_CRYPTO.empreinte(pub) : Promise.resolve('')]).then(function (e) {
+    if (!info) return;
+    var ok = !pub || f.publique.n === pub.n;
+    info.innerHTML += ok
+      ? '<div class="cle-emp ok">Empreinte du fichier : <strong>' + e[0] + '</strong> ✔ correspond au site</div>'
+      : '<div class="cle-emp ko">⚠ Empreinte du fichier : <strong>' + e[0] + '</strong> — le site attend <strong>' + e[1] + '</strong>.<br>'
+        + 'Ce n\'est pas le bon fichier de clé (ancienne clé ou copie d\'un autre essai). Choisissez le bon fichier ci-dessous.</div>';
   });
 }
 
@@ -440,7 +462,10 @@ function validerCle() {
   var btn = ge('cle-ok'); if (btn) { btn.disabled = true; btn.textContent = 'Vérification…'; }
   var f;
   try { f = JSON.parse(G._fichierCle); } catch (e) { f = null; }
-  CCR_CRYPTO.ouvrirClePrivee(f, phrase).then(function (k) {
+  var pubSite = clePubliqueSite();
+  // Mauvais fichier → inutile de tester la phrase (sinon on croit à tort que la phrase est fausse)
+  var verif = (f && f.publique && pubSite && f.publique.n !== pubSite.n) ? Promise.reject(new Error('autre')) : Promise.resolve();
+  verif.then(function () { return CCR_CRYPTO.ouvrirClePrivee(f, phrase); }).then(function (k) {
     // la clé doit correspondre à la clé publique du site
     var pub = typeof CCR_CLE_PUBLIQUE === 'string' ? JSON.parse(CCR_CLE_PUBLIQUE) : CCR_CLE_PUBLIQUE;
     if (pub && f.publique && f.publique.n !== pub.n) throw new Error('autre');
@@ -450,7 +475,7 @@ function validerCle() {
     rafraichirSuiviSiOuvert();
   }).catch(function (e) {
     var m = e && e.message;
-    montrer(m === 'phrase' ? 'Phrase secrète incorrecte.' : m === 'autre' ? 'Cette clé ne correspond pas à celle du site.' : m === 'format' ? 'Ce fichier n\'est pas une clé CCR.' : 'Clé illisible.');
+    montrer(m === 'phrase' ? 'Phrase secrète incorrecte. Elle doit être tapée exactement comme à la création : majuscules (touche Verr. Maj), accents, espaces et chiffres compris.' : m === 'autre' ? 'Ce fichier de clé ne correspond pas à celle du site (voir les empreintes ci-dessus) : choisissez le bon fichier.' : m === 'format' ? 'Ce fichier n\'est pas une clé CCR.' : 'Clé illisible.');
   }).then(function () { if (btn) { btn.disabled = false; btn.textContent = '🔓 Déverrouiller'; } });
 }
 
