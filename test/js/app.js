@@ -498,7 +498,6 @@ function showPage(page, tabEl) {
   ge('page-'+realPage).classList.add('active');
   if (tabEl) tabEl.classList.add('active');
   ge('type-bar').style.display = (page === 'form') ? 'flex' : 'none';
-  var bl = ge('barre-liste'); if (bl) bl.style.display = (realPage === 'histo') ? 'block' : 'none';
   if (realPage === 'histo') renderHisto(); else majPastillesOnglets();
 }
 
@@ -2472,6 +2471,24 @@ function dashOuvrirType(el, type) {
 }
 
 // Clic sur une pastille de l'onglet Demandes : ouvre la file du type choisi
+// Recherche / filtres (fixes à droite des onglets) : utilisés depuis le formulaire,
+// ils ouvrent la liste des demandes (à traiter pour la TeamGarantie, sinon l'historique).
+function filtreListe() {
+  var surListe = ge('page-histo') && ge('page-histo').classList.contains('active');
+  if (!surListe) {
+    var t = (G.role === 'team' && ge('tab-demandes') && ge('tab-demandes').style.display !== 'none') ? 'demandes' : 'histo';
+    showPage(t, ge(t === 'demandes' ? 'tab-demandes' : 'tab-histo'));
+  } else renderHisto();
+  // Rien dans ce type (Kulanz / CCR) mais des résultats dans l'autre : on bascule
+  var q = ge('f-search') ? ge('f-search').value.trim() : '';
+  var nb = function () { return ge('histo-body') ? ge('histo-body').querySelectorAll('tr[onclick]').length : 0; };
+  if (q && !nb()) {
+    var avant = G.histoType, autre = avant === 'CCR' ? 'Kulanz' : 'CCR';
+    setHistoType(autre);
+    if (!nb()) setHistoType(avant);
+  }
+}
+
 function majPastillesOnglets() {
   var P = G._pastilles; if (!P) return;
   var surListe = ge('page-histo') && ge('page-histo').classList.contains('active');
@@ -3524,27 +3541,56 @@ function checkKulanzNok() {
   var ticking  = false;
   var THRESHOLD = 60; // pixels à scroller avant de cacher
 
-  // Le haut (logo, site, menu) et les onglets restent fixes ; seule la partie
-  // « site sélectionné / type de demande » se replie, en douceur (CSS .h-collapse).
-  // Hystérésis (replier > 90 px, déplier < 10 px) pour éviter les à-coups.
+  // Le haut (logo, site, menu), les onglets et la barre de liste restent fixes ;
+  // seule la partie « site sélectionné / type de demande » se replie.
+  // L'en-tête est en position fixe avec une cale de même hauteur dessous : quand il
+  // se replie, la page ne bouge pas (pas de saut ni d'aller-retour).
+  var cale = null, enCours = false;
+  function hauteurCale() {
+    header = header || document.querySelector('header');
+    if (!header) return;
+    if (!cale) {
+      cale = document.createElement('div'); cale.id = 'header-cale';
+      header.parentNode.insertBefore(cale, header.nextSibling);
+    }
+    // on ne mesure que l'en-tête déplié et stable
+    if (!header.classList.contains('header-hidden') && !enCours) cale.style.height = header.offsetHeight + 'px';
+  }
+  function replier(oui) {
+    header = header || document.querySelector('header');
+    var col = document.getElementById('h-collapse');
+    if (!header || !col || header.classList.contains('header-hidden') === oui) return;
+    enCours = true;
+    col.style.maxHeight = col.scrollHeight + 'px';          // part de la hauteur réelle
+    void col.offsetHeight;                                   // applique avant l'animation
+    header.classList.toggle('header-hidden', oui);
+    col.style.maxHeight = oui ? '0px' : col.scrollHeight + 'px';
+    clearTimeout(replier._t);
+    replier._t = setTimeout(function () {
+      if (!header.classList.contains('header-hidden')) col.style.maxHeight = 'none';
+      enCours = false; hauteurCale();
+    }, 420);
+  }
+  window.replierEntete = replier;
   function onScroll() {
     if (!ticking) {
       window.requestAnimationFrame(function() {
-        header = header || document.querySelector('header');
-        if (!header) { ticking = false; return; }
         var y = window.pageYOffset || document.documentElement.scrollTop;
-        var col = document.getElementById('h-collapse');
-        var hCol = col ? col.scrollHeight : 0;
-        // page trop courte : replier ferait remonter la page et déplier aussitôt → on ne replie pas
         var marge = document.documentElement.scrollHeight - window.innerHeight;
-        if (y > 90 && marge > hCol + 120) header.classList.add('header-hidden');
-        else if (y < 10) header.classList.remove('header-hidden');
+        if (y > 90 && marge > 160) replier(true);
+        else if (y < 10) replier(false);
         lastY = y <= 0 ? 0 : y;
         ticking = false;
       });
       ticking = true;
     }
   }
+  document.addEventListener('DOMContentLoaded', function () {
+    hauteurCale();
+    header = header || document.querySelector('header');
+    if (header && window.ResizeObserver) new ResizeObserver(hauteurCale).observe(header);
+    window.addEventListener('resize', hauteurCale);
+  });
 
   // Activer seulement sur la page formulaire (pas login)
   function initScrollHide() {
@@ -3555,7 +3601,7 @@ function checkKulanzNok() {
   document.addEventListener('click', function(e) {
     var h = document.querySelector('header');
     if (!h || !h.classList.contains('header-hidden') || !e.target.closest) return;
-    if (e.target.closest('.h-top') && !e.target.closest('.h-user')) h.classList.remove('header-hidden');
+    if (e.target.closest('.h-top') && !e.target.closest('.h-user')) replier(false);
   });
 
   // Lancer après le login

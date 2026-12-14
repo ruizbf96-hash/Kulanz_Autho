@@ -110,7 +110,7 @@ function filtreSuiviOK(d) {
 function majFiltresSuivi() {
   var r = ge('f-retard'); G.filtreRetard = !!(r && r.checked);
   var m = ge('f-moi');    G.filtreMoi    = !!(m && m.checked);
-  renderHisto();
+  if (typeof filtreListe === 'function') filtreListe(); else renderHisto();
 }
 
 // Options du filtre « statut » selon l'onglet (Kulanz / CCR)

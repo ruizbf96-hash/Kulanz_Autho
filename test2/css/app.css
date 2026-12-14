@@ -872,8 +872,11 @@ th:first-child{border-left:3px solid var(--accent)}
 
 /* ═══ En-tête : haut + onglets fixes, partie « site / type » repliable en douceur ═══ */
 header.header-hidden{transform:none}
-.h-collapse{max-height:900px;opacity:1;overflow:hidden;transition:max-height .45s cubic-bezier(.4,0,.2,1),opacity .3s ease}
-header.header-hidden .h-collapse{max-height:0;opacity:0;pointer-events:none}
+.h-collapse{overflow:hidden;opacity:1;transition:max-height .38s cubic-bezier(.4,0,.2,1),opacity .28s ease}
+header.header-hidden .h-collapse{opacity:0;pointer-events:none}
+/* En-tête fixe + cale (#header-cale, hauteur réglée en JS) : la page ne saute plus */
+header{position:fixed;left:0;right:0;top:0}
+html{overflow-anchor:none}
 header.header-hidden .h-top{cursor:pointer}
 .nav-tabs{padding:8px 26px 0;border-bottom:1px solid var(--line);background:#fff}
 .nav-tab{border-radius:9px 9px 0 0;margin-bottom:-1px;border:1px solid transparent;border-bottom:none}
@@ -907,3 +910,15 @@ header.header-hidden .h-top{cursor:pointer}
 .nav-tab .tab-cnt:hover{opacity:1}
 .nav-tab .tab-cnt.vide.actif{background:#cfd6de;color:var(--ink)}
 @media (max-width:760px){.barre-liste{padding:8px 16px}}
+
+/* Recherche + filtres sur la ligne des onglets, à droite (fixes) */
+.nav-tabs{align-items:center;flex-wrap:wrap}
+.nav-filtres{margin-left:auto;padding-bottom:6px;flex-wrap:nowrap}
+.nav-filtres{gap:8px}
+.nav-filtres input[type=text],.nav-filtres select{padding:6px 10px!important;font-size:12.5px!important}
+.nav-filtres input[type=text]{min-width:0!important;width:175px}
+.nav-filtres select{width:150px}
+.nav-filtres #f-suivi-box{white-space:nowrap}
+.nav-filtres .btn-vider{padding:6px 12px}
+#barre-liste{display:none!important}
+@media (max-width:1180px){.nav-filtres{flex-wrap:wrap;margin-left:0;width:100%;padding:6px 0}}
