@@ -498,7 +498,8 @@ function showPage(page, tabEl) {
   ge('page-'+realPage).classList.add('active');
   if (tabEl) tabEl.classList.add('active');
   ge('type-bar').style.display = (page === 'form') ? 'flex' : 'none';
-  if (realPage === 'histo') renderHisto();
+  var bl = ge('barre-liste'); if (bl) bl.style.display = (realPage === 'histo') ? 'block' : 'none';
+  if (realPage === 'histo') renderHisto(); else majPastillesOnglets();
 }
 
 function selectSite(btn, name) {
@@ -2223,11 +2224,11 @@ function renderHisto() {
   var _pend = G.demandes.filter(function(d){ return (!fS||d.site===fS) && isPending(d); });
   var _pK = _pend.filter(function(d){ return d.type==='Kulanz'; }).length;
   var _pC = _pend.filter(function(d){ return d.type==='CCR'; }).length;
-  var tdc = ge('tab-demandes-cnt');
-  if (tdc) tdc.innerHTML = pendingTotal
-    ? '<span class="tab-cnt tc-kul' + (_pK ? '' : ' vide') + '" title="Voir les Kulanz en attente" onclick="ouvrirDemandesType(event,\'Kulanz\')">Kulanz ' + _pK + '</span>'
-      + '<span class="tab-cnt tc-ccr' + (_pC ? '' : ' vide') + '" title="Voir les CCR en attente" onclick="ouvrirDemandesType(event,\'CCR\')">CCR ' + _pC + '</span>'
-    : '';
+  // Pastilles Kulanz / CCR à côté des onglets Demandes et Historique (= choix du type)
+  var _tr = G.demandes.filter(function(d){ return (!fS||d.site===fS) && !isPending(d); });
+  G._pastilles = { pending: { Kulanz: _pK, CCR: _pC },
+    treated: { Kulanz: _tr.filter(function(d){ return d.type==='Kulanz'; }).length, CCR: _tr.filter(function(d){ return d.type==='CCR'; }).length } };
+  majPastillesOnglets();
 
   // Recherche texte (châssis, OR, conseiller, code dommage)
   var q = (ge('f-search') ? ge('f-search').value : '').toLowerCase().trim();
@@ -2471,6 +2472,25 @@ function dashOuvrirType(el, type) {
 }
 
 // Clic sur une pastille de l'onglet Demandes : ouvre la file du type choisi
+function majPastillesOnglets() {
+  var P = G._pastilles; if (!P) return;
+  var surListe = ge('page-histo') && ge('page-histo').classList.contains('active');
+  var pill = function (mode, type) {
+    var n = P[mode][type], actif = surListe && G.histoMode === mode && G.histoType === type;
+    return '<span class="tab-cnt ' + (type === 'CCR' ? 'tc-ccr' : 'tc-kul') + (n ? '' : ' vide') + (actif ? ' actif' : '')
+      + '" title="' + (mode === 'pending' ? 'Demandes ' + type + ' à traiter' : 'Historique ' + type) + '"'
+      + ' onclick="ouvrirListeType(event,\'' + mode + '\',\'' + type + '\')">' + type + ' ' + n + '</span>';
+  };
+  var tdc = ge('tab-demandes-cnt'); if (tdc) tdc.innerHTML = pill('pending', 'Kulanz') + pill('pending', 'CCR');
+  var thc = ge('tab-histo-cnt');    if (thc) thc.innerHTML = pill('treated', 'Kulanz') + pill('treated', 'CCR');
+}
+function ouvrirListeType(ev, mode, type) {
+  if (ev) ev.stopPropagation();
+  if (mode === 'pending') { showPage('demandes', ge('tab-demandes')); }
+  else { showPage('histo', ge('tab-histo')); }
+  setHistoType(type);
+}
+
 function ouvrirDemandesType(ev, type) {
   if (ev) ev.stopPropagation();
   G.histoMode = 'pending';

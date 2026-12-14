@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214l">
+<link rel="stylesheet" href="css/app.css?v=20261214m">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -242,7 +242,27 @@
   <div class="nav-tabs">
     <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
     <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
-    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique</button>
+    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique <span id="tab-histo-cnt"></span></button>
+  </div>
+
+  <!-- Barre de la liste (Demandes / Historique) : fixe, sous les onglets -->
+  <div class="barre-liste" id="barre-liste" style="display:none">
+    <div class="histo-head">
+    <div class="histo-title" id="histo-title">Historique des demandes</div>
+    <div class="histo-filters">
+      <input type="text" id="f-search" oninput="renderHisto()" placeholder="🔍 Châssis, OR, conseiller…"
+        style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
+      <select id="f-stat-sel" onchange="renderHisto()">
+        <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
+      </select>
+      <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
+        <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-retard" onchange="majFiltresSuivi()"> ⏰ En retard</label>
+        <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-moi" onchange="majFiltresSuivi()"> 👤 Mes demandes</label>
+      </span>
+      <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
+      <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
+    </div>
+  </div>
   </div>
 
   <!-- Partie repliable : se replie en douceur au défilement (le haut et les onglets restent fixes) -->
@@ -692,28 +712,6 @@
 <!-- ══ PAGE HISTORIQUE ══ -->
 <div id="page-histo" class="page">
   <div class="histo-wrap">
-    <div class="histo-head">
-      <div class="histo-title" id="histo-title">Historique des demandes</div>
-      <div class="histo-filters">
-        <input type="text" id="f-search" oninput="renderHisto()" placeholder="🔍 Châssis, OR, conseiller…"
-          style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
-        <select id="f-stat-sel" onchange="renderHisto()">
-          <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
-        </select>
-        <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
-          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-retard" onchange="majFiltresSuivi()"> ⏰ En retard</label>
-          <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-moi" onchange="majFiltresSuivi()"> 👤 Mes demandes</label>
-        </span>
-        <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
-        <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
-      </div>
-    </div>
-    <div class="histo-subtabs" style="display:flex;gap:8px;margin-bottom:14px">
-      <button type="button" id="htab-kulanz" class="htab active" onclick="setHistoType('Kulanz')"
-        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer">🔧 Kulanz <span id="htab-kulanz-cnt"></span></button>
-      <button type="button" id="htab-ccr" class="htab" onclick="setHistoType('CCR')"
-        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer">📋 CCR <span id="htab-ccr-cnt"></span></button>
-    </div>
     <div class="stats-grid">
       <div class="stat-card"><div class="stat-n gold" id="s-total">0</div><div class="stat-l">Total</div></div>
       <div class="stat-card"><div class="stat-n orange" id="s-wait">0</div><div class="stat-l">En attente</div></div>
@@ -978,18 +976,18 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214l"></script>
+<script src="js/data.js?v=20261214m"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214l"></script>
-<script src="js/gbs.js?v=20261214l"></script>
-<script src="js/gbs-export.js?v=20261214l"></script>
+<script src="js/app.js?v=20261214m"></script>
+<script src="js/gbs.js?v=20261214m"></script>
+<script src="js/gbs-export.js?v=20261214m"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214l"></script>
+<script src="js/ccr-suivi.js?v=20261214m"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214l"></script>
-<script src="js/ccr-crypto.js?v=20261214l"></script>
-<script src="js/ccr-depot.js?v=20261214l"></script>
-<script src="js/dcs-ocr.js?v=20261214l"></script>
+<script src="js/ccr-cle.js?v=20261214m"></script>
+<script src="js/ccr-crypto.js?v=20261214m"></script>
+<script src="js/ccr-depot.js?v=20261214m"></script>
+<script src="js/dcs-ocr.js?v=20261214m"></script>
 
 <script>
 // ══════════════════════════════════════════════════
