@@ -2108,7 +2108,10 @@ function changerStatutLigne(id, nouveauStatut) {
   }
 
   d.statut = nouveauStatut;
-  var update = tracer({ statut: nouveauStatut }, 'Statut changé depuis le tableau', nouveauStatut);
+  var update = { statut: nouveauStatut };
+  // Responsable automatique : la personne connectée qui traite la demande
+  if (!d.responsable && typeof monPrenom === 'function' && monPrenom()) { update.responsable = d.responsable = monPrenom(); }
+  tracer(update, 'Statut changé depuis le tableau' + (update.responsable ? ' — responsable : ' + update.responsable : ''), nouveauStatut);
   var key = 'd' + String(d.id).replace(/[^a-zA-Z0-9]/g, '');
   var save = demandesRef ? demandesRef.child(key).update(update) : Promise.resolve();
 
@@ -2633,7 +2636,8 @@ function openSP(id) {
   var cmt = ge('sp-comment');
   if (cmt) cmt.value = d.commentaire_team || '';
   var resp = ge('sp-responsable');
-  if (resp) resp.value = d.responsable || '';
+  // Responsable automatique : si personne n'est encore attribué, on propose la personne connectée
+  if (resp) resp.value = d.responsable || (G.role === 'team' && typeof monPrenom === 'function' ? monPrenom() : '') || '';
   var err = ge('sp-pwd-err');
   if (err) err.style.display = 'none';
   var c = d.commerce || {};
