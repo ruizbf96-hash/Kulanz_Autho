@@ -10,7 +10,27 @@
 // et le récapitulatif, affichée dans le panneau TeamGarantie, et notée dans le
 // dossier de la demande quand les documents y sont enregistrés (raccourci vers la fiche).
 // ═══════════════════════════════════════════════════════════════════
-var DGI_ELSA_URL = 'https://grp.volkswagenag.com/elsapro/';
+// Adresse d'ouverture d'ElsaPro : par défaut le portail GRP (d'où l'on ouvre ElsaPro) ;
+// chaque poste peut enregistrer l'adresse exacte de sa page ElsaPro (⚙ Adresse ElsaPro).
+var DGI_GRP_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/';
+function dgiElsaUrl() { try { return localStorage.getItem('gea_elsa_url') || ''; } catch (e) { return ''; } }
+function dgiRegler() {
+  var cur = dgiElsaUrl();
+  var v = prompt('Adresse ElsaPro de ce poste\n\nOuvrez ElsaPro, copiez l\'adresse dans la barre du navigateur (Ctrl+L puis Ctrl+C) et collez-la ici.\nLaissez vide pour revenir au portail GRP.', cur);
+  if (v === null) return;
+  v = v.trim();
+  if (v && !/^https:\/\/[^\/]*volkswagenag\.com\//i.test(v)) { alert('⚠ Adresse non reconnue : elle doit commencer par https:// et contenir volkswagenag.com'); return; }
+  if (v && /\/isam\/|authsvc|logininitial|saml/i.test(v)) {
+    alert('⚠ Cette adresse est la page de CONNEXION GRP, pas ElsaPro.\n\nConnectez-vous, ouvrez ElsaPro depuis le portail, puis copiez l\'adresse affichée quand ElsaPro est ouvert.');
+    return;
+  }
+  try { if (v) localStorage.setItem('gea_elsa_url', v); else localStorage.removeItem('gea_elsa_url'); } catch (e) { /* ignoré */ }
+  dgiMajBouton();
+  toast(v ? '✔ Adresse ElsaPro enregistrée sur ce poste' : '✔ Le bouton ouvrira le portail GRP');
+}
+function dgiMajBouton() {
+  var b = ge('dgi-elsa-btn'); if (b) b.textContent = dgiElsaUrl() ? '🔧 Ouvrir ElsaPro' : '🔧 Ouvrir ElsaPro (portail GRP)';
+}
 var DGI_GBS_URL  = 'https://www.gbs-garantie.fr/worksheets';
 
 function dgiCode() {
@@ -50,11 +70,13 @@ function dgiTexte(d) {
 // ① ElsaPro (onglet nommé : réutilisé s'il a déjà été ouvert depuis le site) + châssis copié
 function ouvrirElsaDGI() {
   var ch = (ge('chassis') && ge('chassis').value || '').trim().toUpperCase();
-  var w = window.open(DGI_ELSA_URL, 'elsapro');
+  var url = dgiElsaUrl() || DGI_GRP_URL;
+  var w = window.open(url, 'elsapro');
   if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
   else { toast('⚠ Le navigateur a bloqué l\'ouverture d\'ElsaPro : autorisez les pop-ups pour ce site.'); return; }
   if (ch) { try { if (navigator.clipboard) navigator.clipboard.writeText(ch).catch(function () {}); } catch (e) { /* ignoré */ } }
-  toast('🔧 ElsaPro ouvert' + (ch ? ' — châssis ' + ch + ' copié : collez-le, puis cliquez sur DGI' : ' — ouvrez le véhicule puis cliquez sur DGI'));
+  toast((dgiElsaUrl() ? '🔧 ElsaPro ouvert' : '🔧 Portail GRP ouvert : ouvrez ElsaPro')
+    + (ch ? ' — châssis ' + ch + ' copié : collez-le, puis cliquez sur DGI' : ' — ouvrez le véhicule puis cliquez sur DGI'));
 }
 
 // Affichage : l'encadré apparaît dès que le code dommage est connu
@@ -70,7 +92,7 @@ function dgiMaj() {
   var t = ge('dgi-titre'); if (t) t.innerHTML = 'code dommage <b>' + esc(code) + '</b>' + (lib ? ' · ' + esc(lib) : '');
 }
 document.addEventListener('DOMContentLoaded', function () {
-  dgiMaj();
+  dgiMaj(); dgiMajBouton();
   setInterval(dgiMaj, 700);   // le code dommage change par plusieurs chemins (pièce, saisie, copie, brouillon)
 });
 
