@@ -1,18 +1,18 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════
-// EXPORT VERS L'OUTIL GBS 1971 (Excel) — option A
+// FICHIER GBS 1971 REMPLI (Excel) — créé directement par le site
 //
-// Le site écrit un petit fichier texte de données dans
-//   V:\GARANTIE\Demandes CCR\Import\
-// puis, dans Excel, le classeur « Import demande CCR.xlsm » (macro séparée,
-// l'outil GBS n'est jamais modifié) ouvre la version la plus récente de
-// l'outil GBS 1971 du dossier et remplit les cellules jaunes.
+// Le site prend la version la plus récente de l'outil GBS 1971 dans
+//   V:\GARANTIE\Demandes CCR
+// remplit les cellules jaunes de l'onglet de la marque avec la demande,
+// et enregistre la copie dans le même dossier :
+//   GBS_<référence>_<châssis>.xlsm
+// L'outil d'origine n'est jamais modifié ; ses macros sont conservées.
+// À l'ouverture, Excel recalcule le résultat ; il reste à vérifier,
+// enregistrer et exporter en PDF (Fichier > Exporter > PDF).
 //
-// Format du fichier (UTF-8), une ligne par cellule :
-//   colonne du libellé ; début du libellé (variantes séparées par |) ; colonne de la valeur ; valeur
-//   Valeurs : D:jj/mm/aaaa = date, N:123 = nombre, sinon texte.
-// La macro retrouve la ligne par son LIBELLÉ : elle reste valable si l'outil est mis à jour.
-//
+// Les lignes sont retrouvées par leur LIBELLÉ (« 4a. », « Kilom… ») :
+// le remplissage reste valable quand l'outil est mis à jour.
 // Actif seulement sur /test2/ (ou avec ?gbs=1).
 // ═══════════════════════════════════════════════════════════════════
 
@@ -78,23 +78,142 @@ function gbsDonneesDemande(d) {
   return { a: a, onglet: gbsOnglet(d.site, a.gbs_marque), date_mec: dateMec };
 }
 
-function gbsFichierTexte(d) {
-  var x = gbsDonneesDemande(d);
-  var L = ['# Team Garantie GEA - données pour l\'outil GBS 1971 - ne pas modifier',
-    'REF;' + (refDemande(d) || ('OR ' + (d.or || ''))),
-    'ONGLET;' + x.onglet,
-    'SITE;' + (d.site || '')];
-  var ligne = function (colLib, lib, colVal, val) { if (val !== '' && val != null) L.push([colLib, lib, colVal, val].join(';')); };
+// Cellules à remplir : { colLib, lib (variantes « a|b »), colVal, val } ; val : D:jj/mm/aaaa, N:123 ou texte
+function gbsLignesCellules(d) {
+  var x = gbsDonneesDemande(d), L = [];
+  var ligne = function (colLib, lib, colVal, val) { if (val !== '' && val != null) L.push({ colLib: colLib, lib: lib, colVal: colVal, val: val }); };
   ligne('H', 'Date de r', 'J', d.date_or ? 'D:' + gbsDateFr(d.date_or) : '');
   ligne('H', 'Numéro de châssis|/!\\', 'J', d.chassis || '');
   ligne('H', "Numéro d'ordre", 'J', d.or || '');
   ligne('H', 'Kilom', 'J', d.kilometrage ? 'N:' + String(d.kilometrage).replace(/\D/g, '') : '');
   ligne('H', 'Date de mise en circulation', 'J', x.date_mec ? 'D:' + gbsDateFr(x.date_mec) : '');
-  var cel = gbsCellules(x.onglet);
+  var cel = gbsCellules(x.onglet), nb = 0;
   Object.keys(cel).forEach(function (n) {
-    if (x.a[n]) ligne(cel[n][0], cel[n][1], cel[n][2], gbsXl(x.a[n]));
+    if (x.a[n]) { ligne(cel[n][0], cel[n][1], cel[n][2], gbsXl(x.a[n])); nb++; }
   });
-  return { texte: L.join('\r\n') + '\r\n', nbReponses: Object.keys(cel).filter(function (n) { return x.a[n]; }).length, onglet: x.onglet };
+  return { onglet: x.onglet, lignes: L, nbReponses: nb, date_mec: x.date_mec };
+}
+
+// ── Lecture / écriture du classeur (.xlsm = archive zip de fichiers XML) ──
+function gbsDecode(t) {
+  return String(t).replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); })
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+}
+function gbsEncode(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function gbsColNum(c) { var n = 0; for (var i = 0; i < c.length; i++) n = n * 26 + (c.charCodeAt(i) - 64); return n; }
+function gbsSerie(dfr) { var p = dfr.split('/'); return Math.round((Date.UTC(+p[2], +p[1] - 1, +p[0]) - Date.UTC(1899, 11, 30)) / 86400000); }
+
+// Remplit le classeur : buf = contenu du fichier GBS ; renvoie { donnees (Uint8Array), ok, erreurs }
+function gbsRemplirClasseur(JSZipLib, buf, onglet, lignes) {
+  var zip, wbXml, relsXml, chemins = {}, ordre = [], partages = [];
+  return JSZipLib.loadAsync(buf).then(function (z) {
+    zip = z;
+    return Promise.all([zip.file('xl/workbook.xml').async('string'), zip.file('xl/_rels/workbook.xml.rels').async('string'),
+      zip.file('xl/sharedStrings.xml') ? zip.file('xl/sharedStrings.xml').async('string') : Promise.resolve('')]);
+  }).then(function (t) {
+    wbXml = t[0]; relsXml = t[1];
+    var m, re = /<si>([\s\S]*?)<\/si>/g;
+    while ((m = re.exec(t[2]))) {
+      var txt = '', mt, rt = /<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g;
+      var si = m[1].replace(/<rPh[\s\S]*?<\/rPh>/g, '');
+      while ((mt = rt.exec(si))) txt += mt[1];
+      partages.push(gbsDecode(txt));
+    }
+    var rels = {}; re = /<Relationship\s[^>]*?Id="([^"]+)"[^>]*?Target="([^"]+)"/g;
+    while ((m = re.exec(relsXml))) rels[m[1]] = m[2];
+    re = /<Relationship\s[^>]*?Target="([^"]+)"[^>]*?Id="([^"]+)"/g;
+    while ((m = re.exec(relsXml))) rels[m[2]] = m[1];
+    re = /<sheet\s[^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"/g;
+    while ((m = re.exec(wbXml))) { var n = gbsDecode(m[1]); ordre.push(n); chemins[n] = 'xl/' + rels[m[2]].replace(/^\/?xl\//, ''); }
+    if (!chemins[onglet]) throw new Error('onglet « ' + onglet + ' » introuvable dans l\'outil GBS');
+    return Promise.all(ordre.map(function (n) { return zip.file(chemins[n]).async('string'); }));
+  }).then(function (xmls) {
+    var idx = ordre.indexOf(onglet), xml = xmls[idx], erreurs = [], ok = 0;
+    // Texte des cellules (pour retrouver les libellés)
+    var textes = {}, m, re = /<c r="([A-Z]+)(\d+)"((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    while ((m = re.exec(xml))) {
+      var attrs = m[3] || '', inner = m[4] || '', v = '';
+      var mv = inner.match(/<v>([\s\S]*?)<\/v>/);
+      if (/t="s"/.test(attrs) && mv) v = partages[+mv[1]] || '';
+      else if (/t="inlineStr"/.test(attrs)) { var mt2 = inner.match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/); v = mt2 ? gbsDecode(mt2[1]) : ''; }
+      else if (mv) v = gbsDecode(mv[1]);
+      textes[m[1] + m[2]] = v;
+    }
+    var trouver = function (col, libs) {
+      var alts = libs.split('|');
+      for (var a = 0; a < alts.length; a++) for (var r = 1; r <= 150; r++) {
+        var t = String(textes[col + r] || '').replace(/^\s+|\s+$/g, '');
+        if (t.toLowerCase().indexOf(alts[a].toLowerCase()) === 0) return r;
+      }
+      return 0;
+    };
+    lignes.forEach(function (l) {
+      var r = trouver(l.colLib, l.lib);
+      if (!r) { erreurs.push('libellé « ' + l.lib.split('|')[0] + ' » introuvable'); return; }
+      var ref = l.colVal + r, contenu;
+      if (/^D:/.test(l.val)) contenu = '><v>' + gbsSerie(l.val.slice(2)) + '</v></c>';
+      else if (/^N:/.test(l.val)) contenu = '><v>' + parseInt(l.val.slice(2), 10) + '</v></c>';
+      else contenu = ' t="inlineStr"><is><t xml:space="preserve">' + gbsEncode(l.val) + '</t></is></c>';
+      var reC = new RegExp('<c r="' + ref + '"((?:\\s[^>]*?)?)(\\/>|>[\\s\\S]*?<\\/c>)');
+      var mc = xml.match(reC);
+      if (mc) {
+        var ms = (mc[1] || '').match(/\ss="(\d+)"/);
+        xml = xml.replace(reC, '<c r="' + ref + '"' + (ms ? ' s="' + ms[1] + '"' : '') + contenu);
+      } else {
+        // Cellule absente : ajout dans sa ligne, à la bonne place
+        var reRow = new RegExp('(<row r="' + r + '"[^>]*?)(\\/>|>([\\s\\S]*?)<\\/row>)'), mr = xml.match(reRow);
+        if (!mr) { erreurs.push(ref + ' : ligne absente'); return; }
+        var cells = mr[3] || '', cn = gbsColNum(l.colVal), pos = cells.length, mm, rc = /<c r="([A-Z]+)\d+"/g;
+        while ((mm = rc.exec(cells))) if (gbsColNum(mm[1]) > cn) { pos = mm.index; break; }
+        var neuf = '<c r="' + ref + '"' + contenu;
+        xml = xml.replace(reRow, mr[1] + '>' + cells.slice(0, pos) + neuf + cells.slice(pos) + '</row>');
+      }
+      ok++;
+    });
+    // Ouvrir le classeur sur l'onglet de la marque
+    xmls.forEach(function (x, i) {
+      var y = (i === idx ? xml : x).replace(/\stabSelected="1"/g, '');
+      if (i === idx) y = y.replace(/<sheetView(\s|>)/, '<sheetView tabSelected="1"$1');
+      zip.file(chemins[ordre[i]], y, { createFolders: false });
+    });
+    // Recalcul complet à l'ouverture + onglet actif
+    var wb = wbXml.replace(/<calcPr([^>]*?)(\/?)>/, function (a, at, sl) {
+      return '<calcPr' + at.replace(/\sfullCalcOnLoad="[^"]*"/, '') + ' fullCalcOnLoad="1"' + sl + '>';
+    }).replace(/<workbookView([^>]*?)(\/?)>/, function (a, at, sl) {
+      return '<workbookView' + at.replace(/\sactiveTab="[^"]*"/, '') + ' activeTab="' + idx + '"' + sl + '>';
+    });
+    zip.file('xl/workbook.xml', wb, { createFolders: false });
+    return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }).then(function (u8) { return { donnees: u8, ok: ok, erreurs: erreurs }; });
+  });
+}
+
+var GBS_JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
+function gbsChargerJSZip() {
+  if (window.JSZip) return Promise.resolve(window.JSZip);
+  return new Promise(function (res, rej) {
+    var s = document.createElement('script'); s.src = GBS_JSZIP;
+    s.onload = function () { window.JSZip ? res(window.JSZip) : rej(new Error('JSZip')); };
+    s.onerror = function () { rej(new Error('chargement JSZip impossible')); };
+    document.head.appendChild(s);
+  });
+}
+
+// Version la plus récente de l'outil GBS 1971 dans le dossier (l outil s appelle GBS_1971_… ; les copies remplies GBS_<réf>_… sont exclues)
+function gbsDernierOutil(dir) {
+  var it = dir.values(), meilleur = null;
+  var suivant = function () {
+    return it.next().then(function (r) {
+      if (r.done) return meilleur;
+      var h = r.value;
+      if (h.kind !== 'file' || !/1971.*\.xls[mx]$/i.test(h.name) || /^GBS_(?!1971)/i.test(h.name) || /^~\$/.test(h.name)) return suivant();
+      return h.getFile().then(function (f) {
+        if (!meilleur || f.lastModified > meilleur.date) meilleur = { handle: h, nom: h.name, date: f.lastModified, fichier: f };
+        return suivant();
+      });
+    });
+  };
+  return suivant();
 }
 
 // ── Dossier « Demandes CCR » (mémorisé comme le dossier CCR) ────────
@@ -140,34 +259,46 @@ function gbsDossierAutorise() {
 
 function gbsNomFichier(d) {
   var r = (refDemande(d) || ('OR' + (d.or || ''))).replace(/[^A-Za-z0-9\-]/g, '');
-  return 'GBS_' + r + '_' + String(d.chassis || '').replace(/[^A-Za-z0-9]/g, '') + '.txt';
+  return 'GBS_' + r + '_' + String(d.chassis || '').replace(/[^A-Za-z0-9]/g, '') + '.xlsm';
 }
 
-function gbsExporter() {
+function gbsCreerFichier() {
   var d = getDemandeById(G.activeId);
   if (!d) return;
-  var f = gbsFichierTexte(d);
-  if (!f.nbReponses) { toast('⚠ Aucune réponse Kulanz / CIG pour cette demande.'); return; }
-  var nom = gbsNomFichier(d), racine;
+  var x = gbsLignesCellules(d);
+  if (!x.nbReponses) { toast('⚠ Aucune réponse Kulanz / CIG pour cette demande.'); return; }
+  var nom = gbsNomFichier(d), dossier, outil, res;
+  toast('Création du fichier GBS…');
   gbsDossierAutorise().then(function (h) {
-    racine = h;
-    if (!/demandes\s*ccr/i.test(h.name) && !confirm('Le dossier choisi s\'appelle « ' + h.name + ' ».\nLe dossier attendu est ' + GBS_DOSSIER_LABEL + '.\n\nContinuer quand même ?')) throw new Error('annule');
-    return h.getDirectoryHandle('Import', { create: true });
-  }).then(function (dir) {
-    return dir.getFileHandle(nom, { create: true });
+    dossier = h;
+    return gbsDernierOutil(h);
+  }).then(function (o) {
+    if (!o) throw new Error('aucun outil GBS 1971 (.xlsm) dans « ' + dossier.name + ' » — choisissez le dossier ' + GBS_DOSSIER_LABEL);
+    outil = o;
+    return Promise.all([gbsChargerJSZip(), o.fichier.arrayBuffer()]);
+  }).then(function (t) {
+    return gbsRemplirClasseur(t[0], t[1], x.onglet, x.lignes);
+  }).then(function (r) {
+    res = r;
+    return dossier.getFileHandle(nom).then(function () {
+      if (!confirm('Le fichier « ' + nom + ' » existe déjà dans ce dossier.\nLe remplacer par une nouvelle version ?')) throw new Error('annule');
+    }, function () { /* n'existe pas */ });
+  }).then(function () {
+    return dossier.getFileHandle(nom, { create: true });
   }).then(function (fh) { return fh.createWritable(); })
-    .then(function (w) {
-      // BOM UTF-8 : la macro lit le fichier en UTF-8 (accents)
-      return w.write(new Blob(['\ufeff' + f.texte], { type: 'text/plain;charset=utf-8' })).then(function () { return w.close(); });
-    }).then(function () {
-      var up = {}; tracer(up, 'Données envoyées vers l\'outil GBS 1971 (Excel) : ' + nom);
+    .then(function (w) { return w.write(res.donnees).then(function () { return w.close(); }); })
+    .then(function () {
+      var up = { gbs_fichier: dossier.name + '\\' + nom };
+      tracer(up, 'Fichier GBS rempli créé : ' + nom + ' (depuis ' + outil.nom + ')');
       if (demandesRef) demandesRef.child(cleDemande(d)).update(up);
-      toast('✔ Prêt pour Excel : ' + racine.name + '\\Import\\' + nom + ' — ouvrez « Import demande CCR.xlsm » et cliquez sur Importer');
+      d.gbs_fichier = up.gbs_fichier;
+      toast('✔ ' + nom + ' créé dans « ' + dossier.name + ' » — ' + res.ok + ' cellules remplies'
+        + (res.erreurs.length ? ' · ⚠ ' + res.erreurs.join(' ; ') : ''));
       gbsMajBloc();
     }).catch(function (e) {
       if (e && (e.name === 'AbortError' || e.message === 'annule')) return;
-      console.warn('Export GBS:', e);
-      toast('❌ Impossible d\'écrire dans le dossier (' + (e && e.message || e) + ').');
+      console.warn('Fichier GBS:', e);
+      toast('❌ ' + (e && e.message || e));
     });
 }
 
@@ -177,18 +308,19 @@ function gbsMajBloc() {
   if (!sec) return;
   var d = getDemandeById(G.activeId);
   if (!GBS_EXPORT || G.role !== 'team' || !d) { sec.style.display = 'none'; return; }
-  var f = gbsFichierTexte(d);
+  var x = gbsLignesCellules(d);
   sec.style.display = 'block';
   gbsChargerDossier().then(function (h) {
     var dossier = h ? '« ' + esc(h.name) + ' » · <a href="#" onclick="event.preventDefault();gbsChoisirDossier()">Changer</a>'
-      : '<em>pas encore choisi</em> — il sera demandé au premier envoi (' + esc(GBS_DOSSIER_LABEL) + ')';
-    var envois = 0; for (var k in (d.historique || {})) if (/outil GBS 1971/.test(d.historique[k].action || '')) envois++;
+      : '<em>pas encore choisi</em> — choisissez ' + esc(GBS_DOSSIER_LABEL) + ' au premier clic';
     sec.innerHTML = '<div class="sp-sec-title">Outil GBS 1971 (Excel)</div>'
-      + (f.nbReponses
-        ? '<button type="button" class="gbs-btn-export" onclick="gbsExporter()">📤 Préparer pour Excel — onglet ' + esc(f.onglet) + ' (' + f.nbReponses + ' réponses)</button>'
+      + (x.nbReponses
+        ? '<button type="button" class="gbs-btn-export" onclick="gbsCreerFichier()">📄 Créer le fichier GBS rempli — onglet ' + esc(x.onglet) + '</button>'
         : '<div class="gbs-vide">Aucune réponse Kulanz / CIG enregistrée pour cette demande.</div>')
-      + '<div class="gbs-exp-aide">Dossier : ' + dossier + (envois ? ' · déjà envoyé ' + envois + ' fois' : '') + '<br>'
-      + 'Puis, dans Excel : ouvrir <strong>Import demande CCR.xlsm</strong> → <strong>Importer</strong>. L\'outil GBS le plus récent du dossier est ouvert et rempli.</div>';
+      + (d.gbs_fichier ? '<div class="gbs-exp-ok">✔ Déjà créé : ' + esc(d.gbs_fichier) + '</div>' : '')
+      + '<div class="gbs-exp-aide">Dossier : ' + dossier + '<br>'
+      + 'Le site prend l\'outil GBS 1971 le plus récent du dossier, le remplit et l\'enregistre à côté : <strong>' + esc(gbsNomFichier(d)) + '</strong>.'
+      + ' Ouvrez-le dans Excel, vérifiez, cochez l\'engagement « 0. », enregistrez, puis <strong>Fichier › Exporter › PDF</strong>.</div>';
   });
 }
 
