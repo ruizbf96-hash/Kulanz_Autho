@@ -36,12 +36,20 @@ function dgiCode() {
   return m && /\d/.test(m[0]) ? m[0] : '';
 }
 
+// Code moteur (LRM, 4 lettres) et code boîte (LBV, 3 caractères) : facultatifs, saisis dans l'encadré DGI
+G._dgiMot = G._dgiMot || ''; G._dgiBoi = G._dgiBoi || '';
+function dgiMoteur() { var v = String(G._dgiMot || '').trim().toUpperCase(); return /^[A-Z0-9]{3,4}$/.test(v) ? v : ''; }
+function dgiBoite()  { var v = String(G._dgiBoi || '').trim().toUpperCase(); return /^[A-Z0-9]{3}$/.test(v) ? v : ''; }
+function dgiSaisie(k, el) { el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k === 'e') G._dgiMot = el.value; else G._dgiBoi = el.value; }
+
 function dgiParams() {
   var ch = (ge('chassis') && ge('chassis').value || '').trim().toUpperCase();
   var site = ge('f-site') ? ge('f-site').value : '';
   var p = new URLSearchParams();
   p.set('m', dgiMarques(ch, site).join(','));
   if (ch.length === 17) p.set('mo', ch.slice(6, 8));
+  if (dgiMoteur()) p.set('e', dgiMoteur());
+  if (dgiBoite()) p.set('b', dgiBoite());
   p.set('c', dgiCode());
   return p;
 }
@@ -55,7 +63,7 @@ function chercherDGI() {
   if (dgiScript()) {
     // Exactement comme le bouton DGI d'ElsaPro : fiches affichées ici, sinon GBS avec connexion automatique via GRP
     var p = dgiParams(), lib = (ge('dom-lbl') && ge('dom-lbl').value) || '';
-    var d = { m: p.get('m'), mo: p.get('mo') || '', c: code, l: lib };
+    var d = { m: p.get('m'), mo: p.get('mo') || '', e: dgiMoteur(), b: dgiBoite(), c: code, l: lib };
     document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
     return;
   }
@@ -97,6 +105,9 @@ function dgiMaj() {
   var box = ge('dgi-box'); if (!box) return;
   var code = dgiCode();
   var ch = (ge('chassis') && ge('chassis').value || '').trim();
+  // autre véhicule : moteur / boîte remis à zéro
+  var chU = ch.toUpperCase();
+  if (chU !== (G._dgiCh || '')) { if (G._dgiCh) { G._dgiMot = ''; G._dgiBoi = ''; } G._dgiCh = chU; }
   var etat = code + '|' + ch + '|' + (ge('f-site') ? ge('f-site').value : '') + '|' + dgiScript();
   if (etat === _dgiEtat) return;
   _dgiEtat = etat;
@@ -105,8 +116,12 @@ function dgiMaj() {
   var mq = dgiMarques(ch, ge('f-site') ? ge('f-site').value : '').join(' / ');
   box.style.display = 'flex';
   box.innerHTML = '<div class="dgi-txt"><strong>Fiche DGI (GBS)</strong> — code dommage <b>' + esc(code) + '</b>'
-    + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq) + (ch.length === 17 ? ' · modèle ' + esc(ch.slice(6, 8).toUpperCase()) : '')
+    + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq)
     + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div>'
+    + '<div class="dgi-veh"><span>Modèle <b>' + esc(ch.length === 17 ? ch.slice(6, 8).toUpperCase() : '—') + '</b> <small>(châssis)</small></span>'
+    + '<label>Code moteur <input type="text" maxlength="4" placeholder="ex. DXDB" value="' + esc(G._dgiMot) + '" oninput="dgiSaisie(\'e\',this)"></label>'
+    + '<label>Code boîte <input type="text" maxlength="3" placeholder="ex. VHQ" value="' + esc(G._dgiBoi) + '" oninput="dgiSaisie(\'b\',this)"></label></div>'
+    + '<div class="dgi-aide">Moteur et boîte : en-tête véhicule d\'ElsaPro ou carte de données du véhicule. Facultatifs : vides, toutes les fiches du code et du modèle sont proposées.</div>'
     + (dgiScript()
       ? '<div class="dgi-ok">✔ Script DGI v' + esc(dgiScript()) + ' actif : même recherche que le bouton DGI d\'ElsaPro (connexion GBS automatique).</div></div>'
         + '<div class="dgi-btns"><button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>'
@@ -123,3 +138,11 @@ document.addEventListener('DOMContentLoaded', function () {
   dgiMaj();
   setInterval(dgiMaj, 700);   // le code dommage change par plusieurs chemins (pièce, saisie, copie, brouillon)
 });
+
+// Moteur / boîte enregistrés avec la demande et restaurés à la réouverture
+(function () {
+  var _snap = formSnapshot;
+  formSnapshot = function () { var b = _snap.apply(this, arguments); b.code_moteur = dgiMoteur(); b.code_boite = dgiBoite(); return b; };
+  var _fill = fillFormFromRecord;
+  fillFormFromRecord = function (b) { _fill.apply(this, arguments); G._dgiCh = String((b && b.chassis) || '').trim().toUpperCase(); G._dgiMot = (b && b.code_moteur) || ''; G._dgiBoi = (b && b.code_boite) || ''; _dgiEtat = ''; dgiMaj(); };
+})();
