@@ -822,3 +822,11 @@ th:first-child{border-left:3px solid var(--accent)}
 .d-nums-mini{display:flex;gap:12px;font-size:10.5px;color:var(--muted,#7a8794);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
 .d-nums-mini b{font-size:12px;color:var(--ink)}
 .d-nums-mini b.dv-ok{color:var(--green)}
+
+/* Onglet Demandes : compteurs séparés Kulanz / CCR */
+#tab-demandes-cnt{display:inline-flex;gap:5px;margin-left:6px;vertical-align:middle}
+.tab-cnt{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;line-height:1.4}
+.tab-cnt.tc-kul{background:#0A7280;color:#fff}
+.tab-cnt.tc-ccr{background:#2C5AA0;color:#fff}
+.tab-cnt.vide{background:#eef1f4;color:#9aa5b1}
+.tab-cnt{cursor:pointer}.tab-cnt:hover{filter:brightness(1.12)}

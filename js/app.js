@@ -2214,7 +2214,15 @@ function renderHisto() {
 
   // Badge sur l'onglet "Demandes" : total en attente (tous types, site filtré)
   var pendingTotal = G.demandes.filter(function(d){ return (!fS||d.site===fS) && isPending(d); }).length;
-  var tdc = ge('tab-demandes-cnt'); if (tdc) tdc.textContent = pendingTotal ? '('+pendingTotal+')' : '';
+  // Séparé par type : Kulanz (turquoise) et CCR (bleu)
+  var _pend = G.demandes.filter(function(d){ return (!fS||d.site===fS) && isPending(d); });
+  var _pK = _pend.filter(function(d){ return d.type==='Kulanz'; }).length;
+  var _pC = _pend.filter(function(d){ return d.type==='CCR'; }).length;
+  var tdc = ge('tab-demandes-cnt');
+  if (tdc) tdc.innerHTML = pendingTotal
+    ? '<span class="tab-cnt tc-kul' + (_pK ? '' : ' vide') + '" title="Voir les Kulanz en attente" onclick="ouvrirDemandesType(event,\'Kulanz\')">Kulanz ' + _pK + '</span>'
+      + '<span class="tab-cnt tc-ccr' + (_pC ? '' : ' vide') + '" title="Voir les CCR en attente" onclick="ouvrirDemandesType(event,\'CCR\')">CCR ' + _pC + '</span>'
+    : '';
 
   // Recherche texte (châssis, OR, conseiller, code dommage)
   var q = (ge('f-search') ? ge('f-search').value : '').toLowerCase().trim();
@@ -2453,6 +2461,14 @@ function dashOuvrirType(el, type) {
   if (ge('type-bar')) ge('type-bar').style.display = 'none';
   setHistoType(type);
   renderDash();
+}
+
+// Clic sur une pastille de l'onglet Demandes : ouvre la file du type choisi
+function ouvrirDemandesType(ev, type) {
+  if (ev) ev.stopPropagation();
+  G.histoMode = 'pending';
+  showPage('demandes', ge('tab-demandes'));
+  setHistoType(type);
 }
 
 function dashTous() {
