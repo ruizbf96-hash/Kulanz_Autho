@@ -810,3 +810,15 @@ th:first-child{border-left:3px solid var(--accent)}
 .cle-emp{margin-top:6px;font-size:12px;line-height:1.45;padding:6px 8px;border-radius:7px}
 .cle-emp.ok{background:#E3F4F0;color:#0B7A6E}
 .cle-emp.ko{background:#FDF3E4;color:#8a4b00}
+
+/* Cartes site : rappels Kulanz / CCR en attente */
+.d-rappels{display:flex;flex-direction:column;gap:5px;margin:6px 0 6px}
+.d-rappel{display:flex;align-items:center;gap:6px;border:1px solid var(--line,#e3e8ee);background:#f7f9fb;color:var(--muted,#7a8794);border-radius:8px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;font-family:inherit}
+.d-rappel b{font-size:15px;min-width:16px}
+.d-rappel.dr-kul.on{background:#e6f4f5;border-color:#9fd3d8;color:#0A7280}
+.d-rappel.dr-ccr.on{background:#e9effa;border-color:#a9bfe6;color:#2C5AA0}
+.d-rappel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-rappel:hover{filter:brightness(.96)}
+.d-nums-mini{display:flex;gap:12px;font-size:10.5px;color:var(--muted,#7a8794);text-transform:uppercase;letter-spacing:.3px;font-weight:600}
+.d-nums-mini b{font-size:12px;color:var(--ink)}
+.d-nums-mini b.dv-ok{color:var(--green)}

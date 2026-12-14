@@ -2158,7 +2158,7 @@ function renderHisto() {
 
   var el = function(id,val) { var e=ge(id); if(e) e.textContent=val; };
   el('s-total', scope.length);
-  el('s-wait',  scope.filter(function(d){return d.statut==='En attente';}).length);
+  el('s-wait',  scope.filter(function(d){return !statutEstTraite(d.statut);}).length);
   el('s-ok',    scope.filter(function(d){return d.statut==='Traitée';}).length);
   el('s-no',    scope.filter(function(d){return d.statut==='Traitée sans participation';}).length);
 
@@ -2353,17 +2353,31 @@ function renderDash() {
     if (curFilter && site !== curFilter) return;   // site choisi : on n'affiche que lui
     var sd    = G.demandes.filter(function(d) { return d.site===site; });
     var total = sd.length;
-    var wait  = sd.filter(function(d) { return d.statut==='En attente'; }).length;
-    var valid = sd.filter(function(d) { return d.statut==='Traitée'; }).length;
+    // « En attente » = tout dossier pas encore traité (Kulanz ET CCR, y compris Demande envoyée, Complément requis…)
+    var enAtt = function(d) { return !statutEstTraite(d.statut); };
+    var waitK = sd.filter(function(d) { return d.type==='Kulanz' && enAtt(d); }).length;
+    var waitC = sd.filter(function(d) { return d.type==='CCR' && enAtt(d); }).length;
+    var wait  = waitK + waitC;
+    var valid = total - wait;
     totalWait += wait;
     var cls = 'd-card' + (wait>0?' pending':'') + (curFilter===site?' sel':'');
+    var sAttr = esc(site);
+    var rappel = function(type, n, lbl, c) {
+      return '<button type="button" class="d-rappel ' + c + (n ? ' on' : '') + '" data-site="' + sAttr + '"'
+        + ' onclick="event.stopPropagation();dashOuvrirType(this,\'' + type + '\')"'
+        + ' title="Voir les demandes ' + type + ' en attente">'
+        + '<b>' + n + '</b> ' + lbl + '</button>';
+    };
     // Utiliser data-site pour éviter les problèmes de quotes
-    html += '<div class="'+cls+'" data-site="'+esc(site)+'" onclick="dashClick(this)">'+
+    html += '<div class="'+cls+'" data-site="'+sAttr+'" onclick="dashClick(this)">'+
       '<div class="d-name">'+esc(site)+'</div>'+
-      '<div class="d-nums">'+
-        '<div class="d-num"><span class="d-val dv-total">'+total+'</span><span class="d-lbl">Total</span></div>'+
-        '<div class="d-num"><span class="d-val dv-wait">'+wait+'</span><span class="d-lbl">Attente</span></div>'+
-        '<div class="d-num"><span class="d-val dv-ok">'+valid+'</span><span class="d-lbl">Validées</span></div>'+
+      '<div class="d-rappels">'+
+        rappel('Kulanz', waitK, 'Kulanz en attente', 'dr-kul')+
+        rappel('CCR',    waitC, 'CCR en attente',    'dr-ccr')+
+      '</div>'+
+      '<div class="d-nums d-nums-mini">'+
+        '<span>Total <b>'+total+'</b></span>'+
+        '<span>Traitées <b class="dv-ok">'+valid+'</b></span>'+
       '</div>'+
       '<div class="d-dot'+(wait>0?' w':total>0?' ok':'')+'"></div>'+
     '</div>';
@@ -2380,6 +2394,22 @@ function renderDash() {
       alert.classList.remove('on');
     }
   }
+}
+
+// Clic sur un rappel « Kulanz / CCR en attente » : site + type + file à traiter
+function dashOuvrirType(el, type) {
+  var site = el.getAttribute('data-site');
+  if (ge('f-site').value !== site) {
+    selectSite(null, site);
+  }
+  [].forEach.call(document.querySelectorAll('.page'), function(p) { p.classList.remove('active'); });
+  [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
+  G.histoMode = 'pending';
+  ge('page-histo').classList.add('active');
+  if (ge('tab-demandes')) ge('tab-demandes').classList.add('active');
+  if (ge('type-bar')) ge('type-bar').style.display = 'none';
+  setHistoType(type);
+  renderDash();
 }
 
 function dashTous() {
