@@ -393,6 +393,7 @@ function deposerDocuments(files) {
         }
         if (update.responsable) { var r = ge('sp-responsable'); if (r && !r.value) r.value = update.responsable; }
         if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier (test2)
+        if (typeof dgiDossier === 'function') dgiDossier(d);   // raccourci vers la fiche DG IDEAL
       });
     });
   }).catch(function (e) {

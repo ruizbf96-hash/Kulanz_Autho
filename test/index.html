@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214s">
+<link rel="stylesheet" href="css/app.css?v=20261214t">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -507,7 +507,22 @@
           </div>
 
           <!-- Fiche DGI (GBS) : apparaît dès que le code dommage est connu -->
-          <div class="dgi-box" id="dgi-box" style="display:none"></div>
+          <div class="dgi-box" id="dgi-box" style="display:none">
+            <div class="dgi-txt">
+              <div><strong>DG IDEAL</strong> — <span id="dgi-titre"></span></div>
+              <div class="dgi-aide">① Ouvrez le véhicule dans <b>ElsaPro</b> (châssis copié par le bouton) · ② cliquez sur le bouton <b>DGI</b> d'ElsaPro · ③ répondez ci-dessous.</div>
+              <div class="dgi-q">
+                <span class="dgi-q-l">Une DG IDEAL existe pour ce dommage ? <span class="req">*</span></span>
+                <label><input type="radio" name="dg_ideal" value="OUI" onchange="dgiReponse()"> Oui</label>
+                <label><input type="radio" name="dg_ideal" value="NON" onchange="dgiReponse()"> Non</label>
+              </div>
+              <div class="dgi-num" id="dgi-num-wrap" style="display:none">
+                <label for="dg_ideal_num">N° de la DG IDEAL <span class="req">*</span></label>
+                <input type="text" id="dg_ideal_num" name="dg_ideal_num" placeholder="Collez le n° copié dans DGI (ex. SKODA-2114-NS-DXDB)" oninput="dgiNumSaisie(this)" autocomplete="off">
+              </div>
+            </div>
+            <div class="dgi-btns"><button type="button" class="dgi-btn" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>
+          </div>
 
           <!-- Code avarie -->
           <div class="field">
@@ -980,19 +995,19 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214s"></script>
+<script src="js/data.js?v=20261214t"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214s"></script>
-<script src="js/gbs.js?v=20261214s"></script>
-<script src="js/dgi.js?v=20261214s"></script>
-<script src="js/gbs-export.js?v=20261214s"></script>
+<script src="js/app.js?v=20261214t"></script>
+<script src="js/gbs.js?v=20261214t"></script>
+<script src="js/dgi.js?v=20261214t"></script>
+<script src="js/gbs-export.js?v=20261214t"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214s"></script>
+<script src="js/ccr-suivi.js?v=20261214t"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214s"></script>
-<script src="js/ccr-crypto.js?v=20261214s"></script>
-<script src="js/ccr-depot.js?v=20261214s"></script>
-<script src="js/dcs-ocr.js?v=20261214s"></script>
+<script src="js/ccr-cle.js?v=20261214t"></script>
+<script src="js/ccr-crypto.js?v=20261214t"></script>
+<script src="js/ccr-depot.js?v=20261214t"></script>
+<script src="js/dcs-ocr.js?v=20261214t"></script>
 
 <script>
 // ══════════════════════════════════════════════════

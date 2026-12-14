@@ -1,95 +1,53 @@
 'use strict';
 // ═══════════════════════════════════════════════════════════════════
-// FICHE DGI (GBS) — depuis « Nature du dommage »
+// DG IDEAL — dans « Nature du dommage »
 //
-// Une fois le code dommage connu, le bouton ouvre GBS (gbs-garantie.fr,
-// fiches pédagogiques) avec la recherche prête : marque (d'après le châssis),
-// modèle (caractères 7-8 du châssis) et code dommage.
-// La recherche est faite par le script DGI (Tampermonkey, dépôt gbs-fiches),
-// le même que le bouton DGI d'ElsaPro : il lit l'adresse
-//   https://www.gbs-garantie.fr/worksheets#gbs=m=…&mo=…&c=…
-// Sans le script, GBS s'ouvre simplement et le code est copié pour la recherche.
+// Dès que le code dommage est connu :
+//   ① bouton « Ouvrir ElsaPro » (châssis copié) ; ② recherche avec le bouton DGI
+//   d'ElsaPro ; ③ question obligatoire « DG IDEAL : Oui / Non » et, si Oui,
+//   le n° de la DG IDEAL (collé depuis DGI).
+// La réponse est enregistrée avec la demande (Kulanz et CCR), mise dans les e-mails
+// et le récapitulatif, affichée dans le panneau TeamGarantie, et notée dans le
+// dossier de la demande quand les documents y sont enregistrés (raccourci vers la fiche).
 // ═══════════════════════════════════════════════════════════════════
-var DGI_GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
 var DGI_ELSA_URL = 'https://grp.volkswagenag.com/elsapro/';
-// Page « Portail GBS » du portail GRP (bouton « Open ») : seule entrée qui connecte GBS
-var DGI_GRP_GBS_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/application/838';
-
-// Marques GBS d'après le début du châssis (mêmes règles que le script DGI), sinon d'après le site
-function dgiMarques(chassis, site) {
-  var wmi = String(chassis || '').toUpperCase().slice(0, 3);
-  if (wmi === 'TMB') return ['SKODA'];
-  if (wmi === 'VSS') return ['SEAT', 'CUPRA'];
-  if (['WAU', 'WUA', 'TRU', 'WA1'].indexOf(wmi) !== -1) return ['AUDI'];
-  if (['WV1', 'WV2'].indexOf(wmi) !== -1) return ['VU', 'VW'];
-  if (/^W/.test(wmi)) return ['VW'];
-  var s = String(site || '').toUpperCase();
-  if (/^AUDI/.test(s)) return ['AUDI'];
-  if (/^SEAT/.test(s)) return ['SEAT', 'CUPRA'];
-  if (/^SKODA/.test(s)) return ['SKODA'];
-  return ['VW'];
-}
+var DGI_GBS_URL  = 'https://www.gbs-garantie.fr/worksheets';
 
 function dgiCode() {
   var v = (ge('dom-val') && ge('dom-val').value || '').trim().toUpperCase();
   var m = v.match(/^[A-Z0-9]{4}/);
   return m && /\d/.test(m[0]) ? m[0] : '';
 }
+function dgiActif() { return !!dgiCode(); }
 
-// Code moteur (LRM, 4 lettres) et code boîte (LBV, 3 caractères) : facultatifs, saisis dans l'encadré DGI
-G._dgiMot = G._dgiMot || ''; G._dgiBoi = G._dgiBoi || '';
-function dgiMoteur() { var v = String(G._dgiMot || '').trim().toUpperCase(); return /^[A-Z0-9]{3,4}$/.test(v) ? v : ''; }
-function dgiBoite()  { var v = String(G._dgiBoi || '').trim().toUpperCase(); return /^[A-Z0-9]{3}$/.test(v) ? v : ''; }
-function dgiSaisie(k, el) { el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k === 'e') G._dgiMot = el.value; else G._dgiBoi = el.value; }
-
-function dgiParams() {
-  var ch = (ge('chassis') && ge('chassis').value || '').trim().toUpperCase();
-  var site = ge('f-site') ? ge('f-site').value : '';
-  var p = new URLSearchParams();
-  p.set('m', dgiMarques(ch, site).join(','));
-  if (ch.length === 17) p.set('mo', ch.slice(6, 8));
-  if (dgiMoteur()) p.set('e', dgiMoteur());
-  if (dgiBoite()) p.set('b', dgiBoite());
-  p.set('c', dgiCode());
-  return p;
+// N° collé : on retire « .pdf », un éventuel chemin et les espaces
+function dgiNettoyer(v) {
+  v = String(v || '').trim();
+  v = v.replace(/^.*[\/\\]/, '').replace(/\.pdf$/i, '').replace(/\s+/g, '');
+  return v.toUpperCase();
+}
+function dgiNumSaisie(el) {
+  var c = dgiNettoyer(el.value);
+  if (c !== el.value && !/\s$/.test(el.value)) el.value = c;
+  el.classList.remove('field-error');
+}
+function dgiReponse() {
+  var oui = gr('dg_ideal') === 'OUI';
+  var w = ge('dgi-num-wrap'); if (w) w.style.display = oui ? 'block' : 'none';
+  if (!oui && ge('dg_ideal_num')) ge('dg_ideal_num').value = '';
+  var q = document.querySelector('.dgi-q'); if (q) q.classList.remove('field-error');
+  if (oui) setTimeout(function () { var i = ge('dg_ideal_num'); if (i) i.focus(); }, 50);
+}
+function dgiValeur() {
+  var r = gr('dg_ideal') || '';
+  return { dg_ideal: r, dg_ideal_num: r === 'OUI' ? dgiNettoyer(gv('dg_ideal_num')) : '' };
+}
+function dgiTexte(d) {
+  if (!d || !d.dg_ideal) return '';
+  return d.dg_ideal === 'OUI' ? 'Oui — n° ' + (d.dg_ideal_num || '?') : 'Non';
 }
 
-// Script DGI (≥ 3.8) présent sur ce poste : il le signale par data-dgi sur la page
-function dgiScript() { return document.documentElement.getAttribute('data-dgi') || ''; }
-
-function chercherDGI() {
-  var code = dgiCode();
-  if (!code) { toast('⚠ Choisissez d\'abord la pièce / le code dommage.'); return; }
-  if (dgiScript()) {
-    // Exactement comme le bouton DGI d'ElsaPro : fiches affichées ici, sinon GBS avec connexion automatique via GRP
-    var p = dgiParams(), lib = (ge('dom-lbl') && ge('dom-lbl').value) || '';
-    var d = { m: p.get('m'), mo: p.get('mo') || '', e: dgiMoteur(), b: dgiBoite(), c: code, l: lib };
-    document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
-    return;
-  }
-  var url = DGI_GBS_URL + '#gbs=' + encodeURIComponent(dgiParams().toString());
-  // onglet nommé comme celui du script DGI : les recherches suivantes réutilisent l'onglet GBS
-  var w = window.open(url, 'gbsFiches');
-  if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
-  else { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
-  try { if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {}); } catch (e) { /* ignoré */ }
-  toast('📘 Recherche des fiches DGI pour le code ' + code + ' (code copié) — si GBS affiche « déconnecté », faites ① puis ②');
-  G._dgiConnexion = 0; _dgiEtat = ''; dgiMaj();
-}
-
-// Étape 1 : connexion à GBS via le portail GRP, dans l'onglet « gbsFiches »
-// (l'étape 2 réutilise cet onglet, alors connecté)
-function connecterGBS() {
-  var w = window.open(DGI_GRP_GBS_URL, 'gbsFiches');
-  if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
-  else { toast('⚠ Le navigateur a bloqué l\'ouverture du portail GRP : autorisez les pop-ups pour ce site.'); return; }
-  G._dgiConnexion = Date.now();
-  _dgiEtat = ''; dgiMaj();
-  toast('🔑 Portail GBS ouvert : cliquez sur « Open », puis revenez ici et cliquez sur ② Chercher la fiche DGI');
-}
-
-// Ouvre ElsaPro (onglet nommé : réutilisé s'il a déjà été ouvert depuis le site)
-// et copie le châssis pour le coller dans la recherche véhicule.
+// ① ElsaPro (onglet nommé : réutilisé s'il a déjà été ouvert depuis le site) + châssis copié
 function ouvrirElsaDGI() {
   var ch = (ge('chassis') && ge('chassis').value || '').trim().toUpperCase();
   var w = window.open(DGI_ELSA_URL, 'elsapro');
@@ -99,50 +57,117 @@ function ouvrirElsaDGI() {
   toast('🔧 ElsaPro ouvert' + (ch ? ' — châssis ' + ch + ' copié : collez-le, puis cliquez sur DGI' : ' — ouvrez le véhicule puis cliquez sur DGI'));
 }
 
-// Affichage : la ligne apparaît dès que le code dommage est connu
+// Affichage : l'encadré apparaît dès que le code dommage est connu
 var _dgiEtat = '';
 function dgiMaj() {
   var box = ge('dgi-box'); if (!box) return;
   var code = dgiCode();
-  var ch = (ge('chassis') && ge('chassis').value || '').trim();
-  // autre véhicule : moteur / boîte remis à zéro
-  var chU = ch.toUpperCase();
-  if (chU !== (G._dgiCh || '')) { if (G._dgiCh) { G._dgiMot = ''; G._dgiBoi = ''; } G._dgiCh = chU; }
-  var etat = code + '|' + ch + '|' + (ge('f-site') ? ge('f-site').value : '') + '|' + dgiScript();
+  var lib = (ge('dom-lbl') && ge('dom-lbl').value) || '';
+  var etat = code + '|' + lib;
   if (etat === _dgiEtat) return;
   _dgiEtat = etat;
-  if (!code) { box.style.display = 'none'; return; }
-  var lib = (ge('dom-lbl') && ge('dom-lbl').value) || '';
-  var mq = dgiMarques(ch, ge('f-site') ? ge('f-site').value : '').join(' / ');
-  box.style.display = 'flex';
-  box.innerHTML = '<div class="dgi-txt"><strong>Fiche DGI (GBS)</strong> — code dommage <b>' + esc(code) + '</b>'
-    + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq)
-    + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div>'
-    + '<div class="dgi-veh"><span>Modèle <b>' + esc(ch.length === 17 ? ch.slice(6, 8).toUpperCase() : '—') + '</b> <small>(châssis)</small></span>'
-    + '<label>Code moteur <input type="text" maxlength="4" placeholder="ex. DXDB" value="' + esc(G._dgiMot) + '" oninput="dgiSaisie(\'e\',this)"></label>'
-    + '<label>Code boîte <input type="text" maxlength="3" placeholder="ex. VHQ" value="' + esc(G._dgiBoi) + '" oninput="dgiSaisie(\'b\',this)"></label></div>'
-    + '<div class="dgi-aide">Moteur et boîte : en-tête véhicule d\'ElsaPro ou carte de données du véhicule. Facultatifs : vides, toutes les fiches du code et du modèle sont proposées.</div>'
-    + (dgiScript()
-      ? '<div class="dgi-ok">✔ Script DGI v' + esc(dgiScript()) + ' actif : même recherche que le bouton DGI d\'ElsaPro (connexion GBS automatique).</div></div>'
-        + '<div class="dgi-btns"><button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>'
-        + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>'
-      : '<div class="dgi-note">ℹ Pour que ce bouton fonctionne comme le bouton <b>DGI</b> d\'ElsaPro (connexion GBS automatique), '
-        + 'le script DGI doit être en <b>version 3.8 ou plus</b>. En attendant : si GBS affiche « déconnecté », cliquez sur <b>① Se connecter à GBS</b>, '
-        + 'puis <b>« Open »</b> dans le portail, revenez ici et cliquez sur <b>② Chercher la fiche DGI</b>.</div></div>'
-        + '<div class="dgi-btns">'
-        + '<button type="button" class="dgi-btn dgi-btn2" onclick="connecterGBS()">🔑 ① Se connecter à GBS</button>'
-        + '<button type="button" class="dgi-btn' + (G._dgiConnexion ? ' dgi-pulse' : '') + '" onclick="chercherDGI()">📘 ② Chercher la fiche DGI</button>'
-        + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>');
+  box.style.display = code ? 'flex' : 'none';
+  var t = ge('dgi-titre'); if (t) t.innerHTML = 'code dommage <b>' + esc(code) + '</b>' + (lib ? ' · ' + esc(lib) : '');
 }
 document.addEventListener('DOMContentLoaded', function () {
   dgiMaj();
   setInterval(dgiMaj, 700);   // le code dommage change par plusieurs chemins (pièce, saisie, copie, brouillon)
 });
 
-// Moteur / boîte enregistrés avec la demande et restaurés à la réouverture
+// ── Enregistrement, réouverture, e-mails ────────────────────────────
 (function () {
   var _snap = formSnapshot;
-  formSnapshot = function () { var b = _snap.apply(this, arguments); b.code_moteur = dgiMoteur(); b.code_boite = dgiBoite(); return b; };
+  formSnapshot = function () {
+    var b = _snap.apply(this, arguments);
+    if (dgiActif()) { var v = dgiValeur(); b.dg_ideal = v.dg_ideal; b.dg_ideal_num = v.dg_ideal_num; }
+    else { b.dg_ideal = ''; b.dg_ideal_num = ''; }
+    return b;
+  };
   var _fill = fillFormFromRecord;
-  fillFormFromRecord = function (b) { _fill.apply(this, arguments); G._dgiCh = String((b && b.chassis) || '').trim().toUpperCase(); G._dgiMot = (b && b.code_moteur) || ''; G._dgiBoi = (b && b.code_boite) || ''; _dgiEtat = ''; dgiMaj(); };
+  fillFormFromRecord = function (b) {
+    _fill.apply(this, arguments);
+    [].forEach.call(document.querySelectorAll('[name="dg_ideal"]'), function (r) { r.checked = !!b && r.value === b.dg_ideal; });
+    if (ge('dg_ideal_num')) ge('dg_ideal_num').value = (b && b.dg_ideal_num) || '';
+    dgiReponse(); _dgiEtat = ''; dgiMaj();
+  };
+  var _collect = collectData;
+  collectData = function () {
+    var d = _collect.apply(this, arguments);
+    if (dgiActif()) {
+      var t = dgiTexte(dgiValeur()), i = -1;
+      d.fields.forEach(function (f, k) { if (f.l === 'Code dommage') i = k; });
+      d.fields.splice(i + 1, 0, { l: 'DG IDEAL', v: t });
+    }
+    return d;
+  };
+  // Contrôle avant l'envoi : réponse obligatoire (et n° si Oui)
+  var _envoyer = envoyerFormulaire;
+  envoyerFormulaire = function (confirme) {
+    if (dgiActif()) {
+      var v = dgiValeur();
+      if (!v.dg_ideal) {
+        var q = document.querySelector('.dgi-q'); if (q) q.classList.add('field-error');
+        alert('⚠ DG IDEAL : indiquez si une DG IDEAL existe pour ce dommage (Oui / Non).\n\nCliquez sur « Ouvrir ElsaPro », ouvrez le véhicule et cherchez avec le bouton DGI.');
+        try { ge('dgi-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignoré */ }
+        return;
+      }
+      if (v.dg_ideal === 'OUI' && !v.dg_ideal_num) {
+        var n = ge('dg_ideal_num'); if (n) { n.classList.add('field-error'); n.focus(); }
+        alert('⚠ DG IDEAL : collez le n° de la DG IDEAL trouvée avec le bouton DGI d\'ElsaPro.');
+        return;
+      }
+    }
+    return _envoyer.apply(this, arguments);
+  };
+  // Nouvelle demande : on efface la réponse
+  if (typeof nouvelleDemande === 'function') {
+    var _nv = nouvelleDemande;
+    nouvelleDemande = function () {
+      var r = _nv.apply(this, arguments);
+      [].forEach.call(document.querySelectorAll('[name="dg_ideal"]'), function (x) { x.checked = false; });
+      if (ge('dg_ideal_num')) ge('dg_ideal_num').value = '';
+      dgiReponse(); _dgiEtat = ''; dgiMaj();
+      return r;
+    };
+  }
 })();
+
+// ── Panneau TeamGarantie : ligne DG IDEAL ───────────────────────────
+(function () {
+  var _open = openSP;
+  openSP = function () {
+    var r = _open.apply(this, arguments);
+    try {
+      var d = getDemandeById(G.activeId), sec = ge('sp-dgi-sec');
+      if (!sec) {
+        var k = ge('sp-kulanz-sec');
+        if (k) { sec = document.createElement('div'); sec.className = 'sp-sec'; sec.id = 'sp-dgi-sec'; k.parentNode.insertBefore(sec, k); }
+      }
+      if (sec) {
+        var t = dgiTexte(d);
+        sec.style.display = t ? 'block' : 'none';
+        if (t) sec.innerHTML = '<div class="sp-sec-title">DG IDEAL</div><div class="dgi-sp ' + (d.dg_ideal === 'OUI' ? 'oui' : 'non') + '">'
+          + (d.dg_ideal === 'OUI' ? '📘 <b>' + esc(d.dg_ideal_num || '?') + '</b>' : 'Pas de DG IDEAL pour ce dommage') + '</div>';
+      }
+    } catch (e) { console.warn('Bloc DG IDEAL:', e); }
+    return r;
+  };
+})();
+
+// ── Dossier de la demande : raccourci vers la fiche DG IDEAL ────────
+// Appelé après l'enregistrement des documents (dépôt / archivage), comme le fichier GBS.
+function dgiDossier(d) {
+  if (!d || d.dg_ideal !== 'OUI' || !d.dg_ideal_num || G.role !== 'team' || typeof ouvrirSousDossier !== 'function') return Promise.resolve(false);
+  var nom = nomPropre('DG IDEAL ' + d.dg_ideal_num) + '.url';
+  var dir;
+  return ouvrirSousDossier(d, true).then(function (h) {
+    dir = h;
+    return dir.getFileHandle(nom).then(function () { return true; }, function () { return false; });
+  }).then(function (existe) {
+    if (existe) return false;
+    var contenu = '[InternetShortcut]\r\nURL=' + DGI_GBS_URL + '/' + encodeURIComponent(d.dg_ideal_num) + '.pdf\r\n';
+    return dir.getFileHandle(nom, { create: true }).then(function (fh) { return fh.createWritable(); })
+      .then(function (w) { return w.write(new Blob([contenu], { type: 'text/plain' })).then(function () { return w.close(); }); })
+      .then(function () { return true; });
+  }).catch(function (e) { console.warn('DG IDEAL dossier:', e); return false; });
+}
