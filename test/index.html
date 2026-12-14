@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214e">
+<link rel="stylesheet" href="css/app.css?v=20261214f">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -317,6 +317,10 @@
             <label>Date de l'OR <span class="req">*</span></label>
             <input type="date" name="date_or" oninput="saveDraft()">
           </div>
+          <div class="field">
+            <label>Date de mise en circulation <span class="opt">(âge du véhicule — outil GBS)</span></label>
+            <input type="date" name="date_mec" oninput="saveDraft()">
+          </div>
           <div class="field" id="site-field" style="display:none">
             <label>Site</label>
             <input type="text" id="site-display" readonly>
@@ -535,6 +539,7 @@
       <div class="f-head"><div class="f-num">3</div><div class="f-title">Prérequis CCR</div></div>
       <div class="f-body">
         <div class="info-box">Une demande <strong>KULANZ</strong> doit avoir été effectuée avant toute demande CCR.</div>
+        <div id="ccr-kulanz-resume" class="gbs-resume"></div>
         <div class="field"><label>Demande KULANZ effectuée ?</label>
           <div class="radio-g"><label class="r-item"><input type="radio" name="kulanz_done" value="OUI"> Oui – joindre la KULANZ</label><label class="r-item"><input type="radio" name="kulanz_done" value="NON"> Non – effectuer d'abord</label></div>
         </div>
@@ -969,16 +974,18 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214e"></script>
+<script src="js/data.js?v=20261214f"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214e"></script>
+<script src="js/app.js?v=20261214f"></script>
+<script src="js/gbs.js?v=20261214f"></script>
+<script src="js/gbs-export.js?v=20261214f"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214e"></script>
+<script src="js/ccr-suivi.js?v=20261214f"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214e"></script>
-<script src="js/ccr-crypto.js?v=20261214e"></script>
-<script src="js/ccr-depot.js?v=20261214e"></script>
-<script src="js/dcs-ocr.js?v=20261214e"></script>
+<script src="js/ccr-cle.js?v=20261214f"></script>
+<script src="js/ccr-crypto.js?v=20261214f"></script>
+<script src="js/ccr-depot.js?v=20261214f"></script>
+<script src="js/dcs-ocr.js?v=20261214f"></script>
 
 <script>
 // ══════════════════════════════════════════════════

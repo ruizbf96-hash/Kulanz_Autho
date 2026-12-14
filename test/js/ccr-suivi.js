@@ -27,10 +27,10 @@ var RESP_PAR_EMAIL = {
 };
 
 // ── Mode test ────────────────────────────────────────────────────────
-// Actif si l'adresse contient ?test=1 ou si le site est servi depuis /test/.
+// Actif si l'adresse contient ?test=1 ou si le site est servi depuis /test/ ou /test2/.
 // Les données vont dans « demandes_test » (jamais dans les vraies demandes),
 // les objets de mail commencent par [TEST] et aucune notification Web3Forms n'est envoyée.
-G.test = /[?&]test=1\b/.test(location.search) || /\/test\//.test(location.pathname);
+G.test = /[?&]test=1\b/.test(location.search) || /\/test2?\//.test(location.pathname);
 function nomNoeudDemandes() { return G.test ? 'demandes_test' : 'demandes'; }
 
 function afficherBandeauTest() {
