@@ -2654,32 +2654,32 @@ function openSP(id) {
   setText('sp-ava',     (d.ava_code ? d.ava_code + (d.ava_lbl ? ' — '+d.ava_lbl : '') : ''));
   setText('sp-date',    d.date);
 
-  // Vérifications KULANZ (réponses du demandeur) — uniquement pour les demandes Kulanz
+  // Vérifications KULANZ / CIG (réponses du demandeur + résultat de l'outil GBS) ; résumé pour une CCR
   var ksec = ge('sp-kulanz-sec');
   var klist = ge('sp-kulanz-list');
   if (ksec && klist) {
+    var _kt = ksec.querySelector('.sp-sec-title');
+    var ligne = function(l, v, color) {
+      return '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line,#eee)">'
+        + '<span style="color:#555">' + esc(l) + '</span><strong style="' + (color ? 'color:' + color + ';' : '') + 'text-align:right">' + esc(v) + '</strong></div>';
+    };
     if (d.type === 'Kulanz') {
-      var brandK = SITE_BRAND[d.site] || 'VW';
-      var qs = KULANZ_BY_BRAND[brandK] || KULANZ_BY_BRAND['VW'];
+      if (_kt) _kt.textContent = 'Vérifications KULANZ / CIG';
       var rows = '';
-      qs.forEach(function(q) {
-        var val = d['k_'+q.name];
-        if (val === undefined || val === null || val === '') return; // non répondu : on saute
-        // Couleur : rouge si réponse NOK, vert sinon
-        var isNok = (q.nok && val === q.nok);
-        var color = isNok ? 'var(--red,#c0392b)' : 'var(--green,#0B7A6E)';
-        rows += '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line,#eee)">'
-              + '<span style="color:#555">' + esc(q.label) + '</span>'
-              + '<strong style="color:'+color+';white-space:nowrap">' + esc(val) + '</strong></div>';
-        if (q.name === 'tpi' && val === 'OUI' && d.num_tpi) {
-          rows += '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid var(--line,#eee)">'
-                + '<span style="color:#555">N° TPI</span><strong>' + esc(d.num_tpi) + '</strong></div>';
-        }
-      });
-      if (d.num_tpi && rows.indexOf('N° TPI')===-1) {
-        rows += '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0"><span style="color:#555">N° TPI</span><strong>'+esc(d.num_tpi)+'</strong></div>';
-      }
+      if (d.gbs && typeof gbsResultatHtml === 'function') rows += gbsResultatHtml({ onglet: d.gbs.onglet, etat: d.gbs.etat, cols: d.gbs.cols || [], age: d.gbs.age, incoherences: [], manquantes: [], etudeCCR: false }, true);
+      if (d.date_mec) rows += ligne('Date de mise en circulation', d.date_mec);
+      var lignesK = (typeof gbsLignesDemande === 'function') ? gbsLignesDemande(d) : [];
+      lignesK.forEach(function(x) { rows += ligne(x.l, x.v, x.nok ? 'var(--red,#c0392b)' : ''); });
+      if (d.num_tpi) rows += ligne('N° TPI', d.num_tpi);
       klist.innerHTML = rows || '<span style="color:#999">Aucune réponse enregistrée.</span>';
+      ksec.style.display = 'block';
+    } else if (d.ccr_kulanz && d.ccr_kulanz.resultat && typeof gbsResultatHtml === 'function') {
+      if (_kt) _kt.textContent = 'Résumé Kulanz / CIG';
+      var rk = d.ccr_kulanz.resultat;
+      var rowsC = '<div style="color:#555;margin-bottom:4px">' + esc(d.ccr_kulanz.ref || '') + '</div>'
+        + gbsResultatHtml({ onglet: rk.onglet, etat: rk.etat, cols: rk.cols || [], age: rk.age, incoherences: [], manquantes: [], etudeCCR: false }, true);
+      (d.ccr_kulanz.lignes || []).forEach(function(x) { rowsC += ligne(x.l, x.v); });
+      klist.innerHTML = rowsC;
       ksec.style.display = 'block';
     } else {
       ksec.style.display = 'none';

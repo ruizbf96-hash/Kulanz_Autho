@@ -250,6 +250,7 @@ var DCS_CHAMPS = [
   { k: 'chassis',    nom: 'chassis',          l: 'Châssis' },
   { k: 'or',         nom: 'or_number',        l: 'N° OR' },
   { k: 'km',         nom: 'kilometrage',      l: 'Kilométrage' },
+  { k: 'date_liv',   nom: 'date_mec',         l: 'Mise en circulation (livraison)' },
   { k: 'conseiller', nom: 'conseiller_client', l: 'Conseiller (CCS)' },
   { k: 'plainte',    nom: 'plainte_client',   l: 'Plainte client', long: true },
   { k: 'ref_piece',  nom: 'ref_piece',        l: 'Référence pièce' },
@@ -297,12 +298,17 @@ function dcsAppliquer() {
     if (!cb || !cb.checked || !el || !el.value.trim()) return;
     var cible = document.querySelector('#mainForm [name="' + c.nom + '"]');
     if (!cible) return;
-    sv(c.nom, el.value.trim()); n++;
+    var val = el.value.trim();
+    // Champ date du formulaire : JJ/MM/AAAA → AAAA-MM-JJ
+    var md = c.nom === 'date_mec' && val.match(/^(\d{2})[\/.\-](\d{2})[\/.\-](\d{4})$/);
+    if (md) val = md[3] + '-' + md[2] + '-' + md[1];
+    sv(c.nom, val); n++;
   });
   if (ge('chassis')) onChassis(ge('chassis'));
   if (ge('or-num')) onOR(ge('or-num'));
   if (ge('iq-num') && ge('iq-num').value) onIqInput(ge('iq-num'));
   var ac = ge('chassis-ac'); if (ac) ac.classList.remove('open');
+  if (typeof checkKulanzNok === 'function') checkKulanzNok();
   if (typeof saveDraft === 'function') saveDraft();
   if (typeof updateFormProgress === 'function') updateFormProgress();
   fermerDCS();

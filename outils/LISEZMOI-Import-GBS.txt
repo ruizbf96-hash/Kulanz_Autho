@@ -1,0 +1,40 @@
+TEAM GARANTIE GEA — Remplir l'outil GBS 1971 depuis le site
+=============================================================
+
+Principe
+--------
+1. Sur le site (version test2), dans la fiche d'une demande Kulanz ou CCR,
+   bouton « 📤 Préparer pour Excel ».
+   Le site écrit un petit fichier dans  V:\GARANTIE\Demandes CCR\Import\
+   (la première fois, choisissez le dossier V:\GARANTIE\Demandes CCR).
+2. Dans Excel, ouvrez « Import demande CCR.xlsm » (rangé dans
+   V:\GARANTIE\Demandes CCR, à côté de l'outil GBS) et cliquez sur « Importer ».
+3. La macro ouvre la version la PLUS RÉCENTE de l'outil GBS 1971 du dossier
+   (ou celle déjà ouverte), choisit l'onglet de la marque et remplit les
+   cellules jaunes. Le fichier importé part dans Import\Traités.
+4. Vérifiez, cochez l'engagement « 0. », faites la capture d'écran pour DISS.
+
+L'outil GBS n'est jamais modifié par la macro : quand il est mis à jour,
+déposez simplement la nouvelle version dans le dossier. La macro retrouve
+les lignes par leur libellé (« 4a. », « Kilom… ») ; si un libellé change,
+elle affiche la ligne qu'elle n'a pas trouvée.
+
+Création du classeur « Import demande CCR.xlsm » (une seule fois)
+-----------------------------------------------------------------
+1. Excel > Nouveau classeur vide.
+2. Alt + F11 (éditeur VBA) > Fichier > Importer un fichier…
+   > choisir ImportDemandeCCR.bas
+3. Fermer l'éditeur. Dans la feuille, insérer un bouton :
+   Développeur > Insérer > Bouton (contrôle de formulaire)
+   > macro « ImporterDemandeCCR », texte « Importer ».
+   (Si l'onglet Développeur n'apparaît pas : Fichier > Options >
+    Personnaliser le ruban > cocher Développeur.)
+4. Fichier > Enregistrer sous > V:\GARANTIE\Demandes CCR\
+   nom « Import demande CCR », type « Classeur Excel prenant en charge
+   les macros (*.xlsm) ».
+
+Sécurité des macros
+-------------------
+Si Excel bloque les macros de ce classeur : clic droit sur le fichier >
+Propriétés > cocher « Débloquer », ou demander au service informatique
+d'ajouter V:\GARANTIE\Demandes CCR aux « emplacements approuvés ».
