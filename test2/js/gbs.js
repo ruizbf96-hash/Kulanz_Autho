@@ -356,6 +356,7 @@ function gbsMajAffichage() {
 // ── Présentation du questionnaire : liste (question à gauche, réponses à droite) ──
 function kqPresentation() {
   var zone = ge('kulanz-questions'); if (zone) zone.classList.add('kq-b');
+  try { localStorage.removeItem('gea_kq'); } catch (e) { /* ancien choix A / B / Actuelle : n'existe plus */ }
 }
 function kqProgression() {
   var zone = ge('kulanz-questions'), el = ge('kq-prog'); if (!zone || !el) return;
