@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214m">
+<link rel="stylesheet" href="css/app.css?v=20261214n">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -243,16 +243,11 @@
     <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
     <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
     <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique <span id="tab-histo-cnt"></span></button>
-  </div>
-
-  <!-- Barre de la liste (Demandes / Historique) : fixe, sous les onglets -->
-  <div class="barre-liste" id="barre-liste" style="display:none">
-    <div class="histo-head">
-    <div class="histo-title" id="histo-title">Historique des demandes</div>
-    <div class="histo-filters">
-      <input type="text" id="f-search" oninput="renderHisto()" placeholder="🔍 Châssis, OR, conseiller…"
+    <!-- Recherche et filtres : fixes, à droite des onglets -->
+    <div class="histo-filters nav-filtres" id="nav-filtres">
+      <input type="text" id="f-search" oninput="filtreListe()" placeholder="🔍 Châssis, OR, conseiller…"
         style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
-      <select id="f-stat-sel" onchange="renderHisto()">
+      <select id="f-stat-sel" onchange="filtreListe()">
         <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
       </select>
       <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
@@ -262,6 +257,12 @@
       <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
       <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
     </div>
+  </div>
+
+  <!-- Barre de la liste (Demandes / Historique) : fixe, sous les onglets -->
+  <div class="barre-liste" id="barre-liste" style="display:none">
+    <div class="histo-head">
+    <div class="histo-title" id="histo-title">Historique des demandes</div>
   </div>
   </div>
 
@@ -976,18 +977,18 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214m"></script>
+<script src="js/data.js?v=20261214n"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214m"></script>
-<script src="js/gbs.js?v=20261214m"></script>
-<script src="js/gbs-export.js?v=20261214m"></script>
+<script src="js/app.js?v=20261214n"></script>
+<script src="js/gbs.js?v=20261214n"></script>
+<script src="js/gbs-export.js?v=20261214n"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214m"></script>
+<script src="js/ccr-suivi.js?v=20261214n"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214m"></script>
-<script src="js/ccr-crypto.js?v=20261214m"></script>
-<script src="js/ccr-depot.js?v=20261214m"></script>
-<script src="js/dcs-ocr.js?v=20261214m"></script>
+<script src="js/ccr-cle.js?v=20261214n"></script>
+<script src="js/ccr-crypto.js?v=20261214n"></script>
+<script src="js/ccr-depot.js?v=20261214n"></script>
+<script src="js/dcs-ocr.js?v=20261214n"></script>
 
 <script>
 // ══════════════════════════════════════════════════
