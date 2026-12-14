@@ -46,9 +46,19 @@ function dgiParams() {
   return p;
 }
 
+// Script DGI (≥ 3.8) présent sur ce poste : il le signale par data-dgi sur la page
+function dgiScript() { return document.documentElement.getAttribute('data-dgi') || ''; }
+
 function chercherDGI() {
   var code = dgiCode();
   if (!code) { toast('⚠ Choisissez d\'abord la pièce / le code dommage.'); return; }
+  if (dgiScript()) {
+    // Exactement comme le bouton DGI d'ElsaPro : fiches affichées ici, sinon GBS avec connexion automatique via GRP
+    var p = dgiParams(), lib = (ge('dom-lbl') && ge('dom-lbl').value) || '';
+    var d = { m: p.get('m'), mo: p.get('mo') || '', c: code, l: lib };
+    document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
+    return;
+  }
   var url = DGI_GBS_URL + '#gbs=' + encodeURIComponent(dgiParams().toString());
   // onglet nommé comme celui du script DGI : les recherches suivantes réutilisent l'onglet GBS
   var w = window.open(url, 'gbsFiches');
@@ -87,7 +97,7 @@ function dgiMaj() {
   var box = ge('dgi-box'); if (!box) return;
   var code = dgiCode();
   var ch = (ge('chassis') && ge('chassis').value || '').trim();
-  var etat = code + '|' + ch + '|' + (ge('f-site') ? ge('f-site').value : '');
+  var etat = code + '|' + ch + '|' + (ge('f-site') ? ge('f-site').value : '') + '|' + dgiScript();
   if (etat === _dgiEtat) return;
   _dgiEtat = etat;
   if (!code) { box.style.display = 'none'; return; }
@@ -97,13 +107,17 @@ function dgiMaj() {
   box.innerHTML = '<div class="dgi-txt"><strong>Fiche DGI (GBS)</strong> — code dommage <b>' + esc(code) + '</b>'
     + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq) + (ch.length === 17 ? ' · modèle ' + esc(ch.slice(6, 8).toUpperCase()) : '')
     + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div>'
-    + '<div class="dgi-note">ℹ GBS ne s\'ouvre connecté que depuis le portail GRP. Si GBS affiche « déconnecté » : '
-    + 'cliquez sur <b>① Se connecter à GBS</b>, puis sur <b>« Open »</b> dans le portail, revenez ici et cliquez sur <b>② Chercher la fiche DGI</b>. '
-    + 'Une fois connecté, ② suffit. Le plus complet (moteur et boîte pris en compte) : le bouton <b>DGI</b> dans ElsaPro.</div></div>'
-    + '<div class="dgi-btns">'
-    + '<button type="button" class="dgi-btn dgi-btn2" onclick="connecterGBS()">🔑 ① Se connecter à GBS</button>'
-    + '<button type="button" class="dgi-btn' + (G._dgiConnexion ? ' dgi-pulse' : '') + '" onclick="chercherDGI()">📘 ② Chercher la fiche DGI</button>'
-    + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>';
+    + (dgiScript()
+      ? '<div class="dgi-ok">✔ Script DGI v' + esc(dgiScript()) + ' actif : même recherche que le bouton DGI d\'ElsaPro (connexion GBS automatique).</div></div>'
+        + '<div class="dgi-btns"><button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>'
+        + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>'
+      : '<div class="dgi-note">ℹ Pour que ce bouton fonctionne comme le bouton <b>DGI</b> d\'ElsaPro (connexion GBS automatique), '
+        + 'le script DGI doit être en <b>version 3.8 ou plus</b>. En attendant : si GBS affiche « déconnecté », cliquez sur <b>① Se connecter à GBS</b>, '
+        + 'puis <b>« Open »</b> dans le portail, revenez ici et cliquez sur <b>② Chercher la fiche DGI</b>.</div></div>'
+        + '<div class="dgi-btns">'
+        + '<button type="button" class="dgi-btn dgi-btn2" onclick="connecterGBS()">🔑 ① Se connecter à GBS</button>'
+        + '<button type="button" class="dgi-btn' + (G._dgiConnexion ? ' dgi-pulse' : '') + '" onclick="chercherDGI()">📘 ② Chercher la fiche DGI</button>'
+        + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>');
 }
 document.addEventListener('DOMContentLoaded', function () {
   dgiMaj();
