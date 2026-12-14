@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214n">
+<link rel="stylesheet" href="css/app.css?v=20261214o">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -506,6 +506,9 @@
             <span class="hint" id="ss-dom-hint"></span>
           </div>
 
+          <!-- Fiche DGI (GBS) : apparaît dès que le code dommage est connu -->
+          <div class="dgi-box" id="dgi-box" style="display:none"></div>
+
           <!-- Code avarie -->
           <div class="field">
             <label>Code avarie <span class="req">*</span></label>
@@ -977,18 +980,19 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214n"></script>
+<script src="js/data.js?v=20261214o"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214n"></script>
-<script src="js/gbs.js?v=20261214n"></script>
-<script src="js/gbs-export.js?v=20261214n"></script>
+<script src="js/app.js?v=20261214o"></script>
+<script src="js/gbs.js?v=20261214o"></script>
+<script src="js/dgi.js?v=20261214o"></script>
+<script src="js/gbs-export.js?v=20261214o"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214n"></script>
+<script src="js/ccr-suivi.js?v=20261214o"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214n"></script>
-<script src="js/ccr-crypto.js?v=20261214n"></script>
-<script src="js/ccr-depot.js?v=20261214n"></script>
-<script src="js/dcs-ocr.js?v=20261214n"></script>
+<script src="js/ccr-cle.js?v=20261214o"></script>
+<script src="js/ccr-crypto.js?v=20261214o"></script>
+<script src="js/ccr-depot.js?v=20261214o"></script>
+<script src="js/dcs-ocr.js?v=20261214o"></script>
 
 <script>
 // ══════════════════════════════════════════════════
