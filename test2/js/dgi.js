@@ -12,6 +12,8 @@
 // ═══════════════════════════════════════════════════════════════════
 var DGI_GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
 var DGI_ELSA_URL = 'https://grp.volkswagenag.com/elsapro/';
+// Page « Portail GBS » du portail GRP (bouton « Open ») : seule entrée qui connecte GBS
+var DGI_GRP_GBS_URL = 'https://grp.global.volkswagenag.com/gui/eu-west-1/application/838';
 
 // Marques GBS d'après le début du châssis (mêmes règles que le script DGI), sinon d'après le site
 function dgiMarques(chassis, site) {
@@ -53,7 +55,19 @@ function chercherDGI() {
   if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
   else { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
   try { if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {}); } catch (e) { /* ignoré */ }
-  toast('📘 GBS ouvert — recherche des fiches DGI pour le code ' + code + ' (code copié)');
+  toast('📘 Recherche des fiches DGI pour le code ' + code + ' (code copié) — si GBS affiche « déconnecté », faites ① puis ②');
+  G._dgiConnexion = 0; _dgiEtat = ''; dgiMaj();
+}
+
+// Étape 1 : connexion à GBS via le portail GRP, dans l'onglet « gbsFiches »
+// (l'étape 2 réutilise cet onglet, alors connecté)
+function connecterGBS() {
+  var w = window.open(DGI_GRP_GBS_URL, 'gbsFiches');
+  if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
+  else { toast('⚠ Le navigateur a bloqué l\'ouverture du portail GRP : autorisez les pop-ups pour ce site.'); return; }
+  G._dgiConnexion = Date.now();
+  _dgiEtat = ''; dgiMaj();
+  toast('🔑 Portail GBS ouvert : cliquez sur « Open », puis revenez ici et cliquez sur ② Chercher la fiche DGI');
 }
 
 // Ouvre ElsaPro (onglet nommé : réutilisé s'il a déjà été ouvert depuis le site)
@@ -83,10 +97,13 @@ function dgiMaj() {
   box.innerHTML = '<div class="dgi-txt"><strong>Fiche DGI (GBS)</strong> — code dommage <b>' + esc(code) + '</b>'
     + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq) + (ch.length === 17 ? ' · modèle ' + esc(ch.slice(6, 8).toUpperCase()) : '')
     + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div>'
-    + '<div class="dgi-note">ℹ Soyez <b>connecté à GBS</b> avant de cliquer (sinon la recherche est perdue à la connexion : recliquez une fois connecté). '
-    + 'Autre solution, la plus complète (moteur et boîte pris en compte) : <b>ouvrez le véhicule dans ElsaPro</b> et cliquez sur son bouton <b>DGI</b>.</div></div>'
-    + '<div class="dgi-btns"><button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>'
-    + '<button type="button" class="dgi-btn dgi-btn2" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>';
+    + '<div class="dgi-note">ℹ GBS ne s\'ouvre connecté que depuis le portail GRP. Si GBS affiche « déconnecté » : '
+    + 'cliquez sur <b>① Se connecter à GBS</b>, puis sur <b>« Open »</b> dans le portail, revenez ici et cliquez sur <b>② Chercher la fiche DGI</b>. '
+    + 'Une fois connecté, ② suffit. Le plus complet (moteur et boîte pris en compte) : le bouton <b>DGI</b> dans ElsaPro.</div></div>'
+    + '<div class="dgi-btns">'
+    + '<button type="button" class="dgi-btn dgi-btn2" onclick="connecterGBS()">🔑 ① Se connecter à GBS</button>'
+    + '<button type="button" class="dgi-btn' + (G._dgiConnexion ? ' dgi-pulse' : '') + '" onclick="chercherDGI()">📘 ② Chercher la fiche DGI</button>'
+    + '<button type="button" class="dgi-btn dgi-btn3" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>';
 }
 document.addEventListener('DOMContentLoaded', function () {
   dgiMaj();
