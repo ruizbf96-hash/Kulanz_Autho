@@ -807,3 +807,6 @@ th:first-child{border-left:3px solid var(--accent)}
 #btn-copy-kulanz:hover{background:#EAF0FA;border-style:solid}
 #btn-copy-kulanz .cp-fleche{font-size:14px;transition:transform .18s}
 #btn-copy-kulanz:hover .cp-fleche{transform:translateX(3px)}
+.cle-emp{margin-top:6px;font-size:12px;line-height:1.45;padding:6px 8px;border-radius:7px}
+.cle-emp.ok{background:#E3F4F0;color:#0B7A6E}
+.cle-emp.ko{background:#FDF3E4;color:#8a4b00}
