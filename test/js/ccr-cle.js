@@ -10,5 +10,5 @@
 // l'ancien fonctionnement (documents par e-mail) reste en place.
 // Pour l'activer : remplacez null par le texte affiché par cle-ccr.html.
 // ═══════════════════════════════════════════════════════════════════
-// Clé de TEST (empreinte 2DCCC488) — clé privée sur V:\GARANTIE\CCR_TEST
-var CCR_CLE_PUBLIQUE = "{\"kty\":\"RSA\",\"n\":\"uMLg4ARXkLsCzycHDHIHdpWFKAtDaVu6ZnSF7ZvmE40jodev90Pc_QcOsWrfKSPvzAvFDaAOtfI7I2QoQUW3RkrFknOdJFssoBu4tNhG0jvS44BI2PNXLspHjqCIskAyxKGA_ZHM9AT8nDXXtO5qA5C6nM93u-TVglwyVAbBY0AqANBmxWz3vhaHA7zNMO9uIC7oq9jn5C_Do4FB2kBjAIZH1RDHnteCpfzJXyvYLFkeNrNbBlPSBfSYHIybC2iOAQ3IQwFZhsuN09uzAB3cZ9WYxk7jkVgXJDJ9DXWEGCrjkbeBBZLDGyu0qwDpFv11amXn5ERevt2Yg6c43aQrMDEHPCfylOKK6cj9DqRWeCG8jeVRkXgLUZIF8EoQNobDm0KuRNbS5oA6kpQTlgdavdTPyUXZhYtwPR7ptcZK8sK6NKGluy6DunBEh7SeAIk4wDpInRrkZ3KE0rZVLPc-k-dicCpKh6-qOYGnz9dTHt1J2Y1PD2TWbs1mLwJW2wEn\",\"e\":\"AQAB\",\"alg\":\"RSA-OAEP-256\"}";
+// Clé de TEST (empreinte 0F3BC8AE) — clé privée sur V:\GARANTIE\CCR_TEST
+var CCR_CLE_PUBLIQUE = "{\"kty\":\"RSA\",\"n\":\"zieTcbkOEwLWBQn4IHKYBBUGGPosvkN0lsQIUucc_US0tXiuJGv5mM8jXpV8nWyr6Cs8JEwL9XCfRSO6rL2qDplkDDjTBnZITMJc9PCHW4ItvLJw9oTINc1ItuEgcO4Yc39XnIYm5__NmAePPPNLOgvpxpWdLefOw_y2F9f7KqmLNv_puPFHiu_QTPrYFXxP3qSbVy9IhF9sev1qD9lbbvj3flS7on_KHKyDrO4EgTjEsA9cs40-zF8SGx2Flj39FARxhhp5cjE2XU1Yc9krKcK-ZVNtvxDxpY_XrVtGz9RWDKQIqmMtcaSdlXuHPt0-U0dd4OvIp-2b2Vghp6nRfz8xz3znkGqcmj1YSRmpv1JQPviYN-KK_HJEHRNGcbQq4go8eJH7BXWUbxrzNS6IuQQrsg-uTQKf8RCi8LPfvRm2yxobsydUzl-fX0zKPTx-rLjzDKwBGlLUio6iRLONF9h6i6WtnVbVoGyx3yDJvK4WTvGLlr9uY6nwDvDcwXjj\",\"e\":\"AQAB\",\"alg\":\"RSA-OAEP-256\"}";
