@@ -262,10 +262,26 @@ var CCR_SOUS_DOSSIER_ANNEE = false; // true → ajoute un dossier <année> sous 
 function dossierSite(site) {
   return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').toUpperCase());
 }
+// Référence utilisée pour le NOM DU DOSSIER : celle de la CCR, sinon une référence
+// au même format pour les autres demandes (Kulanz) → KUL-aammjj-XXX.
+// Tous les dossiers ont ainsi le même nom : <réf>_OR<n>_<châssis>.
+function refDossier(d) {
+  var r = refDemande(d);
+  if (r) return r;
+  var ts = tsCreation(d);
+  var pre = d.type === 'CCR' ? 'CCR-' : 'KUL-';
+  if (!ts) return pre + String(d.id || '').replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
+  var dt = new Date(ts);
+  var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var suf = (String(d.id).split('_')[1] || '').toUpperCase() || String(ts).slice(-3);
+  return pre + String(dt.getFullYear()).slice(2) + p2(dt.getMonth() + 1) + p2(dt.getDate()) + '-' + suf;
+}
+// Ancien nom sans référence (« _OR716109_… ») : on ne le réutilise pas
+function dossierSansRef(ch) { return /(^|\/)_OR/.test(String(ch || '')); }
 function sousDossier(d) {
-  if (d.dossier_docs) return d.dossier_docs;
+  if (d.dossier_docs && !dossierSansRef(d.dossier_docs)) return d.dossier_docs;
   return dossierSite(d.site) + '/' + (CCR_SOUS_DOSSIER_ANNEE ? annee(d) + '/' : '')
-    + nomPropre(refDemande(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
+    + nomPropre(refDossier(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
 }
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
