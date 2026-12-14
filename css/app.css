@@ -952,7 +952,6 @@ header.header-hidden .h-top{cursor:pointer}
 .dgi-btn3{background:#fff;color:#a35f00;border:1px solid #F0C27E;font-weight:600}
 
 /* ══ Questionnaire Kulanz : barre de progression + présentation en liste ══ */
-#kulanz-questions:not(.kq-b) .gbs-n:after{content:". "}
 .kq-barre{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .kq-prog{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--ink-soft)}
 .kq-prog-b{width:160px;height:8px;border-radius:5px;background:#E6EEF1;overflow:hidden}
