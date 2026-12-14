@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261214u">
+<link rel="stylesheet" href="css/app.css?v=20261214v">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -510,9 +510,13 @@
           <div class="dgi-box" id="dgi-box" style="display:none">
             <div class="dgi-txt">
               <div><strong>DG IDEAL</strong> — <span id="dgi-titre"></span></div>
-              <div class="dgi-aide">① Ouvrez le véhicule dans <b>ElsaPro</b> (châssis copié par le bouton) · ② cliquez sur le bouton <b>DGI</b> d'ElsaPro · ③ répondez ci-dessous.</div>
+              <div class="dgi-etapes">
+                <button type="button" class="dgi-btn dgi-btn-cap" onclick="ouvrirElsaCapture()">📸 ① Capture ElsaPro</button>
+                <span class="dgi-veh-lu" id="dgi-veh-lu">Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l'écran.</span>
+                <button type="button" class="dgi-btn" id="dgi-chercher" onclick="dgiChercher()">🔎 ② Chercher la DG IDEAL</button>
+              </div>
               <div class="dgi-q">
-                <span class="dgi-q-l">Une DG IDEAL existe pour ce dommage ? <span class="req">*</span></span>
+                <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="req">*</span></span>
                 <label><input type="radio" name="dg_ideal" value="OUI" onchange="dgiReponse()"> Oui</label>
                 <label><input type="radio" name="dg_ideal" value="NON" onchange="dgiReponse()"> Non</label>
               </div>
@@ -521,7 +525,7 @@
                 <input type="text" id="dg_ideal_num" name="dg_ideal_num" placeholder="Collez le n° copié dans DGI (ex. SKODA-2114-NS-DXDB)" oninput="dgiNumSaisie(this)" autocomplete="off">
               </div>
             </div>
-            <div class="dgi-btns"><button type="button" class="dgi-btn" id="dgi-elsa-btn" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button>
+            <div class="dgi-btns"><button type="button" class="dgi-btn dgi-btn3" id="dgi-elsa-btn" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button>
               <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiRegler()">⚙ Adresse ElsaPro</a></div>
           </div>
 
@@ -934,6 +938,29 @@
   </div>
 </div>
 
+<!-- Capture ElsaPro → véhicule pour la recherche DG IDEAL (lecture dans le navigateur) -->
+<div id="elsa-modal" class="dcs-like">
+  <div class="vm-box" style="max-width:680px;width:100%;max-height:92vh;overflow:auto;text-align:left">
+    <div class="vm-title">📸 Capture ElsaPro — véhicule</div>
+    <div class="vm-sub">Dans ElsaPro, faites la <strong>sélection du véhicule</strong> (l'en-tête affiche châssis, modèle, moteur et boîte), puis capturez l'écran.<br>
+      🔒 La capture est lue <strong>dans votre navigateur</strong> : rien n'est envoyé sur Internet. Le nom du client et l'immatriculation ne sont pas repris.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
+      <button type="button" class="dcs-cap" onclick="elsaCapturer()">🖥 Capturer la fenêtre ElsaPro</button>
+    </div>
+    <label class="dcs-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');elsaAjouterFichiers(event.dataTransfer.files)">
+      <input type="file" accept="image/*" style="display:none" onchange="elsaAjouterFichiers(this.files);this.value=''">
+      <span id="elsa-zone-txt"></span>
+    </label>
+    <div id="elsa-galerie" class="dcs-galerie"></div>
+    <div id="elsa-etat" class="dcs-etat"></div>
+    <div id="elsa-resultat"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerElsaCapture()">Fermer</button>
+      <button class="vm-btn-confirm" id="elsa-appliquer" onclick="elsaAppliquer()" style="display:none">✔ Utiliser pour la recherche DG IDEAL</button>
+    </div>
+  </div>
+</div>
+
 <!-- Déverrouillage de la clé privée CCR (TeamGarantie) -->
 <div id="cle-modal">
   <div class="vm-box">
@@ -996,19 +1023,20 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261214u"></script>
+<script src="js/data.js?v=20261214v"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261214u"></script>
-<script src="js/gbs.js?v=20261214u"></script>
-<script src="js/dgi.js?v=20261214u"></script>
-<script src="js/gbs-export.js?v=20261214u"></script>
+<script src="js/app.js?v=20261214v"></script>
+<script src="js/gbs.js?v=20261214v"></script>
+<script src="js/elsa-ocr.js?v=20261214v"></script>
+<script src="js/dgi.js?v=20261214v"></script>
+<script src="js/gbs-export.js?v=20261214v"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261214u"></script>
+<script src="js/ccr-suivi.js?v=20261214v"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261214u"></script>
-<script src="js/ccr-crypto.js?v=20261214u"></script>
-<script src="js/ccr-depot.js?v=20261214u"></script>
-<script src="js/dcs-ocr.js?v=20261214u"></script>
+<script src="js/ccr-cle.js?v=20261214v"></script>
+<script src="js/ccr-crypto.js?v=20261214v"></script>
+<script src="js/ccr-depot.js?v=20261214v"></script>
+<script src="js/dcs-ocr.js?v=20261214v"></script>
 
 <script>
 // ══════════════════════════════════════════════════

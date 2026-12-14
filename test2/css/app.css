@@ -942,3 +942,11 @@ header.header-hidden .h-top{cursor:pointer}
 .dgi-sp.oui{background:#FFF6EA;border:1px solid #F5C98A;font-family:monospace}
 .dgi-sp.non{background:#f4f6f8;color:var(--muted)}
 .dgi-regl{font-size:11.5px;color:#8a6a3a;text-align:center;text-decoration:underline}
+/* DG IDEAL : capture ElsaPro → recherche */
+#elsa-modal{position:fixed;inset:0;background:rgba(16,41,62,.5);z-index:800;display:none;align-items:center;justify-content:center;padding:20px}
+#elsa-modal.open{display:flex}
+.dgi-etapes{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.dgi-veh-lu{font-size:12px;color:var(--muted);flex:1;min-width:200px;padding:5px 8px;border-radius:6px;background:#fff;border:1px dashed #F0C27E}
+.dgi-veh-lu.ok{color:var(--ink);border-style:solid;border-color:#9fd3a8;background:#f1fbf3}
+.dgi-btn-cap{background:#0E8C9B}
+.dgi-btn3{background:#fff;color:#a35f00;border:1px solid #F0C27E;font-weight:600}
