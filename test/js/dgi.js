@@ -130,6 +130,8 @@ function dgiChercher() {
   // Sinon : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
   var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
     + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
+  // Secours si la recherche automatique ne se lance pas (navigateur sans script DGI) : code dommage copié
+  try { if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {}); } catch (e) { /* ignoré */ }
   // GBS s'ouvre dans une petite fenêtre à droite : la page Kulanz reste ouverte et visible
   var W = Math.min(900, Math.round(screen.availWidth * 0.5)), H = screen.availHeight - 40;
   var L = (screen.availLeft || 0) + screen.availWidth - W, T = (screen.availTop || 0);
@@ -138,7 +140,7 @@ function dgiChercher() {
   if (!w) { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
   setTimeout(function () { try { window.focus(); } catch (e) { /* ignoré */ } }, 300);
   toast('🔎 GBS ouvert à côté sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
-    + ' — notez le n° puis revenez ici. Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
+    + ' (code copié : Ctrl+V dans la recherche GBS si la liste ne se filtre pas). Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
 }
 // Si le châssis de la demande change, le véhicule lu ne correspond plus
 setInterval(function () {
