@@ -11,6 +11,7 @@
 // Sans le script, GBS s'ouvre simplement et le code est copié pour la recherche.
 // ═══════════════════════════════════════════════════════════════════
 var DGI_GBS_URL = 'https://www.gbs-garantie.fr/worksheets';
+var DGI_ELSA_URL = 'https://grp.volkswagenag.com/elsapro/';
 
 // Marques GBS d'après le début du châssis (mêmes règles que le script DGI), sinon d'après le site
 function dgiMarques(chassis, site) {
@@ -55,6 +56,17 @@ function chercherDGI() {
   toast('📘 GBS ouvert — recherche des fiches DGI pour le code ' + code + ' (code copié)');
 }
 
+// Ouvre ElsaPro (onglet nommé : réutilisé s'il a déjà été ouvert depuis le site)
+// et copie le châssis pour le coller dans la recherche véhicule.
+function ouvrirElsaDGI() {
+  var ch = (ge('chassis') && ge('chassis').value || '').trim().toUpperCase();
+  var w = window.open(DGI_ELSA_URL, 'elsapro');
+  if (w) { try { w.focus(); } catch (e) { /* ignoré */ } }
+  else { toast('⚠ Le navigateur a bloqué l\'ouverture d\'ElsaPro : autorisez les pop-ups pour ce site.'); return; }
+  if (ch) { try { if (navigator.clipboard) navigator.clipboard.writeText(ch).catch(function () {}); } catch (e) { /* ignoré */ } }
+  toast('🔧 ElsaPro ouvert' + (ch ? ' — châssis ' + ch + ' copié : collez-le, puis cliquez sur DGI' : ' — ouvrez le véhicule puis cliquez sur DGI'));
+}
+
 // Affichage : la ligne apparaît dès que le code dommage est connu
 var _dgiEtat = '';
 function dgiMaj() {
@@ -70,8 +82,11 @@ function dgiMaj() {
   box.style.display = 'flex';
   box.innerHTML = '<div class="dgi-txt"><strong>Fiche DGI (GBS)</strong> — code dommage <b>' + esc(code) + '</b>'
     + (lib ? ' · ' + esc(lib) : '') + ' · ' + esc(mq) + (ch.length === 17 ? ' · modèle ' + esc(ch.slice(6, 8).toUpperCase()) : '')
-    + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div></div>'
-    + '<button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>';
+    + '<div class="dgi-aide">Vérifie dans GBS s\'il existe une fiche pédagogique (DG IDEAL) pour ce dommage.</div>'
+    + '<div class="dgi-note">ℹ Soyez <b>connecté à GBS</b> avant de cliquer (sinon la recherche est perdue à la connexion : recliquez une fois connecté). '
+    + 'Autre solution, la plus complète (moteur et boîte pris en compte) : <b>ouvrez le véhicule dans ElsaPro</b> et cliquez sur son bouton <b>DGI</b>.</div></div>'
+    + '<div class="dgi-btns"><button type="button" class="dgi-btn" onclick="chercherDGI()">📘 Chercher la fiche DGI</button>'
+    + '<button type="button" class="dgi-btn dgi-btn2" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button></div>';
 }
 document.addEventListener('DOMContentLoaded', function () {
   dgiMaj();
