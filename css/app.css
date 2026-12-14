@@ -892,3 +892,18 @@ header.header-hidden .h-top{cursor:pointer}
 .dash-plat .d-rappel{margin:0;padding:3px 10px}
 .dash-plat .d-nums{margin:0 0 0 auto;padding-right:18px}
 .dash-plat .d-dot{position:static;order:9}
+
+/* Barre de la liste (Demandes / Historique) dans l'en-tête fixe */
+.barre-liste{background:#fff;border-bottom:1px solid var(--line);padding:8px 26px}
+.barre-liste .histo-head{margin:0;align-items:center}
+.barre-liste .histo-title{font-size:15px}
+.barre-liste .histo-filters input,.barre-liste .histo-filters select{padding:6px 10px!important}
+.barre-liste .btn-vider{padding:6px 12px}
+/* Pastilles Kulanz / CCR des onglets = choix du type ; la pastille active est mise en évidence */
+.nav-tab .tab-cnt{margin-left:4px;opacity:.55;transition:all .15s}
+.nav-tab .tab-cnt.actif{opacity:1;box-shadow:0 0 0 2px #fff,0 0 0 4px currentColor;transform:scale(1.08)}
+.nav-tab .tab-cnt.tc-kul.actif{color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px #0A7280}
+.nav-tab .tab-cnt.tc-ccr.actif{color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 4px #2C5AA0}
+.nav-tab .tab-cnt:hover{opacity:1}
+.nav-tab .tab-cnt.vide.actif{background:#cfd6de;color:var(--ink)}
+@media (max-width:760px){.barre-liste{padding:8px 16px}}
