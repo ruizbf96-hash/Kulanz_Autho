@@ -1576,6 +1576,10 @@ function envoyerFormulaire(confirme) {
     var _origCCR = G.editingId ? getDemandeById(G.editingId) : null;
     var _idCCR   = _origCCR ? _origCCR.id : (Date.now()+'_'+Math.random().toString(36).slice(2,5));
     var _refCCR  = refDemande(_origCCR || { id: _idCCR, type: 'CCR' });
+    // Même dossier que la demande Kulanz du véhicule : c'est la même demande qui devient CCR
+    // → on reprend sa référence CCR-aammjj-XXX et son dossier (voir kulanzSourceCCR).
+    var _kulSrc = (!_origCCR && typeof kulanzSourceCCR === 'function') ? kulanzSourceCCR(gv('chassis'), gv('or_number')) : null;
+    if (_kulSrc) _refCCR = refDossier(_kulSrc);
     var kvps2   = gv('kvps') || site;
     var subject = '[' + _refCCR + '] Demande CCR - ' + kvps2 + ' - ' + site + ' - ' + gv('chassis') + ' - ' + gv('conseiller_client');
     window._lastSubject = subject; // Stocké pour copierObjetMail()
@@ -1618,6 +1622,7 @@ function envoyerFormulaire(confirme) {
       kilometrage: gv('kilometrage'), date_or: gv('date_or'), kvps: gv('kvps'),
       statut: 'Demande envoyée', commentaire_team: '', commerce: null
     };
+    if (_kulSrc) { newD.kulanz_id = String(_kulSrc.id); newD.dossier_docs = sousDossier(_kulSrc); }
     // Conserver TOUS les champs du formulaire (plainte, emplacement, réponses KULANZ, codes séparés…)
     (function(snap){ for (var k in snap) if (snap.hasOwnProperty(k) && !(k in newD)) newD[k]=snap[k]; })(formSnapshot());
     // Mode modification : réutiliser l'id et la date d'origine

@@ -262,20 +262,39 @@ var CCR_SOUS_DOSSIER_ANNEE = false; // true → ajoute un dossier <année> sous 
 function dossierSite(site) {
   return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').toUpperCase());
 }
-// Référence utilisée pour le NOM DU DOSSIER : celle de la CCR, sinon une référence
-// au même format pour les autres demandes (Kulanz) → KUL-aammjj-XXX.
+// Référence utilisée pour le NOM DU DOSSIER : celle de la CCR ; pour une Kulanz, la
+// référence CCR qu'elle aura si elle devient une CCR (même format CCR-aammjj-XXX).
 // Tous les dossiers ont ainsi le même nom : <réf>_OR<n>_<châssis>.
 function refDossier(d) {
   var r = refDemande(d);
   if (r) return r;
   var ts = tsCreation(d);
-  var pre = d.type === 'CCR' ? 'CCR-' : 'KUL-';
+  var pre = 'CCR-';   // Kulanz aussi : si elle devient une CCR, c'est la même demande, le même dossier
   if (!ts) return pre + String(d.id || '').replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
   var dt = new Date(ts);
   var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   var suf = (String(d.id).split('_')[1] || '').toUpperCase() || String(ts).slice(-3);
   return pre + String(dt.getFullYear()).slice(2) + p2(dt.getMonth() + 1) + p2(dt.getDate()) + '-' + suf;
 }
+// Demande Kulanz dont une nouvelle CCR est la suite : même châssis (et même OR de
+// préférence), pas déjà reprise par une autre CCR, créée dans les 12 derniers mois.
+function kulanzSourceCCR(chassis, or) {
+  chassis = String(chassis || '').toUpperCase().trim();
+  if (!chassis || !G.demandes) return null;
+  var prises = {};
+  G.demandes.forEach(function (x) { if (x.type === 'CCR' && x.kulanz_id) prises[x.kulanz_id] = 1; });
+  var limite = Date.now() - 365 * 864e5;
+  var cands = G.demandes.filter(function (x) {
+    return x.type === 'Kulanz' && String(x.chassis || '').toUpperCase().trim() === chassis
+      && !prises[String(x.id)] && (tsCreation(x) || Date.now()) >= limite;
+  });
+  cands.sort(function (a, b) {
+    var oa = String(a.or || '') === String(or || '') ? 1 : 0, ob = String(b.or || '') === String(or || '') ? 1 : 0;
+    return (ob - oa) || (tsCreation(b) - tsCreation(a));
+  });
+  return cands[0] || null;
+}
+
 // Ancien nom sans référence (« _OR716109_… ») : on ne le réutilise pas
 function dossierSansRef(ch) { return /(^|\/)_OR/.test(String(ch || '')); }
 function sousDossier(d) {
