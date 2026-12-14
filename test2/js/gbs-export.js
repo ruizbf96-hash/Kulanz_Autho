@@ -260,7 +260,7 @@ function gbsDossierAutorise() {
 }
 
 function gbsNomFichier(d) {
-  var r = (refDemande(d) || ('OR' + (d.or || ''))).replace(/[^A-Za-z0-9\-]/g, '');
+  var r = ((typeof refDossier === 'function' ? refDossier(d) : refDemande(d)) || ('OR' + (d.or || ''))).replace(/[^A-Za-z0-9\-]/g, '');
   return 'GBS_' + r + '_' + String(d.chassis || '').replace(/[^A-Za-z0-9]/g, '') + '.xlsm';
 }
 
