@@ -379,7 +379,7 @@ function gbsMajBloc() {
 if (GBS_EXPORT) {
   (function () {
     var _open = openSP;
-    openSP = function () { var r = _open.apply(this, arguments); gbsCreerBloc(); gbsMajBloc(); return r; };
+    openSP = function () { var r = _open.apply(this, arguments); try { gbsCreerBloc(); gbsMajBloc(); } catch (e) { console.warn('Bloc GBS:', e); } return r; };
   })();
 }
 function gbsCreerBloc() {

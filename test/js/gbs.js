@@ -242,6 +242,7 @@ function gbsCalcul(onglet, a, ctx) {
 // Texte court : « KULANZ : OUI · CIG : NON (Véhicule de plus de 7 ans) »
 function gbsResumeTexte(r) {
   if (!r) return '';
+  r = gbsNormRes(r);
   if (r.etat === 'incomplet') return 'Outil GBS : réponses incomplètes';
   if (r.etat === 'incoherent') return 'Outil GBS : incohérence de saisie';
   return r.cols.map(function (c) { return c.nom + ' : ' + c.res + (c.motifs.length ? ' (' + c.motifs.join(' ; ') + ')' : ''); }).join(' · ')
@@ -352,7 +353,17 @@ function gbsChange(el) {
 toggleTpiField = function (show) { var f = ge('tpi-num-field'); if (f) f.style.display = show ? 'block' : 'none'; };
 
 // ── Résultat en direct (bloc sous les questions) ────────────────────
+// Firebase n'enregistre pas les listes vides (motifs: [] disparaît) : on
+// remet des valeurs par défaut avant tout affichage d'un résultat relu.
+function gbsNormRes(r) {
+  r = r || {};
+  var cols = (r.cols && typeof r.cols === 'object') ? Object.keys(r.cols).map(function (k) { return r.cols[k]; }) : [];
+  return { onglet: r.onglet || '', etat: r.etat || 'ok', age: r.age, ageMax: r.ageMax, opteven: !!r.opteven, etudeCCR: !!r.etudeCCR,
+    incoherences: [].concat(r.incoherences || []), manquantes: [].concat(r.manquantes || []),
+    cols: cols.filter(Boolean).map(function (c) { return { nom: c.nom || '', res: String(c.res || '—'), motifs: [].concat(c.motifs || []) }; }) };
+}
 function gbsResultatHtml(r, compact) {
+  r = gbsNormRes(r);
   var h = '<div class="gbs-res' + (compact ? ' gbs-compact' : '') + '">'
     + '<div class="gbs-res-t">Résultat outil GBS 1971 — ' + esc(r.onglet) + (r.age !== null && r.age !== undefined ? ' · véhicule de ' + String(r.age).replace('.', ',') + ' an(s)' : '') + '</div>';
   if (r.etat === 'incomplet') {
@@ -486,7 +497,7 @@ collectKulanzMotifs = function () {
 })();
 function gbsPourEnregistrer(r) {
   return { onglet: r.onglet, version: r.version, etat: r.etat, age: r.age,
-    cols: r.cols.map(function (c) { return { nom: c.nom, res: c.res, motifs: c.motifs.slice() }; }) };
+    cols: gbsNormRes(r).cols };
 }
 
 // ── Point 3 CCR : résumé des réponses Kulanz / CIG ──────────────────
@@ -529,7 +540,7 @@ function gbsMajResumeCCR() {
   var r = rs.resultat;
   var h = '<div class="gbs-resume-t">📋 Résumé Kulanz / CIG <span>— ' + esc(rs.ref) + '</span></div>'
     + gbsResultatHtml({ onglet: r.onglet, etat: r.etat, cols: r.cols, age: r.age, incoherences: [], manquantes: [], etudeCCR: false }, true)
-    + '<details class="gbs-det"><summary>Voir les ' + rs.lignes.length + ' réponses</summary>'
+    + '<details class="gbs-det"><summary>Voir les ' + (rs.lignes = rs.lignes || []).length + ' réponses</summary>'
     + rs.lignes.map(function (x) { return '<div class="gbs-l"><span>' + esc(x.l) + '</span><strong>' + esc(x.v) + '</strong></div>'; }).join('')
     + '</details>';
   box.innerHTML = h;
