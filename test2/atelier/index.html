@@ -853,7 +853,7 @@ function preparerZone(img, fy, angle, cadre){
   // cadre du viseur : {x0, x1, h} en fractions de l'image ; sinon toute la largeur
   const x0 = cadre ? cadre.x0 * W : 0, lw = cadre ? (cadre.x1 - cadre.x0) * W : W;
   const bh = Math.round(cadre ? cadre.h * H : Math.min(W, H) * 0.22);
-  const r = Math.min(1600 / lw, 3);
+  const r = Math.min(1100 / lw, 3);
   const c = document.createElement('canvas');
   c.width = Math.round(lw * r); c.height = Math.round(bh * r);
   const x = c.getContext('2d');
@@ -961,6 +961,7 @@ function classerVIN(scores){
     .sort((a, b) => b.total - a.total);
 }
 /* sûr : constructeur reconnu, mot complet, et pas de rival proche */
+function vinBon(liste){ return liste.length > 0 && liste[0].note >= 10; }
 function vinSur(liste, voixMin){
   if (!liste.length) return false;
   const a = liste[0], b = liste[1];
@@ -1057,15 +1058,15 @@ async function lireChassis(file, cadre){
   /* relecture de la bande touchée, redressée de -9° à +9° */
   async function lireZone(fy){
     res.innerHTML = '';
-    const angles = [0, -3, 3, -6, 6, -9, 9];
+    const angles = [0, -4, 4];
     const scores = {};
     let liste = [];
     try {
       for (let i = 0; i < angles.length; i++){
         if (!w.isConnected) return;
-        etat.textContent = 'Relecture de la zone touchée… (' + (i + 1) + '/' + angles.length + ')';
+        etat.textContent = i ? 'Relecture de la zone touchée… (essai ' + (i + 1) + ')' : 'Relecture de la zone touchée…';
         liste = await lire(preparerZone(img, fy, angles[i]), '6', scores);
-        if (vinSur(liste, 2)) break;    // deux lectures identiques
+        if (vinBon(liste)) break;
       }
       afficher(liste, true);
     } catch(e){ afficher([], true); }
@@ -1083,16 +1084,16 @@ async function lireChassis(file, cadre){
     if (cadre){
       const sc = {};
       let l = [];
-      const angles = [0, -2, 2, -4, 4];
+      const angles = [0, -3, 3];
       for (let i = 0; i < angles.length; i++){
         if (!w.isConnected) return;
-        etat.textContent = 'Lecture du cadre… (' + (i + 1) + '/' + angles.length + ')';
+        etat.textContent = i ? 'Lecture du cadre… (essai ' + (i + 1) + ')' : 'Lecture du cadre…';
         l = await lire(preparerZone(img, cadre.cy, angles[i], cadre), '6', sc);
-        if (vinSur(l, 2)) break;
+        if (vinBon(l)) break;
       }
       if (l.length && l[0].note >= 7) return afficher(l, false);
     }
-    const passes = [
+    const passes = cadre ? [{ inverse: false, psm: '6' }] : [
       { inverse: false, psm: '6' },
       { inverse: true,  psm: '6' },
       { inverse: false, psm: '11' }
@@ -1101,9 +1102,9 @@ async function lireChassis(file, cadre){
     let liste = [];
     for (let i = 0; i < passes.length; i++){
       if (!w.isConnected) return;
-      etat.textContent = 'Lecture en cours… (' + (i + 1) + '/' + passes.length + ')';
+      etat.textContent = i ? 'Lecture en cours… (essai ' + (i + 1) + ')' : 'Lecture en cours…';
       liste = await lire(preparerImage(img, passes[i].inverse), passes[i].psm, scores);
-      if (vinSur(liste)) break;
+      if (vinBon(liste)) break;
     }
     afficher(liste, false);
   } catch(e){
