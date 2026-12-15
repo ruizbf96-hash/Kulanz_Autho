@@ -801,7 +801,8 @@ function chargerTesseract(onEtat){
     document.head.appendChild(sc);
   }).then(() => Tesseract.createWorker('eng', 1, {
       workerPath: TESS.worker, corePath: TESS.core, langPath: TESS.lang,
-      logger: m => { if (onEtat && m && typeof m.progress === 'number') onEtat(m.status, m.progress); }
+      // seulement pendant le chargement : ensuite, l'écran affiche l'étape de lecture
+      logger: m => { if (!_worker && onEtat && m && typeof m.progress === 'number' && !/recogniz/.test(m.status)) onEtat(m.status, m.progress); }
     }))
     .then(w => w.setParameters({
       tessedit_char_whitelist: VIN_CHARS,
@@ -1151,7 +1152,13 @@ async function ouvrirViseur(){
   document.body.append(v);
   const video = v.querySelector('video');
   let flux = null;
-  const fermer = () => { if (flux) flux.getTracks().forEach(t => t.stop()); v.remove(); };
+  const fermer = () => {
+    if (flux) flux.getTracks().forEach(t => t.stop());
+    v.remove(); document.removeEventListener('visibilitychange', sortie);
+  };
+  // l'app passe en arrière-plan (appel, bouton d'accueil) : on coupe la caméra
+  const sortie = () => { if (document.hidden) fermer(); };
+  document.addEventListener('visibilitychange', sortie);
   v.querySelector('[data-annuler]').onclick = fermer;
   v.querySelector('[data-natif]').onclick = () => { fermer(); photoNative(); };
   try {
