@@ -1000,3 +1000,40 @@ header.header-hidden .h-top{cursor:pointer}
 .dgi-num-row input{flex:1;min-width:240px}
 .dgi-fiche-btn{background:#fff;color:#a35f00;border:1px solid #F0C27E;border-radius:8px;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
 .dgi-fiche-btn:hover{background:#FFF3E2}
+
+/* ── Script DGI : état + assistant d'installation ── */
+.dgi-script{margin:6px 0 2px;font-size:12.5px}
+.dgi-sc-ok{color:#1d7a46;font-weight:600}
+.dgi-sc-ko{color:#9a5b00;font-weight:600}
+.dgi-sc-btn{margin-left:6px;background:#d0021b;color:#fff;border:none;border-radius:6px;padding:4px 10px;font-weight:700;font-size:12px;cursor:pointer}
+.dgi-sc-btn:hover{background:#a80016}
+.dgi-btns .dgi-regl{display:block}
+#dgi-inst-modal{position:fixed;inset:0;background:rgba(16,41,62,.55);z-index:850;display:none;align-items:center;justify-content:center;padding:20px}
+#dgi-inst-modal.open{display:flex}
+.dgi-i-box{position:relative;background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14.5px;line-height:1.5;color:#1f2d3a}
+.dgi-i-x{position:absolute;top:10px;right:12px;border:none;background:none;font-size:20px;cursor:pointer;color:#667}
+.dgi-i-titre{font-size:19px;font-weight:800;color:#d0021b;margin-bottom:10px}
+.dgi-i-alerte{background:#fff4e5;border-left:4px solid #f39200;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.dgi-i-ok{background:#e8f6ee;border-left:4px solid #1d7a46;border-radius:8px;padding:10px 14px}
+.dgi-i-choix{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+.dgi-i-choix button{flex:1;min-width:180px;font-size:17px;font-weight:700;padding:18px 10px;border:2px solid #dde3ea;border-radius:12px;background:#fff;cursor:pointer}
+.dgi-i-choix button:hover{border-color:#d0021b;color:#d0021b}
+.dgi-i-prog{height:7px;background:#eef1f4;border-radius:4px;overflow:hidden;margin:6px 0 4px}
+.dgi-i-prog div{height:100%;background:#d0021b;transition:width .3s}
+.dgi-i-cpt{font-size:12px;color:#667}
+.dgi-i-cpt a{color:#1565c0}
+.dgi-i-h{margin:12px 0 6px;font-size:17px}
+.dgi-i-et img{display:block;max-width:100%;border:1px solid #dde3ea;border-radius:8px;margin:8px 0}
+.dgi-i-et code{background:#f1f3f6;padding:1px 6px;border-radius:4px;font-size:12.5px;word-break:break-all}
+.dgi-i-gros{display:inline-block;background:#d0021b;color:#fff !important;text-decoration:none;font-weight:700;padding:9px 18px;border-radius:9px;border:none;cursor:pointer;font-size:15px}
+.dgi-i-gros:hover{background:#a80016}
+.dgi-i-astuce{background:#fff7ec;border-left:4px solid #f39200;padding:8px 12px;border-radius:6px;font-size:13.5px;margin:10px 0}
+.dgi-i-nav{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid #eef1f4}
+.dgi-i-prec,.dgi-i-suiv{border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;font-size:14px}
+.dgi-i-prec{background:#fff;border:1px solid #cfd6de}
+.dgi-i-suiv{background:#1f2d3a;color:#fff;border:none;margin-left:auto}
+.dgi-i-sansw{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#667}
+.dgi-i-sans{background:none;border:1px dashed #9aa6b2;border-radius:8px;padding:7px 12px;font-size:12.5px;cursor:pointer;color:#445}
+.h-dgi{background:#d0021b;color:#fff;border:none;border-radius:14px;padding:5px 12px;font-weight:700;font-size:11.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.h-dgi:hover{background:#a80016}
+.h-dgi.ok{background:#e8f6ee;color:#1d7a46;border:1px solid #9fd3a8;font-weight:600}

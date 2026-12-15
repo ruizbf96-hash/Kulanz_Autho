@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261215f">
+<link rel="stylesheet" href="css/app.css?v=20261215g">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -202,6 +202,7 @@
   <div class="h-top">
     <div class="h-logo">Team Garantie <span>GEA</span></div>
     <div class="h-right">
+      <button type="button" class="h-dgi" id="h-dgi" onclick="dgiInstaller()" title="Bouton DGI : fiches pédagogiques GBS sur cette page">⬇ Installer DGI</button>
       <div class="h-site-label">
         <span>Site</span>
         <span id="h-site-name">—</span>
@@ -218,6 +219,7 @@
         </button>
         <div class="h-menu" id="h-menu">
           <a href="tuto.html" target="_blank">📖 Guide d'utilisation</a>
+          <button type="button" onclick="fermerMenuHaut();dgiInstaller()">🔧 Installer le bouton DGI</button>
           <button type="button" onclick="fermerMenuHaut();changerMonMdp()">🔑 Changer mon mot de passe</button>
           <button type="button" id="btn-debloquer" onclick="fermerMenuHaut();ouvrirDeblocage()" style="display:none">🆘 Débloquer un utilisateur</button>
           <div class="h-menu-sep"></div>
@@ -555,6 +557,7 @@
                 <span class="dgi-veh-lu" id="dgi-veh-lu">Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l'écran.</span>
                 <button type="button" class="dgi-btn" id="dgi-chercher" onclick="dgiChercher()">🔎 ② Chercher la DG IDEAL</button>
               </div>
+              <div class="dgi-script" id="dgi-script"></div>
               <div class="dgi-q">
                 <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="req">*</span></span>
                 <label><input type="radio" name="dg_ideal" value="OUI" onchange="dgiReponse()"> Oui</label>
@@ -567,7 +570,8 @@
               </div>
             </div>
             <div class="dgi-btns"><button type="button" class="dgi-btn dgi-btn3" id="dgi-elsa-btn" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button>
-              <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiRegler()">⚙ Adresse ElsaPro</a></div>
+              <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiRegler()">⚙ Adresse ElsaPro</a>
+              <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiInstaller()">📘 Guide d'installation DGI</a></div>
           </div>
 
         </div>
@@ -1024,20 +1028,21 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261215f"></script>
+<script src="js/data.js?v=20261215g"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261215f"></script>
-<script src="js/gbs.js?v=20261215f"></script>
-<script src="js/elsa-ocr.js?v=20261215f"></script>
-<script src="js/dgi.js?v=20261215f"></script>
-<script src="js/gbs-export.js?v=20261215f"></script>
+<script src="js/app.js?v=20261215g"></script>
+<script src="js/gbs.js?v=20261215g"></script>
+<script src="js/elsa-ocr.js?v=20261215g"></script>
+<script src="js/dgi-install.js?v=20261215g"></script>
+<script src="js/dgi.js?v=20261215g"></script>
+<script src="js/gbs-export.js?v=20261215g"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261215f"></script>
+<script src="js/ccr-suivi.js?v=20261215g"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261215f"></script>
-<script src="js/ccr-crypto.js?v=20261215f"></script>
-<script src="js/ccr-depot.js?v=20261215f"></script>
-<script src="js/dcs-ocr.js?v=20261215f"></script>
+<script src="js/ccr-cle.js?v=20261215g"></script>
+<script src="js/ccr-crypto.js?v=20261215g"></script>
+<script src="js/ccr-depot.js?v=20261215g"></script>
+<script src="js/dcs-ocr.js?v=20261215g"></script>
 
 <script>
 // ══════════════════════════════════════════════════
