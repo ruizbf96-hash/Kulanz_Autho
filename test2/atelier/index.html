@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Commentaire">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Commentaire technicien — GEA (test)</title>
+<title>Commentaire technicien — GEA</title>
 <style>
 :root{
   --ink:#141413; --ink2:#55503F; --mut:#6B6558;
@@ -552,10 +552,14 @@ function renderList(scr, foot){
       </button>`).join('')
     : `<div class="empty">Aucun dossier pour le moment.<br>Appuyez sur « Nouveau dossier » pour commencer.</div>`)
     + `<div class="note" style="margin-top:18px"><b>Se remplit pendant l'intervention</b>
-       Chaque saisie est enregistrée immédiatement sur l'appareil, même sans réseau. Les envois partent dès que la connexion revient.</div>`;
+       Chaque saisie est enregistrée immédiatement sur l'appareil, même sans réseau. Les envois partent dès que la connexion revient.</div>
+       <button type="button" class="btn gho" id="perm" style="width:100%;margin-top:10px">
+         Autoriser l'appareil photo et le micro</button>
+       <div class="hint" style="margin-top:7px">À faire une fois, pour pouvoir scanner le n° de châssis et dicter les textes.</div>`;
   foot.classList.remove('hide');
   foot.innerHTML = `<button class="btn pri" id="new">+ Nouveau dossier</button>`;
   $('#new').onclick = () => { D = blank(); persist(); go(1); };
+  const pb = $('#perm'); if (pb) pb.onclick = autoriserTout;
   $$('[data-open]').forEach(b => b.onclick = () => {
     D = loadAll().find(x => x.id === b.dataset.open); if (D) go(1);
   });
@@ -682,43 +686,151 @@ function initSig(c){
   };
 }
 
-/* ---------- scan du VIN ------------------------------------- */
-async function scanVin(){
-  if (!('BarcodeDetector' in window)){
-    toast('Le scan n\'est pas disponible sur ce navigateur. Saisie manuelle.', 3800); return;
+/* ---------- autorisations caméra et micro -------------------
+   Demander l'accès AVANT toute autre vérification : c'est l'appel
+   à getUserMedia qui déclenche la demande du téléphone. Sur
+   iPhone, tester d'abord l'existence du décodeur faisait sortir
+   la fonction sans jamais rien demander.
+   ------------------------------------------------------------- */
+async function demanderCamera(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast('Ce navigateur ne donne pas accès à l\'appareil photo. Ouvrez l\'app depuis Safari ou Chrome.', 5000);
+    return null;
   }
-  let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-  } catch(e){ toast('Caméra inaccessible.'); return; }
-  const det = new BarcodeDetector({ formats: ['code_39','code_128','qr_code','data_matrix'] });
+    return await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+  } catch(e){
+    if (e.name === 'NotAllowedError')
+      toast('Accès à l\'appareil photo refusé. Réglages → Safari ou Chrome → Appareil photo → Autoriser.', 6000);
+    else if (e.name === 'NotFoundError') toast('Aucune caméra détectée sur cet appareil.', 4500);
+    else if (location.protocol !== 'https:')
+      toast('L\'appareil photo n\'est accessible qu\'en HTTPS.', 5000);
+    else toast('Appareil photo inaccessible : ' + e.name, 4500);
+    return null;
+  }
+}
+
+async function demanderMicro(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return false;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach(t => t.stop());
+    return true;
+  } catch(e){
+    toast('Accès au micro refusé. Vous pouvez dicter avec le micro du clavier.', 5000);
+    return false;
+  }
+}
+
+async function autoriserTout(){
+  const cam = await demanderCamera();
+  if (cam) cam.getTracks().forEach(t => t.stop());
+  const mic = await demanderMicro();
+  toast(cam && mic ? 'Appareil photo et micro autorisés.'
+      : cam ? 'Appareil photo autorisé.'
+      : 'Autorisations incomplètes — voir les réglages du téléphone.', 4000);
+}
+
+/* ---------- lecture du n° de châssis ------------------------
+   Android Chrome : BarcodeDetector, intégré au navigateur.
+   iPhone : Safari ne l'a pas, on charge ZXing à la volée.
+   ------------------------------------------------------------- */
+function chargerZXing(){
+  if (window.ZXing) return Promise.resolve(true);
+  return new Promise(res => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+    s.onload  = () => res(true);
+    s.onerror = () => res(false);
+    document.head.appendChild(s);
+  });
+}
+
+function vueCamera(stream, onStop){
   const v = document.createElement('video');
-  v.srcObject = stream; v.playsInline = true; v.muted = true; await v.play();
+  v.srcObject = stream; v.playsInline = true; v.muted = true; v.setAttribute('playsinline','');
   Object.assign(v.style, { position:'fixed', inset:'0', width:'100%', height:'100%',
     objectFit:'cover', zIndex:'50', background:'#000' });
+  const cadre = document.createElement('div');
+  Object.assign(cadre.style, { position:'fixed', left:'8%', right:'8%', top:'42%', height:'110px',
+    border:'3px solid #fff', borderRadius:'12px', zIndex:'51', pointerEvents:'none',
+    boxShadow:'0 0 0 9999px rgba(0,0,0,.45)' });
+  const aide = document.createElement('div');
+  aide.textContent = 'Cadrez le code-barres du n° de châssis';
+  Object.assign(aide.style, { position:'fixed', left:'0', right:'0', top:'calc(42% - 46px)',
+    textAlign:'center', color:'#fff', fontSize:'15px', fontWeight:'700', zIndex:'51', padding:'0 20px' });
   const stop = document.createElement('button');
   stop.className = 'btn dark'; stop.textContent = 'Annuler';
   Object.assign(stop.style, { position:'fixed', left:'50%', transform:'translateX(-50%)',
-    bottom:'calc(28px + var(--safe-b))', zIndex:'51', minWidth:'180px' });
-  document.body.append(v, stop);
-  let run = true;
-  const end = () => { run = false; stream.getTracks().forEach(t => t.stop()); v.remove(); stop.remove(); };
-  stop.onclick = end;
-  (async function loop(){
-    while (run){
+    bottom:'calc(28px + var(--safe-b))', zIndex:'52', minWidth:'190px' });
+  const saisir = document.createElement('button');
+  saisir.className = 'btn'; saisir.textContent = 'Saisir à la main';
+  Object.assign(saisir.style, { position:'fixed', left:'50%', transform:'translateX(-50%)',
+    bottom:'calc(92px + var(--safe-b))', zIndex:'52', minWidth:'190px' });
+  document.body.append(v, cadre, aide, saisir, stop);
+  v.play().catch(() => {});
+  const fin = () => {
+    stream.getTracks().forEach(t => t.stop());
+    [v, cadre, aide, saisir, stop].forEach(e => e.remove());
+  };
+  stop.onclick   = () => { fin(); onStop(); };
+  saisir.onclick = () => { fin(); onStop(); const i = $('[data-k="vin"]'); if (i) i.focus(); };
+  return { video: v, fin };
+}
+
+function appliquerCode(val){
+  val = String(val || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  // un VIN fait 17 caractères et n'utilise ni I, ni O, ni Q
+  if (/^[A-HJ-NPR-Z0-9]{17}$/.test(val)) { D.vin = val; toast('Châssis lu : ' + val, 3500); }
+  else { D.or = val; toast('Code lu : ' + val, 3500); }
+  persist(); bind();
+}
+
+async function scanVin(){
+  const stream = await demanderCamera();
+  if (!stream) return;
+
+  let actif = true;
+  const vue = vueCamera(stream, () => { actif = false; });
+
+  if ('BarcodeDetector' in window){
+    let det;
+    try {
+      det = new BarcodeDetector({ formats: ['code_39','code_128','qr_code','data_matrix','itf','codabar'] });
+    } catch(e){ det = new BarcodeDetector(); }
+    while (actif){
       try {
-        const codes = await det.detect(v);
-        if (codes.length){
-          const val = codes[0].rawValue.trim();
-          // un VIN fait 17 caractères, sans I, O ni Q
-          if (/^[A-HJ-NPR-Z0-9]{17}$/i.test(val)) D.vin = val.toUpperCase();
-          else D.or = val;
-          persist(); end(); bind(); toast('Code lu : ' + val); return;
-        }
+        const codes = await det.detect(vue.video);
+        if (codes && codes.length){ actif = false; vue.fin(); appliquerCode(codes[0].rawValue); return; }
       } catch(e){}
-      await new Promise(r => setTimeout(r, 220));
+      await new Promise(r => setTimeout(r, 200));
     }
-  })();
+    return;
+  }
+
+  const ok = await chargerZXing();
+  if (!ok || !window.ZXing){
+    actif = false; vue.fin();
+    toast('Lecture automatique indisponible hors ligne sur cet appareil. Saisissez le châssis à la main.', 6000);
+    const i = $('[data-k="vin"]'); if (i) i.focus();
+    return;
+  }
+  const hints = new Map();
+  const F = ZXing.BarcodeFormat;
+  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,
+    [F.CODE_39, F.CODE_128, F.QR_CODE, F.DATA_MATRIX, F.ITF, F.CODABAR]);
+  const reader = new ZXing.BrowserMultiFormatReader(hints, 200);
+  reader.decodeFromVideoElement(vue.video, (result) => {
+    if (!actif || !result) return;
+    actif = false;
+    try { reader.reset(); } catch(e){}
+    vue.fin();
+    appliquerCode(result.getText());
+  }).catch(() => {
+    if (!actif) return;
+    actif = false; vue.fin();
+    toast('Lecture impossible. Saisissez le châssis à la main.', 5000);
+  });
 }
 
 /* ---------- phrases types et dictée ------------------------- */
@@ -738,9 +850,10 @@ function sheet(kind, into){
   document.body.append(w);
 }
 
-function dictate(k){
+async function dictate(k){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const t = $(`[data-k="${k}"]`);
+  if (SR) await demanderMicro();
   if (!SR){
     t.focus();
     toast('Utilisez le micro du clavier de votre téléphone pour dicter.', 4200);

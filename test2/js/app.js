@@ -495,6 +495,14 @@ function showPage(page, tabEl) {
   [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
   // 'demandes' et 'histo' partagent la même page (page-histo) avec un mode différent
   var realPage = (page === 'demandes') ? 'histo' : page;
+  if (page === 'tech') {
+    ge('page-tech').classList.add('active');
+    if (tabEl) tabEl.classList.add('active');
+    ge('type-bar').style.display = 'none';
+    var nft = ge('nav-filtres'); if (nft) nft.style.display = 'none';
+    renderTech();
+    return;
+  }
   if (page === 'commentaires') {
     ge('page-commentaires').classList.add('active');
     if (tabEl) tabEl.classList.add('active');
