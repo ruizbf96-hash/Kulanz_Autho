@@ -142,10 +142,17 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
   .parcours,.duo,.check{grid-template-columns:1fr}
   .hero h1{font-size:26px}
 }
+@page{size:A4;margin:12mm 10mm}
 @media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .hero:after,.top,.back{display:none}
-  section{break-inside:avoid-page;box-shadow:none;border:1px solid var(--line)}
   body{background:#fff}
+  section{break-inside:auto;box-shadow:none;border:1px solid var(--line)}
+  #kulanz,#ccr{break-before:page}
+  section{margin-bottom:14px}
+  .sh,h3,.step>.t{break-after:avoid}
+  figure,.box,.win,.prep,.duo,.parcours>*,.check>*,tr,img{break-inside:avoid}
+  footer{break-before:avoid}
 }
 </style>
 </head>
@@ -157,7 +164,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
   <div class="chips">
     <span class="chip">🔧 KULANZ</span><span class="chip">📋 CCR</span><span class="chip">📘 DG IDEAL</span><span class="chip">📸 Captures DCS Net &amp; ElsaPro</span><span class="chip">🔒 Documents chiffrés</span>
   </div>
-  <a class="back" href="index.html">← Retour à l'application</a>
+  <a class="back" href="index.html">← Retour à l'application</a> <a class="back" href="#" onclick="window.print();return false" title="Imprimer, ou choisir « Enregistrer au format PDF »">🖨 Imprimer / PDF</a>
 </div>
 
 <div class="wrap">
