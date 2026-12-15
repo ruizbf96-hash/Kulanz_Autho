@@ -1187,3 +1187,5 @@ header.header-hidden .h-top{cursor:pointer}
   .t-mob{grid-template-columns:1fr}
   .t-code{grid-template-columns:20px 1fr}
 }
+/* Le bouton DGI ne sert que sur ordinateur (ElsaPro / GBS) */
+@media (max-width:720px){.h-dgi{display:none}}

@@ -28,7 +28,15 @@ function techVide() {
   };
 }
 
+// Téléphone ou tablette : le technicien va directement sur l'application atelier
+// (plein écran, installable, fonctionne sans réseau), pas sur le site complet.
+function estMobile() {
+  try {
+    return window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
+  } catch (e) { return false; }
+}
 function loginTech() {
+  if (G.test && estMobile()) { location.href = urlAtelier(); return; }
   G.role = 'tech';
   G.site = '';
   ouvrirApp();
