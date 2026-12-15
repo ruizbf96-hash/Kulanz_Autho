@@ -1,6 +1,6 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-v11';
+const CACHE = 'commentaire-tech-v12';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
