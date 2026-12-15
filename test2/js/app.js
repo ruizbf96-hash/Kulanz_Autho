@@ -772,24 +772,32 @@ function ssRenderSoft(key) {
   }
 }
 
+// Recherche tolérante : sans accents ni majuscules, mots dans n'importe quel ordre,
+// petits mots ignorés (« pompe à huile » = « pompe huile » = « huile pompe »),
+// et quelques mots d'atelier vers le vocabulaire constructeur (eau → liquide de refroidissement).
+var SS_VIDES = ['a','de','du','des','d','la','le','les','l','et','en','pour','p','sur','au','aux','un','une'];
+var SS_SYNONYMES = { eau: ['eau', 'refroid'], clim: ['clim', 'climatis'], boite: ['boite', 'bv'], phare: ['phare', 'projecteur'] };
+function ssNorm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+function ssMots(q) { return ssNorm(q).split(' ').filter(function (m) { return m && SS_VIDES.indexOf(m) === -1; }); }
+function ssCorrespond(texteNorm, mots) {
+  return mots.every(function (m) { return (SS_SYNONYMES[m] || [m]).some(function (v) { return texteNorm.indexOf(v) !== -1; }); });
+}
 function ssRender(key, query) {
   var items = ssData(key);
   var q = (query || '').toLowerCase().trim();
   var filtered;
   if (!q) {
     filtered = items;
-  } else if (key === 'piece') {
-    filtered = items.filter(function(it){ return it._search.indexOf(q) !== -1; });
-  } else if (key === 'dom' || key === 'ava') {
-    // Code: commence par | label: contient
-    filtered = items.filter(function(it) {
-      return it.code.toLowerCase().indexOf(q) !== -1
-          || it.label.toLowerCase().indexOf(q) !== -1;
-    });
   } else {
-    filtered = items.filter(function(it) {
-      return it.label.toLowerCase().indexOf(q) !== -1;
+    var mots = ssMots(q), qn = ssNorm(q);
+    if (!mots.length) mots = [qn];
+    filtered = items.filter(function (it) {
+      if (it._norm === undefined) it._norm = ssNorm(key === 'piece' ? it._search : ((it.code || '') + ' ' + (it.label || '')));
+      return ssCorrespond(it._norm, mots);
     });
+    // la phrase exacte (ou le code qui commence par la saisie) d'abord
+    filtered = filtered.filter(function (it) { return it._norm.indexOf(qn) !== -1 || String(it.code || '').toLowerCase().indexOf(q) === 0; })
+      .concat(filtered.filter(function (it) { return !(it._norm.indexOf(qn) !== -1 || String(it.code || '').toLowerCase().indexOf(q) === 0); }));
   }
   var shown = filtered.slice(0, 200);
   var cnt = ge('ss-' + key + '-cnt');
@@ -1870,7 +1878,7 @@ function envoyerConfirmationKulanz() {
   var sep = '\u2500'.repeat(30);
   var kvps = k.kvps || KVPS_MAP[k.site] || '';
   var sujet = 'Demande Kulanz_' + (k.chassis || '') + (kvps ? '_' + kvps : '');
-  var KEYS = ['N° OR', 'Date OR', 'Châssis', 'KVPS', 'Kilométrage', 'Désignation pièce', 'Code dommage', 'Code avarie', 'Nom du demandeur'];
+  var KEYS = ['N° OR', 'Date OR', 'Châssis', 'KVPS', 'Kilométrage', 'Désignation pièce', 'Code dommage', 'DG IDEAL', 'Code avarie', 'Nom du demandeur'];
   var all = (k.fields || []).filter(function(f){ return f.v; });
   var rows = all.filter(function(f){ return KEYS.indexOf(f.l) !== -1; });
   if (!rows.length) rows = all.slice(0, 8);

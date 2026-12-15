@@ -37,7 +37,8 @@ function elsaAnalyser(texte) {
     if (iAn > 0) { r.libelle = toks.slice(0, iAn).join(',').replace(/^[^A-Z0-9]+/, '').trim(); r.annee = toks[iAn]; }
     // moteur = 4 lettres SUIVI de la boîte (3 caractères) : évite de prendre un nom de client de 4 lettres
     // Type véhicule (ex. CD13CM) : juste après l'année, 6 caractères — ses 2 premiers = code modèle
-    if (iAn >= 0 && toks[iAn + 1] && /^[A-Z0-9]{2}[0-9]{2}[A-Z0-9]{2}$/.test(toks[iAn + 1].replace(/\s/g, ''))) r.type = toks[iAn + 1].replace(/\s/g, '');
+    var tt = iAn >= 0 && toks[iAn + 1] ? toks[iAn + 1].replace(/\s/g, '') : '';
+    if (/^[A-Z0-9]{6}$/.test(tt) && /\d/.test(tt)) r.type = tt;
     for (var j = Math.max(iAn + 1, 0); j < toks.length - 1; j++) {
       var m4 = elsaLettres(toks[j]);
       if (/^[A-Z]{4}$/.test(m4) && /^[A-Z0-9]{3}$/.test(toks[j + 1])) { r.moteur = m4; r.boite = toks[j + 1]; break; }
@@ -51,9 +52,10 @@ function elsaAnalyser(texte) {
   if (mL) { var lrm = elsaLettres(mL[1]); if (!r.moteur) r.moteur = lrm; else if (lrm !== r.moteur) r.doute.moteur = lrm; }
   if (mB) { if (!r.boite) r.boite = mB[1]; else if (mB[1] !== r.boite) r.doute.boite = mB[1]; }
   if (!r.libelle) { var mM = T.match(/Mod[eè]le\s*:?\s*([^\n]{3,40})/i); if (mM) r.libelle = mM[1].trim(); }
-  // Ligne « Type : CD13CM » du bloc Données véhicule (prioritaire sur l'en-tête si lue)
-  var mT = U.match(/\bTYPE\s*:?\s*([A-Z0-9]{2}[0-9]{2}[A-Z0-9]{2})\b/);
-  if (mT) { if (r.type && r.type !== mT[1]) r.doute.type = r.type; r.type = mT[1]; }
+  // Ligne « Type : CD13CM » du bloc Données véhicule
+  // (l'en-tête, en gras, est mieux lu : il prime ; la ligne sert de secours ou de contrôle)
+  var mT = U.match(/\bTYPE\s*:?\s*([A-Z0-9]{6})\b/);
+  if (mT && /\d/.test(mT[1])) { if (!r.type) r.type = mT[1]; else if (mT[1] !== r.type) r.doute.type = mT[1]; }
   // Code modèle GBS = 2 premiers caractères du Type (CD13CM → CD) ; à défaut, caractères 7-8 du châssis
   r.modele = r.type ? r.type.slice(0, 2) : (r.vin ? r.vin.slice(6, 8) : '');
   return r;
