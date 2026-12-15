@@ -378,6 +378,8 @@ function ouvrirApp() {
   if (G.role === 'team') {
     ge('h-role').textContent = '🔐 TeamGarantie';
     if (ge('tab-commentaires')) ge('tab-commentaires').style.display = 'block';
+    if (ge('h-cg')) ge('h-cg').style.display = '';
+    if (ge('menu-cg')) ge('menu-cg').style.display = '';
     if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
     var _bd = ge('btn-debloquer'); if (_bd) _bd.style.display = '';
     // TeamGarantie: accès total — formulaire + historique + tous les sites
@@ -457,6 +459,7 @@ function changerMonMdp() {
 }
 
 function deconnecter() {
+  ['h-cg','menu-cg'].forEach(function(id){ var e = ge(id); if (e) e.style.display = 'none'; });
   deconnecterUsager();
   if (typeof setOffline === 'function') setOffline(false);
   G.role = ''; G.site = ''; G.fbListening = false;
