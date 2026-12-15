@@ -29,7 +29,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261215n">
+<link rel="stylesheet" href="css/app.css?v=20261215o">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -54,26 +54,32 @@
 
     <!-- Étape 1 : choix du profil -->
     <div id="lp-step1" style="width:100%">
-      <div class="lp-cards">
-        <div class="lp-card" onclick="showStep2()">
-          <div class="lp-card-icon user">👤</div>
-          <div class="lp-card-title">Usager</div>
-          <div class="lp-card-desc">Créer et suivre vos demandes Kulanz / CCR</div>
+      <div class="lp-cards lp-groupes">
+        <div class="lp-groupe">
+          <div class="lp-groupe-t">🏭 Atelier / Concession</div>
+          <div class="lp-card" onclick="showStep2()">
+            <div class="lp-card-icon user">👤</div>
+            <div class="lp-card-title">Usager</div>
+            <div class="lp-card-desc">Créer et suivre vos demandes Kulanz / CCR</div>
+          </div>
+          <div class="lp-card" onclick="loginTech()">
+            <div class="lp-card-icon tech">🔧</div>
+            <div class="lp-card-title">Technicien</div>
+            <div class="lp-card-desc">Rédiger le commentaire technicien, sans mot de passe</div>
+          </div>
         </div>
-        <div class="lp-card lp-card-team" onclick="showLoginTeam()">
-          <div class="lp-card-icon team">🛡️</div>
-          <div class="lp-card-title">TeamGarantie <span class="lp-card-tag">Kulanz / CCR</span></div>
-          <div class="lp-card-desc">Valider les demandes, accéder à l'historique complet</div>
-        </div>
-        <a class="lp-card lp-card-cg" href="https://ruizbf96-hash.github.io/gea-controle-garantie.html/" target="_blank" rel="noopener">
-          <div class="lp-card-icon cg">🔍</div>
-          <div class="lp-card-title">TeamGarantie <span class="lp-card-tag cg">Contrôle garantie ↗</span></div>
-          <div class="lp-card-desc">Ouvrir le site Contrôle garantie (nouvel onglet)</div>
-        </a>
-        <div class="lp-card" onclick="loginTech()">
-          <div class="lp-card-icon tech">🔧</div>
-          <div class="lp-card-title">Technicien</div>
-          <div class="lp-card-desc">Rédiger le commentaire technicien, sans mot de passe</div>
+        <div class="lp-groupe tg">
+          <div class="lp-groupe-t">🛡️ TeamGarantie</div>
+          <div class="lp-card lp-card-team" onclick="showLoginTeam()">
+            <div class="lp-card-icon team">📋</div>
+            <div class="lp-card-title">Kulanz / CCR</div>
+            <div class="lp-card-desc">Valider les demandes, accéder à l'historique complet</div>
+          </div>
+          <a class="lp-card lp-card-cg" href="https://ruizbf96-hash.github.io/gea-controle-garantie.html/" target="_blank" rel="noopener">
+            <div class="lp-card-icon cg">🔍</div>
+            <div class="lp-card-title">Contrôle garantie ↗</div>
+            <div class="lp-card-desc">Ouvrir le site Contrôle garantie (nouvel onglet)</div>
+          </a>
         </div>
       </div>
       <div style="text-align:center;margin-top:18px">
@@ -1087,23 +1093,23 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261215n"></script>
+<script src="js/data.js?v=20261215o"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261215n"></script>
-<script src="js/gbs.js?v=20261215n"></script>
-<script src="js/elsa-ocr.js?v=20261215n"></script>
-<script src="js/dgi-install.js?v=20261215n"></script>
-<script src="js/dgi.js?v=20261215n"></script>
-<script src="js/gbs-export.js?v=20261215n"></script>
+<script src="js/app.js?v=20261215o"></script>
+<script src="js/gbs.js?v=20261215o"></script>
+<script src="js/elsa-ocr.js?v=20261215o"></script>
+<script src="js/dgi-install.js?v=20261215o"></script>
+<script src="js/dgi.js?v=20261215o"></script>
+<script src="js/gbs-export.js?v=20261215o"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261215n"></script>
+<script src="js/ccr-suivi.js?v=20261215o"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261215n"></script>
-<script src="js/ccr-crypto.js?v=20261215n"></script>
-<script src="js/ccr-depot.js?v=20261215n"></script>
-<script src="js/dcs-ocr.js?v=20261215n"></script>
-<script src="js/commentaires.js?v=20261215n"></script>
-<script src="js/tech.js?v=20261215n"></script>
+<script src="js/ccr-cle.js?v=20261215o"></script>
+<script src="js/ccr-crypto.js?v=20261215o"></script>
+<script src="js/ccr-depot.js?v=20261215o"></script>
+<script src="js/dcs-ocr.js?v=20261215o"></script>
+<script src="js/commentaires.js?v=20261215o"></script>
+<script src="js/tech.js?v=20261215o"></script>
 
 <script>
 // ══════════════════════════════════════════════════
