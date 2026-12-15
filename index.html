@@ -45,6 +45,11 @@
           <div class="lp-card-title">TeamGarantie</div>
           <div class="lp-card-desc">Valider les demandes, accéder à l'historique complet</div>
         </div>
+        <div class="lp-card" onclick="loginTech()">
+          <div class="lp-card-icon tech">🔧</div>
+          <div class="lp-card-title">Technicien</div>
+          <div class="lp-card-desc">Rédiger le commentaire technicien, sans mot de passe</div>
+        </div>
       </div>
       <div style="text-align:center;margin-top:18px">
         <a href="tuto.html" target="_blank"
@@ -245,6 +250,8 @@
     <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
     <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
     <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique <span id="tab-histo-cnt"></span></button>
+    <button class="nav-tab" id="tab-commentaires" onclick="showPage('commentaires',this)" style="display:none">🔧 Commentaires tech <span id="tab-commentaires-cnt"></span></button>
+    <button class="nav-tab" id="tab-tech" onclick="showPage('tech',this)" style="display:none">🔧 Commentaire technicien</button>
     <!-- Recherche et filtres : fixes, à droite des onglets -->
     <div class="histo-filters nav-filtres" id="nav-filtres">
       <input type="text" id="f-search" oninput="filtreListe()" placeholder="🔍 Châssis, OR, conseiller…"
@@ -739,6 +746,31 @@
 </div>
 
 <!-- ══ PAGE HISTORIQUE ══ -->
+<div id="page-tech" class="page"></div>
+
+<div id="page-commentaires" class="page">
+  <div class="ct-bar">
+    <input type="text" id="ct-search" oninput="filtreCommentaires()"
+      placeholder="🔍 N° OR, châssis, technicien, code fabricant…">
+    <span class="ct-info">Commentaires renseignés par les techniciens depuis l'application atelier.</span>
+  </div>
+  <div class="ct-th">
+    <div>N° OR</div><div>Véhicule et technicien</div><div>Cause retenue</div><div>Reçu le</div>
+  </div>
+  <div id="ct-liste"></div>
+</div>
+
+<div id="ct-modal" class="ct-modal">
+  <div class="ct-modal-in">
+    <div class="ct-modal-h">
+      <b id="ct-modal-titre"></b>
+      <button class="btn-std" onclick="imprimerCommentaire()">🖨 Imprimer la feuille</button>
+      <button class="btn-vider" onclick="fermerCommentaire()">✕ Fermer</button>
+    </div>
+    <div class="ct-modal-corps" id="ct-modal-corps"></div>
+  </div>
+</div>
+
 <div id="page-histo" class="page">
   <div class="histo-wrap">
     <div class="stats-grid">
@@ -1043,6 +1075,8 @@
 <script src="js/ccr-crypto.js?v=20261215g"></script>
 <script src="js/ccr-depot.js?v=20261215g"></script>
 <script src="js/dcs-ocr.js?v=20261215g"></script>
+<script src="js/commentaires.js?v=20261215g"></script>
+<script src="js/tech.js?v=20261215g"></script>
 
 <script>
 // ══════════════════════════════════════════════════

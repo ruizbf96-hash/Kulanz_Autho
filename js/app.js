@@ -375,6 +375,8 @@ function ouvrirApp() {
 
   if (G.role === 'team') {
     ge('h-role').textContent = '🔐 TeamGarantie';
+    if (ge('tab-commentaires')) ge('tab-commentaires').style.display = 'block';
+    if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
     var _bd = ge('btn-debloquer'); if (_bd) _bd.style.display = '';
     // TeamGarantie: accès total — formulaire + historique + tous les sites
     ge('site-bar').style.display = 'none'; // le choix du site se fait avec les cartes « Vue d'ensemble »
@@ -493,6 +495,23 @@ function showPage(page, tabEl) {
   [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
   // 'demandes' et 'histo' partagent la même page (page-histo) avec un mode différent
   var realPage = (page === 'demandes') ? 'histo' : page;
+  if (page === 'tech') {
+    ge('page-tech').classList.add('active');
+    if (tabEl) tabEl.classList.add('active');
+    ge('type-bar').style.display = 'none';
+    var nft = ge('nav-filtres'); if (nft) nft.style.display = 'none';
+    renderTech();
+    return;
+  }
+  if (page === 'commentaires') {
+    ge('page-commentaires').classList.add('active');
+    if (tabEl) tabEl.classList.add('active');
+    ge('type-bar').style.display = 'none';
+    var nf = ge('nav-filtres'); if (nf) nf.style.display = 'none';
+    renderCommentaires();
+    return;
+  }
+  var nf2 = ge('nav-filtres'); if (nf2) nf2.style.display = '';
   if (page === 'demandes') G.histoMode = 'pending';
   else if (page === 'histo') G.histoMode = 'treated';
   ge('page-'+realPage).classList.add('active');
