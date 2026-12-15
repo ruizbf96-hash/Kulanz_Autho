@@ -1,6 +1,8 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-v13';
+const CACHE = 'commentaire-tech-v14';
+// outil de lecture du châssis : cache à part, gardé d'une version à l'autre
+const OCR_CACHE = 'ocr-tesseract-5.1.1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -9,13 +11,21 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OCR_CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  // fichiers de l'outil de lecture : gros et fixes → cache d'abord, réseau sinon
+  if (new URL(r.url).pathname.indexOf('/ocr/') >= 0) {
+    e.respondWith(caches.open(OCR_CACHE).then(c => c.match(r).then(m => m || fetch(r).then(resp => {
+      if (resp.ok) c.put(r, resp.clone());
+      return resp;
+    }))));
+    return;
+  }
   // réseau d'abord pour la coque, cache en secours : l'atelier passe hors-ligne sans prévenir
   e.respondWith(
     fetch(r).then(resp => {

@@ -781,12 +781,36 @@ async function autoriserTout(){
    La photo passe par l'appareil photo natif : meilleure
    résolution que la vidéo, et interface déjà connue.
    ------------------------------------------------------------- */
+/* L'outil est hébergé avec l'app (dossier ocr/) et gardé sur le téléphone
+   par le service worker : la lecture marche hors ligne, sans CDN. */
+const OCR_DIR = new URL('./ocr/', location.href).href;
 const TESS = {
-  script: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
-  worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-  core:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
-  lang:   'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'
+  script: OCR_DIR + 'tesseract.min.js',
+  worker: OCR_DIR + 'worker.min.js',
+  core:   OCR_DIR.replace(/\/$/, ''),
+  lang:   OCR_DIR.replace(/\/$/, '')
 };
+const OCR_CACHE = 'ocr-tesseract-5.1.1';
+/* le moteur existe en 2 versions ; le téléphone utilise celle qu'il sait faire tourner */
+function ocrSimd(){
+  try {
+    return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+  } catch(e){ return false; }
+}
+function ocrFichiers(){
+  return [TESS.script, TESS.worker, OCR_DIR + 'eng.traineddata.gz',
+    OCR_DIR + (ocrSimd() ? 'tesseract-core-simd-lstm.wasm.js' : 'tesseract-core-lstm.wasm.js')];
+}
+/* première ouverture avec du réseau : on garde l'outil sur le téléphone (une seule fois) */
+async function ocrPrecharger(){
+  if (!('caches' in window) || !navigator.onLine) return;
+  try {
+    const c = await caches.open(OCR_CACHE);
+    const manquants = [];
+    for (const u of ocrFichiers()) if (!(await c.match(u))) manquants.push(u);
+    if (manquants.length) await c.addAll(manquants);
+  } catch(e){ /* nouvel essai à la prochaine ouverture */ }
+}
 const VIN_CHARS = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
 let _worker = null;
 
@@ -800,7 +824,7 @@ function chargerTesseract(onEtat){
     sc.onerror = () => ko(new Error('reseau'));
     document.head.appendChild(sc);
   }).then(() => Tesseract.createWorker('eng', 1, {
-      workerPath: TESS.worker, corePath: TESS.core, langPath: TESS.lang,
+      workerPath: TESS.worker, corePath: TESS.core, langPath: TESS.lang, workerBlobURL: false,
       // seulement pendant le chargement : ensuite, l'écran affiche l'étape de lecture
       logger: m => { if (!_worker && onEtat && m && typeof m.progress === 'number' && !/recogniz/.test(m.status)) onEtat(m.status, m.progress); }
     }))
@@ -1118,7 +1142,7 @@ async function lireChassis(file, cadre){
     afficher(liste, false);
   } catch(e){
     etat.textContent = e && e.message === 'reseau'
-      ? 'Impossible de charger l\'outil de lecture. La première utilisation demande du réseau ; ensuite elle fonctionne hors ligne. Saisissez le châssis à la main.'
+      ? 'Impossible de charger l\'outil de lecture. Ouvrez l\'app une fois avec du réseau : l\'outil sera ensuite gardé sur le téléphone. Saisissez le châssis à la main.'
       : 'Lecture impossible. Saisissez le châssis à la main.';
   }
 }
@@ -1593,6 +1617,8 @@ document.addEventListener('input', e => {
 
 if ('serviceWorker' in navigator)
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+addEventListener('load', () => setTimeout(ocrPrecharger, 2500));
+addEventListener('online', ocrPrecharger);
 
 $('#photo').addEventListener('change', e => {
   const f = e.target.files && e.target.files[0];
