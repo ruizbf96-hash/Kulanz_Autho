@@ -364,7 +364,11 @@ function techEnregistrer(imprimer) {
   doc.envoyeLe = new Date().toISOString();
   doc.source = 'site-tech';
   doc.signatures = { technicien: '', chefAtelier: '' };
-  db.ref(nomNoeudCommentaires() + '/' + doc.orKey).set(doc)
+  // update (et non set) : les parties déjà enregistrées depuis l'app restent intactes ;
+  // sur le PC, une seule personne remplit les trois parties
+  var qui = { par: doc.technicien || '', le: doc.envoyeLe };
+  doc['parties/diag'] = qui; doc['parties/trav'] = qui; doc['parties/ctrl'] = qui;
+  db.ref(nomNoeudCommentaires() + '/' + doc.orKey).update(doc)
     .then(function() {
       toast('✓ Commentaire envoyé — OR ' + doc.or);
       if (wp) imprimerFeuille(doc, wp);

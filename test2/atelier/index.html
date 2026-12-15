@@ -28,6 +28,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Commentaire">
 <link rel="manifest" href="./manifest.json">
+<script src="./lib/qrcode.js"></script>
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Commentaire technicien — GEA</title>
 <style>
@@ -188,6 +189,16 @@ textarea.fld{min-height:104px;line-height:26px}
   .app,.foot,.sheet,.toast{display:none!important}
   #print{display:block!important}
 }
+/* trois parties */
+.partie-b{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.partie-b span{flex:1;min-width:90px;text-align:center;font-size:12px;font-weight:700;padding:7px 6px;border-radius:9px;
+  border:1.5px solid var(--line);color:var(--mut);background:#fff}
+.partie-b span.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.partie-b span.ok{border-color:var(--ok);color:var(--ok)}
+.qr-bloc{text-align:center}
+.qr svg{width:min(240px,70vw);height:auto;margin:10px auto 0;display:block}
+.qr-or{font:800 22px/1.2 ui-monospace,monospace;letter-spacing:.05em;margin-top:6px}
+.ph.ph-on{border:2px solid var(--ink)}
 /* viseur du n° de châssis */
 .viseur{position:fixed;inset:0;z-index:60;background:#000;overflow:hidden}
 .viseur video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -294,9 +305,35 @@ function blank(){
     cOr:false, cProto:false, cTpi:false, cVideoPiece:false, cServiceCam:false,
     cMagasin:false, codeFab:'',
     sigTechNom:'', sigTechImg:'', sigChefNom:'', sigChefImg:'',
-    envoye:null
+    envoye:null,
+    partie: 1,            // partie en cours sur ce téléphone
+    intervenant: localStorage.getItem(LSME) || '',   // qui remplit la partie en cours
+    parties: {}           // { diag|trav|ctrl : { par, le, statut } }
   };
 }
+
+/* ---------- les trois parties de la feuille ------------------
+   Chaque partie est remplie par une personne différente et
+   enregistrée à part, sous le même n° d'OR : la TeamGarantie
+   retrouve la feuille complète. Un QR code ouvre la partie
+   suivante sur le téléphone de la personne suivante.        */
+const PARTIES = [
+  { n:1, k:'diag', t:'Diagnostic',           qui:'Technicien diagnostic', steps:[1,2,3,4,5] },
+  { n:2, k:'trav', t:'Travaux / Réparation', qui:'Mécanicien',            steps:[6] },
+  { n:3, k:'ctrl', t:'Contrôle final',       qui:'Contrôle final',        steps:[7,8] }
+];
+const CHAMPS = {
+  diag: ['plainte','reproduit','conditions','conditionsTxt','videoDefaut','protocole','td1','tpi','tpiNum',
+         'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
+         'videoPiece','dgIdeal','dgIdealNum'],
+  trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
+         'etalonnage','etalonnageTxt','travaux'],
+  ctrl: ['ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','cOr','cProto','cTpi','cVideoPiece',
+         'cServiceCam','cMagasin','codeFab','sigTechNom','sigChefNom']
+};
+const partie = () => PARTIES[((D && D.partie) || 1) - 1];
+const partieDe = s => PARTIES.find(P => P.steps.includes(s)) || PARTIES[0];
+const partieFaite = (d, k) => !!(d.parties && d.parties[k] && d.parties[k].le);
 
 let D = null;            // dossier ouvert
 let step = 0;            // 0 = liste, 1..8 = étapes, 9 = récapitulatif
@@ -503,12 +540,16 @@ const STEPS = [
 ];
 
 /* ---------- contrôles de complétude ------------------------- */
-function missing(){
+function missing(){ return manques(D, partie()); }
+function manques(D, P){
   const m = [];
-  const add = (s, txt) => m.push({ s, txt });
-  if (!D.or.trim())   add(1,'N° d\'OR');
-  if (!D.vin.trim())  add(1,'N° de châssis');
-  if (!D.technicien.trim()) add(1,'Nom du technicien');
+  const add = (s, txt) => { if (P.steps.includes(s)) m.push({ s, txt }); };
+  // identification : sur la 1re étape de chaque partie
+  const s0 = P.steps[0];
+  if (!D.or.trim()) m.push({ s:s0, txt:'N° d\'OR' });
+  if (!D.vin.trim()) m.push({ s:s0, txt:'N° de châssis' });
+  if (P.n > 1 && !(D.intervenant || '').trim()) m.push({ s:s0, txt:'Votre nom (' + P.qui.toLowerCase() + ')' });
+  if (!(D.technicien || '').trim()) add(1,'Nom du technicien');
   if (!D.plainte.trim())    add(1,'Plainte client');
   if (!D.reproduit)         add(1,'Défaut constaté et reproduit');
   if (!D.videoDefaut) add(2,'Vidéo du défaut');
@@ -530,8 +571,11 @@ function missing(){
   if (!D.sigChefNom.trim() || !D.sigChefImg) add(8,'Visa du chef d\'atelier');
   return m;
 }
-const TOTAL_REQ = 23;
-function pct(){ return Math.round(100 * Math.max(0, TOTAL_REQ - missing().length) / TOTAL_REQ); }
+function pct(){
+  const P = partie(), vide = blank(); vide.technicien = ''; vide.intervenant = ''; vide.partie = P.n;
+  const tot = manques(vide, P).length || 1;
+  return Math.round(100 * Math.max(0, tot - missing().length) / tot);
+}
 
 /* ---------- rendu ------------------------------------------- */
 function render(){
@@ -545,8 +589,20 @@ function render(){
   if (step === 9){ renderRecap(scr, foot); return; }
 
   const S = STEPS[step - 1];
-  $('#title').textContent = `Étape ${S.n} / 8`;
-  const head = step === 1 ? `
+  const P = partie(), iS = P.steps.indexOf(step);
+  $('#title').textContent = `${P.n}. ${P.t}` + (P.steps.length > 1 ? ` · ${iS + 1}/${P.steps.length}` : '');
+  const bandeau = `<div class="partie-b">${PARTIES.map(Q => `<span class="${Q.n === P.n ? 'on' : partieFaite(D, Q.k) ? 'ok' : ''}">${partieFaite(D, Q.k) && Q.n !== P.n ? '✔' : Q.n} ${Q.t}</span>`).join('')}</div>`;
+  const head = step === P.steps[0] && P.n > 1 ? `
+    <div class="stp">
+      <div class="lb">Dossier repris</div>
+      <div style="font-size:15px;line-height:1.7"><b>OR</b> ${esc(D.or || '—')}<br><b>Châssis</b> ${esc(D.vin || '—')}
+        ${D.technicien ? `<br><b>Diagnostic</b> ${esc(D.technicien)}` : ''}</div>
+      ${!D.or || !D.vin ? `<div class="row" style="margin-top:9px">${inp('or','N° OR')}${inp('vin','N° de châssis (VIN)')}</div>` : ''}
+      ${D.cause ? `<div class="note" style="margin-top:10px"><b>Cause retenue au diagnostic</b>${nl(D.cause)}${D.refPiece ? '<br>Pièce : ' + esc(D.refPiece) : ''}</div>` : ''}
+      ${P.n === 3 && D.travaux ? `<div class="note" style="margin-top:10px"><b>Travaux effectués</b>${nl(D.travaux)}</div>` : ''}
+      <div class="lb">Votre nom — ${esc(P.qui.toLowerCase())}</div>
+      ${inp('intervenant','Nom et prénom')}
+    </div>` : step === 1 ? `
     <div class="stp">
       <div class="lb">Identification du dossier</div>
       <div class="row" style="margin-bottom:9px">
@@ -560,7 +616,7 @@ function render(){
       <div class="row">${inp('technicien','Technicien')}${inp('site','Site / marque')}</div>
     </div>` : '';
 
-  scr.innerHTML = head + `<div class="stp">
+  scr.innerHTML = bandeau + head + `<div class="stp">
       <div class="stp-h"><div class="num${S.last?' k':''}">${S.n}</div><div class="stp-t">${S.t}</div></div>
       ${S.html()}
     </div>`;
@@ -568,10 +624,10 @@ function render(){
 
   foot.classList.remove('hide');
   foot.innerHTML =
-    `<button class="btn gho" id="prev" ${step===1?'disabled':''}>Précédent</button>
-     <button class="btn pri" id="next">${step===8?'Terminer':'Suivant'}</button>`;
-  $('#prev').onclick = () => go(step - 1);
-  $('#next').onclick = () => go(step + 1);
+    `<button class="btn gho" id="prev" ${iS === 0 ? 'disabled' : ''}>Précédent</button>
+     <button class="btn pri" id="next">${iS === P.steps.length - 1 ? 'Terminer la partie' : 'Suivant'}</button>`;
+  $('#prev').onclick = () => go(iS > 0 ? P.steps[iS - 1] : step);
+  $('#next').onclick = () => go(iS < P.steps.length - 1 ? P.steps[iS + 1] : 9);
 
   bind();
 }
@@ -579,9 +635,14 @@ function render(){
 function renderList(scr, foot){
   $('#title').textContent = 'Commentaire technicien';
   const all = loadAll();
-  const tag = d => d.statut === 'envoye' ? '<span class="tag t-en">Envoyé</span>'
-    : d.statut === 'file' ? '<span class="tag t-vi">En attente d\'envoi</span>'
-    : '<span class="tag t-br">Brouillon</span>';
+  const tag = d => {
+    const pp = d.parties || {};
+    const att = PARTIES.some(Q => pp[Q.k] && pp[Q.k].statut === 'file');
+    return PARTIES.map(Q => pp[Q.k] && pp[Q.k].le
+        ? `<span class="tag t-en">✔ ${Q.t}</span>`
+        : (d.partie || 1) === Q.n ? `<span class="tag t-br">${Q.n}. ${Q.t} en cours</span>` : '').join(' ')
+      + (att ? ' <span class="tag t-vi">En attente d\'envoi</span>' : '');
+  };
   scr.innerHTML = (all.length ? all.map(d => `
       <button class="card" data-open="${d.id}">
         <b>${esc(d.or || 'OR non renseigné')}</b>
@@ -596,21 +657,43 @@ function renderList(scr, foot){
          Autoriser l'appareil photo et le micro</button>
        <div class="hint" style="margin-top:7px">À faire une fois, pour photographier le n° de châssis et dicter les textes.</div>`;
   foot.classList.remove('hide');
-  foot.innerHTML = `<button class="btn pri" id="new">+ Nouveau dossier</button>`;
+  foot.innerHTML = `<button class="btn pri" id="new">+ Nouveau dossier</button>
+    <button class="btn" id="reprendre">↻ Reprendre un dossier</button>`;
   $('#new').onclick = () => { D = blank(); persist(); go(1); };
+  $('#reprendre').onclick = ecranReprise;
   const pb = $('#perm'); if (pb) pb.onclick = autoriserTout;
   $$('[data-open]').forEach(b => b.onclick = () => {
-    D = loadAll().find(x => x.id === b.dataset.open); if (D) go(1);
+    D = loadAll().find(x => x.id === b.dataset.open);
+    if (D) { if (!D.parties) D.parties = {}; if (!D.partie) D.partie = 1; go(partie().steps[0]); }
   });
 }
 
 function renderRecap(scr, foot){
-  $('#title').textContent = 'Récapitulatif';
+  const P = partie();
+  $('#title').textContent = P.n + '. ' + P.t + ' — fin';
   const m = missing();
   const ok = m.length === 0;
-  scr.innerHTML =
+  const faite = partieFaite(D, P.k), info = (D.parties || {})[P.k] || {};
+  const suiv = PARTIES[P.n];          // partie suivante (aucune après le contrôle final)
+  const tout = PARTIES.every(Q => partieFaite(D, Q.k));
+  scr.innerHTML = (faite ? `
+    <div class="note" style="border-color:var(--ok);background:#F1F7F2">
+      <b>✔ Partie « ${P.t} » enregistrée${info.statut === 'file' ? ' (envoi dès le retour du réseau)' : ''}</b>
+      par ${esc(info.par || '—')} le ${new Date(info.le).toLocaleString('fr-FR', {dateStyle:'short', timeStyle:'short'})}</div>
+    ${suiv ? `<div class="stp qr-bloc">
+      <div class="lb">Pour la suite : ${esc(suiv.n + '. ' + suiv.t)} (${esc(suiv.qui.toLowerCase())})</div>
+      <div class="hint">La personne suivante scanne ce QR code avec l'appareil photo de son téléphone, ou tape le n° d'OR
+        dans « Reprendre un dossier ».</div>
+      <div class="qr">${qrSVG(lienPartie(suiv.n))}</div>
+      <div class="qr-or">OR ${esc(D.or)}</div>
+      <button type="button" class="btn gho sm" id="partager" style="margin-top:10px">Partager le lien</button>
+    </div>` : ''}
+    ${tout ? `<div class="stp"><div class="lb">Extrait du dossier <span class="ex" id="ext-n"></span></div>
+      <textarea class="fld" id="extrait" rows="7" readonly>${esc(extrait(D))}</textarea>
+      <button type="button" class="btn gho sm" id="copier" style="margin-top:8px">📋 Copier l'extrait</button></div>` : ''}`
+    : '') +
     (ok ? `<div class="note" style="border-color:var(--ok);background:#F1F7F2">
-            <b>Dossier complet</b>Toutes les rubriques obligatoires sont renseignées.</div>`
+            <b>Partie « ${esc(P.t)} » complète</b>Toutes les rubriques obligatoires de la partie sont renseignées.</div>`
         : `<div class="miss"><b>${m.length} rubrique${m.length>1?'s':''} à compléter</b>
             ${m.map((x,i) => `<button type="button" data-jump="${x.s}"><span>${esc(x.txt)}
               <span style="color:var(--mut);font-size:12px"> — étape ${x.s}</span></span></button>`).join('')}
@@ -623,18 +706,29 @@ function renderRecap(scr, foot){
       </div>
     </div>
     <button type="button" class="btn dark" id="send" style="width:100%;margin-bottom:11px" ${ok?'':'disabled'}>
-      Envoyer au site Kulanz_Autho</button>
+      ${faite ? '↻ Enregistrer à nouveau' : '✔ Enregistrer la partie « ' + P.t + ' »'}</button>
     <button type="button" class="btn" id="pdf" style="width:100%;margin-bottom:11px">
       Aperçu et impression PDF</button>
     <button type="button" class="btn" id="mail" style="width:100%;margin-bottom:11px">
       Envoyer par mail à la garantie</button>
-    ${ok?'':`<div class="hint" style="margin-top:4px">L'envoi au site se débloque une fois toutes les rubriques renseignées.
+    ${ok?'':`<div class="hint" style="margin-top:4px">L'enregistrement se débloque une fois toutes les rubriques de la partie renseignées.
       L'impression et le mail restent possibles à tout moment.</div>`}`;
   foot.classList.remove('hide');
   foot.innerHTML = `<button class="btn gho" id="prev">Retour aux étapes</button>`;
-  $('#prev').onclick = () => go(8);
+  $('#prev').onclick = () => go(P.steps[P.steps.length - 1]);
   $$('[data-jump]').forEach(b => b.onclick = () => go(+b.dataset.jump));
   $('#send').onclick = sendToSite;
+  const pg = $('#partager');
+  if (pg) pg.onclick = async () => {
+    const url = lienPartie(suiv.n), txt = 'OR ' + D.or + ' — ' + suiv.t + ' : ' + url;
+    if (navigator.share) { try { await navigator.share({ title: 'Commentaire technicien', text: txt, url }); return; } catch(e){ if (e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch(e){ prompt('Lien à transmettre :', url); }
+  };
+  const ex = $('#extrait');
+  if (ex) {
+    $('#ext-n').textContent = '— ' + ex.value.length + ' caractères' + (ex.value.length < 300 ? ' (court : compléter le dossier)' : '');
+    $('#copier').onclick = async () => { try { await navigator.clipboard.writeText(ex.value); toast('Extrait copié'); } catch(e){ ex.removeAttribute('readonly'); ex.select(); } };
+  }
   $('#pdf').onclick = () => { buildPrint(); setTimeout(() => window.print(), 60); };
   $('#mail').onclick = sendMail;
 }
@@ -642,6 +736,8 @@ function renderRecap(scr, foot){
 function go(n){
   if (n < 0) n = 0;
   if (n > 9) n = 9;
+  // on reste dans les étapes de la partie en cours
+  if (D && n >= 1 && n <= 8 && !partie().steps.includes(n)) n = partie().steps[0];
   persist();
   step = n;
   render();
@@ -1463,19 +1559,27 @@ function buildPrint(){
    Hors ligne, le dossier passe en file d'attente et repart seul
    dès que la connexion revient.
    ------------------------------------------------------------- */
-function orKey(){ return (D.or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'-') || ('SANS-OR-' + D.id); }
 
-function payload(){
-  const p = { ...D };
-  delete p.sigTechImg; delete p.sigChefImg;   // les signatures partent à part
-  return {
-    ...p,
-    orKey: orKey(),
-    signatures: { technicien: D.sigTechImg || '', chefAtelier: D.sigChefImg || '' },
+/* Données envoyées pour une partie : seulement ses champs (+ l'identification).
+   Envoi en PATCH : les autres parties déjà enregistrées sous le même OR restent intactes. */
+function patchPartie(d, P){
+  const p = {
+    or: d.or, vin: d.vin, site: d.site || '',
+    orKey: orKeyDe(d),
     envoyeLe: new Date().toISOString(),
     source: 'app-commentaire-technicien'
   };
+  if (P.n === 1 || !d.technicien) p.technicien = P.n === 1 ? d.technicien : d.intervenant;
+  CHAMPS[P.k].forEach(f => { p[f] = d[f] === undefined ? null : d[f]; });
+  if (P.n === 3) {
+    p['signatures/technicien'] = d.sigTechImg || '';
+    p['signatures/chefAtelier'] = d.sigChefImg || '';
+  }
+  const info = d.parties[P.k] || {};
+  p['parties/' + P.k] = { par: P.n === 1 ? d.technicien : d.intervenant, le: info.le || new Date().toISOString() };
+  return p;
 }
+function orKeyDe(d){ return (d.or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'-') || ('SANS-OR-' + d.id); }
 
 /* Connexion anonyme : le technicien n'a pas de compte, mais
    l'application en obtient un jeton. La base peut ainsi refuser
@@ -1500,7 +1604,7 @@ async function pushRTDB(doc){
   const t = await jetonAnonyme();
   const url = `${FB.dbUrl}/${FB.noeud}/${encodeURIComponent(doc.orKey)}.json?auth=${t}`;
   const r = await fetch(url, {
-    method: 'PUT',
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(doc)
   });
@@ -1509,18 +1613,21 @@ async function pushRTDB(doc){
 }
 
 async function sendToSite(){
-  const m = missing();
-  if (m.length){ toast('Dossier incomplet : ' + m.length + ' rubrique(s).'); return; }
-  const btn = $('#send'); if (btn){ btn.disabled = true; btn.textContent = 'Envoi…'; }
+  const m = missing(), P = partie();
+  if (m.length){ toast('Partie incomplète : ' + m.length + ' rubrique(s).'); return; }
+  const btn = $('#send'); if (btn){ btn.disabled = true; btn.textContent = 'Enregistrement…'; }
+  if (!D.parties) D.parties = {};
+  D.parties[P.k] = { par: P.n === 1 ? D.technicien : D.intervenant, le: new Date().toISOString(), statut: 'file' };
+  persist();
   try {
-    await pushRTDB(payload());
-    D.statut = 'envoye'; D.envoye = Date.now(); persist();
-    toast('Envoyé. La garantie le retrouve par le n° d\'OR ' + esc(D.or), 4000);
+    await pushRTDB(patchPartie(D, P));
+    D.parties[P.k].statut = 'envoye'; D.statut = 'envoye'; D.envoye = Date.now(); persist();
+    toast('Partie « ' + P.t + ' » enregistrée sous l\'OR ' + D.or, 4000);
   } catch(e){
     D.statut = 'file'; persist();
     toast(FB.enabled
-      ? 'Pas de réseau. Le dossier partira dès le retour de la connexion.'
-      : 'Envoi impossible pour le moment : dossier mis en file d\'attente.', 4600);
+      ? 'Pas de réseau. La partie partira dès le retour de la connexion.'
+      : 'Envoi impossible pour le moment : mis en file d\'attente.', 4600);
   }
   render();
 }
@@ -1531,13 +1638,18 @@ async function flushQueue(){
   const all = loadAll();
   let n = 0;
   for (const d of all){
-    if (d.statut !== 'file') continue;
-    const keep = D; D = d;
-    try { await pushRTDB(payload()); d.statut = 'envoye'; d.envoye = Date.now(); n++; }
-    catch(e){ /* on retentera */ }
-    D = keep;
+    for (const P of PARTIES){
+      const i = d.parties && d.parties[P.k];
+      if (!i || i.statut !== 'file') continue;
+      try { await pushRTDB(patchPartie(d, P)); i.statut = 'envoye'; d.statut = 'envoye'; d.envoye = Date.now(); n++; }
+      catch(e){ /* on retentera */ }
+    }
   }
-  if (n){ saveAll(all); toast(n + ' dossier(s) envoyé(s)'); if (step === 0) render(); }
+  if (n){
+    saveAll(all);
+    if (D) { const f = all.find(x => x.id === D.id); if (f) D.parties = f.parties; }
+    toast(n + ' partie(s) envoyée(s)'); if (step === 0 || step === 9) render();
+  }
 }
 
 /* ---------- envoi par mail ---------------------------------- */
@@ -1592,8 +1704,126 @@ async function sendMail(){
   setTimeout(() => toast('Pour joindre le PDF : « Aperçu et impression » puis enregistrer en PDF.', 5200), 900);
 }
 
+/* ---------- reprise d'un dossier (autre téléphone) ----------
+   Par le n° d'OR ou par le QR code : on relit le dossier dans la
+   base, puis on ouvre la partie à faire.                       */
+function lienPartie(n){
+  const u = new URL('./', location.href);
+  u.search = '?or=' + encodeURIComponent(D.or.trim()) + '&p=' + n;
+  return u.href;
+}
+function qrSVG(txt){
+  if (typeof qrcode !== 'function') return '<div class="hint">QR code indisponible</div>';
+  const q = qrcode(0, 'M'); q.addData(txt); q.make();
+  return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true, alt: 'QR code du dossier' });
+}
+async function lireDossier(or){
+  const t = await jetonAnonyme();
+  const cle = String(or).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  const r = await fetch(`${FB.dbUrl}/${FB.noeud}/${encodeURIComponent(cle)}.json?auth=${t}`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function versLocal(doc){
+  const all = loadAll();
+  const deja = all.find(x => (x.or || '').trim().toUpperCase() === String(doc.or || '').trim().toUpperCase());
+  const d = Object.assign(blank(), deja || {});
+  Object.keys(blank()).forEach(k => { if (doc[k] !== undefined && !['id','cree','maj','statut','partie','intervenant','parties','envoye'].includes(k)) d[k] = doc[k]; });
+  if (!Array.isArray(d.codes)) d.codes = [];
+  while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
+  ['conditions','nature','constat'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
+  d.sigTechImg = (doc.signatures && doc.signatures.technicien) || d.sigTechImg || '';
+  d.sigChefImg = (doc.signatures && doc.signatures.chefAtelier) || d.sigChefImg || '';
+  d.parties = {};
+  Object.keys(doc.parties || {}).forEach(k => { d.parties[k] = Object.assign({}, doc.parties[k], { statut: 'envoye' }); });
+  d.intervenant = localStorage.getItem(LSME) || d.intervenant || '';
+  return d;
+}
+async function reprendre(or, n){
+  or = String(or || '').trim();
+  if (!or) { toast('Indiquez le n° d\'OR'); return; }
+  if (!navigator.onLine) {
+    const loc = loadAll().find(x => (x.or || '').trim().toUpperCase() === or.toUpperCase());
+    if (loc) { ouvrirPartie(loc, n); toast('Hors ligne : dossier repris depuis ce téléphone'); return; }
+    toast('Pas de réseau : impossible de récupérer le dossier ' + or, 4500); return;
+  }
+  toast('Recherche du dossier ' + or + '…', 1800);
+  try {
+    const doc = await lireDossier(or);
+    if (!doc) { toast('Aucun dossier enregistré pour l\'OR ' + or + '. Vérifiez le numéro.', 4500); return; }
+    ouvrirPartie(versLocal(doc), n);
+  } catch(e){ toast('Dossier introuvable pour le moment (réseau ou droits).', 4500); }
+}
+function ouvrirPartie(d, n){
+  D = d;
+  if (!n) n = (PARTIES.find(Q => !partieFaite(D, Q.k)) || PARTIES[2]).n;
+  D.partie = Math.min(3, Math.max(1, +n || 1));
+  persist();
+  choisirPartie();
+}
+/* choix de la partie à remplir : la suivante est proposée en premier */
+function choisirPartie(){
+  const w = document.createElement('div'); w.className = 'sheet';
+  w.innerHTML = `<div class="sheet-in"><h3>OR ${esc(D.or)} — quelle partie remplissez-vous ?</h3>
+    <div class="hint">${esc(D.vin || '')}</div>
+    ${PARTIES.map(Q => `<button type="button" class="ph${Q.n === D.partie ? ' ph-on' : ''}" data-p="${Q.n}">
+      <b>${Q.n}. ${Q.t}</b> <span style="color:var(--mut)">— ${esc(Q.qui)}</span><br>
+      <span style="font-size:13px">${partieFaite(D, Q.k) ? '✔ enregistrée par ' + esc(D.parties[Q.k].par || '—') : 'à faire'}</span></button>`).join('')}
+    <button type="button" class="btn gho" style="width:100%;margin-top:14px" data-close>Annuler</button></div>`;
+  w.onclick = e => { if (e.target === w || e.target.hasAttribute('data-close')) { w.remove(); go(0); } };
+  w.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    D.partie = +b.dataset.p; persist(); w.remove(); go(partie().steps[0]);
+  });
+  document.body.append(w);
+}
+function ecranReprise(){
+  const w = document.createElement('div'); w.className = 'sheet';
+  w.innerHTML = `<div class="sheet-in"><h3>Reprendre un dossier</h3>
+    <div class="hint">Pour continuer un dossier commencé sur un autre téléphone : tapez le n° d'OR,
+      ou scannez le QR code avec l'appareil photo du téléphone.</div>
+    <input class="fld" id="rep-or" placeholder="N° d'OR" inputmode="text" autocapitalize="characters" style="margin-top:10px">
+    <button type="button" class="btn dark" id="rep-go" style="width:100%;margin-top:10px">Rechercher le dossier</button>
+    <button type="button" class="btn gho" style="width:100%;margin-top:10px" data-close>Annuler</button></div>`;
+  w.onclick = e => { if (e.target === w || e.target.hasAttribute('data-close')) w.remove(); };
+  const go_ = () => { const v = w.querySelector('#rep-or').value; w.remove(); reprendre(v); };
+  w.querySelector('#rep-go').onclick = go_;
+  w.querySelector('#rep-or').onkeydown = e => { if (e.key === 'Enter') go_(); };
+  document.body.append(w);
+  w.querySelector('#rep-or').focus();
+}
+
+/* ---------- extrait (300 à 500 caractères) ------------------ */
+function extrait(c){
+  const net = s => String(s || '').replace(/\s*\n+\s*/g, ' ; ').replace(/\s+/g, ' ').trim().replace(/[\s.;,]+$/, '');
+  const codes = (c.codes || []).filter(x => x && (x.c || x.l)).map(x => net(x.c) + (x.l ? ' (' + net(x.l) + ')' : '')).join(', ');
+  const plan = c.planLance === 'oui' ? 'lancé' + (c.planAbouti === 'oui' ? ', abouti' : c.planAbouti === 'non' ? ', non abouti' : '')
+             : c.planLance === 'non' ? 'non lancé' : '';
+  const parts = [
+    ['Plainte client', net(c.plainte)],
+    ['Codes défaut', codes || 'aucun défaut mémorisé'],
+    ['Valeurs', net(c.valeurs)],
+    ['Plan de contrôle', plan],
+    ['Cause', net(c.cause) + (c.refPiece ? ' (réf. ' + net(c.refPiece) + ')' : '')],
+    ['Éléments déposés', net(c.deposes)],
+    ['Travaux', net(c.travaux)]
+  ].filter(x => x[1]);
+  const texte = () => { const t = parts.map(x => x[0] + ' : ' + x[1]).join('. '); return /…$/.test(t) ? t : t + '.'; };
+  // au-delà de 500 caractères, on raccourcit la rubrique la plus longue, mot par mot
+  let t = texte(), garde = 0;
+  while (t.length > 500 && garde++ < 60){
+    const l = parts.reduce((a, b) => b[1].length > a[1].length ? b : a);
+    const cible = Math.max(30, l[1].length - (t.length - 500) - 1);
+    l[1] = l[1].slice(0, cible).replace(/\s+\S*$/, '').replace(/[ ,;.]+$/, '') + '…';
+    t = texte();
+  }
+  return t.length > 500 ? t.slice(0, 499) + '…' : t;
+}
+
 /* ---------- démarrage --------------------------------------- */
-$('#back').onclick = () => go(step === 9 ? 8 : step - 1);
+$('#back').onclick = () => {
+  const P = partie(), i = P.steps.indexOf(step);
+  go(step === 9 ? P.steps[P.steps.length - 1] : i > 0 ? P.steps[i - 1] : 0);
+};
 $('#del').onclick = () => {
   if (!confirm('Supprimer définitivement ce dossier ?')) return;
   saveAll(loadAll().filter(x => x.id !== D.id));
@@ -1611,7 +1841,7 @@ addEventListener('offline', netState);
 
 // le nom du technicien est retenu d'un dossier à l'autre
 document.addEventListener('input', e => {
-  if (e.target.dataset && e.target.dataset.k === 'technicien')
+  if (e.target.dataset && (e.target.dataset.k === 'technicien' || e.target.dataset.k === 'intervenant'))
     localStorage.setItem(LSME, e.target.value);
 });
 
@@ -1629,6 +1859,12 @@ $('#photo').addEventListener('change', e => {
 
 netState();
 render();
+(() => {
+  const q = new URLSearchParams(location.search), or = q.get('or');
+  if (!or) return;
+  history.replaceState(null, '', location.pathname);
+  reprendre(or, +q.get('p') || 0);
+})();
 </script>
 </body>
 </html>

@@ -68,7 +68,7 @@ function renderCommentaires() {
       + '<div class="ct-or">' + esc(c.or || c._cle) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
-      + '<div class="ct-cause">' + esc((c.cause || '').slice(0, 90)) + '</div>'
+      + '<div class="ct-cause">' + esc((c.cause || '').slice(0, 90)) + partiesPastilles(c) + '</div>'
       + '<div class="ct-date">' + (d ? d.toLocaleDateString('fr-FR') + '<br><span>'
           + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—') + '</div>'
       + '</button>';
@@ -76,6 +76,84 @@ function renderCommentaires() {
   [].forEach.call(box.querySelectorAll('[data-ct]'), function(b) {
     b.onclick = function() { ouvrirCommentaire(l[+b.dataset.ct]); };
   });
+}
+
+/* ---------- trois parties : diagnostic, travaux, contrôle final ----
+   Chaque partie est enregistrée à part (souvent par une personne et
+   un téléphone différents), toujours sous le même n° d'OR.        */
+var CT_PARTIES = [
+  { k: 'diag', n: 1, t: 'Diagnostic' },
+  { k: 'trav', n: 2, t: 'Travaux / Réparation' },
+  { k: 'ctrl', n: 3, t: 'Contrôle final' }
+];
+function partieInfo(c, k) {
+  var p = c.parties && c.parties[k];
+  if (p && p.le) return p;
+  // ancien format (avant les 3 parties) : une seule personne pour tout le dossier
+  if (!c.parties && c.envoyeLe) return { par: c.technicien || '', le: c.envoyeLe };
+  return null;
+}
+function partiesPastilles(c) {
+  return '<div class="ct-pp">' + CT_PARTIES.map(function(P) {
+    var i = partieInfo(c, P.k);
+    return '<span class="' + (i ? 'ok' : '') + '">' + (i ? '✔ ' : P.n + ' ') + P.t + '</span>';
+  }).join('') + '</div>';
+}
+function partiesBloc(c) {
+  return '<div class="ct-parties">' + CT_PARTIES.map(function(P) {
+    var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
+    return '<div class="ct-partie' + (i ? ' ok' : '') + '"><b>' + P.n + '. ' + P.t + '</b>'
+      + (i ? '<span>' + esc(i.par || '—') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
+             + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + '</span>'
+           : '<span class="ct-vide">pas encore enregistrée</span>') + '</div>';
+  }).join('') + '</div>';
+}
+
+/* ---------- extrait : 300 à 500 caractères -------------------
+   Plainte + codes défaut + valeurs + plan de contrôle + cause +
+   éléments déposés + travaux. Au-delà de 500 caractères, la
+   rubrique la plus longue est raccourcie, mot par mot.          */
+function extraitCommentaire(c) {
+  function net(s) { return String(s || '').replace(/\s*\n+\s*/g, ' ; ').replace(/\s+/g, ' ').trim().replace(/[\s.;,]+$/, ''); }
+  var codes = (c.codes || []).filter(function(x) { return x && (x.c || x.l); })
+    .map(function(x) { return net(x.c) + (x.l ? ' (' + net(x.l) + ')' : ''); }).join(', ');
+  var plan = c.planLance === 'oui' ? 'lancé' + (c.planAbouti === 'oui' ? ', abouti' : c.planAbouti === 'non' ? ', non abouti' : '')
+           : c.planLance === 'non' ? 'non lancé' : '';
+  var parts = [
+    ['Plainte client', net(c.plainte)],
+    ['Codes défaut', codes || 'aucun défaut mémorisé'],
+    ['Valeurs', net(c.valeurs)],
+    ['Plan de contrôle', plan],
+    ['Cause', net(c.cause) + (c.refPiece ? ' (réf. ' + net(c.refPiece) + ')' : '')],
+    ['Éléments déposés', net(c.deposes)],
+    ['Travaux', net(c.travaux)]
+  ].filter(function(x) { return x[1]; });
+  function texte() {
+    var t = parts.map(function(x) { return x[0] + ' : ' + x[1]; }).join('. ');
+    return /…$/.test(t) ? t : t + '.';
+  }
+  var t = texte(), garde = 0;
+  while (t.length > 500 && garde++ < 60) {
+    var l = parts.reduce(function(a, b) { return b[1].length > a[1].length ? b : a; });
+    var cible = Math.max(30, l[1].length - (t.length - 500) - 1);
+    l[1] = l[1].slice(0, cible).replace(/\s+\S*$/, '').replace(/[ ,;.]+$/, '') + '…';
+    t = texte();
+  }
+  return t.length > 500 ? t.slice(0, 499) + '…' : t;
+}
+function extraitBloc(c) {
+  var e = extraitCommentaire(c), n = e.length;
+  return '<div class="ct-extrait"><div class="ct-ext-h"><b>Extrait du dossier</b>'
+    + '<span class="' + (n < 300 ? 'court' : '') + '">' + n + ' caractères'
+    + (n < 300 ? ' — court : dossier peu détaillé' : '') + '</span>'
+    + '<button type="button" class="btn btn-sm" onclick="copierExtrait()">📋 Copier</button></div>'
+    + '<textarea id="ct-extrait" rows="5" readonly>' + esc(e) + '</textarea></div>';
+}
+function copierExtrait() {
+  var t = ge('ct-extrait'); if (!t) return;
+  var ok = function() { toast('✓ Extrait copié'); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(ok, function() { t.select(); document.execCommand('copy'); ok(); });
+  else { t.select(); document.execCommand('copy'); ok(); }
 }
 
 /* ---------- fiche détaillée --------------------------------- */
@@ -115,6 +193,10 @@ function ficheHTML(c) {
       + ligne('N° OR', esc(c.or)) + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
     + '</div>'
+    + partiesBloc(c)
+    + extraitBloc(c)
+
+    + '<div class="ct-ph">Partie 1 — Diagnostic</div>'
 
     + etape(1, 'Plainte client',
         bloc(c.plainte)
@@ -150,11 +232,13 @@ function ficheHTML(c) {
         + ligne('Vidéo de la pièce', ouiNon(c.videoPiece))
         + ligne('Contrôle DG Ideal', c.dgIdeal ? ouiNon(true) + ' &nbsp; n° ' + esc(c.dgIdealNum || '—') : ouiNon(false)))
 
+    + '<div class="ct-ph">Partie 2 — Travaux / Réparation</div>'
     + etape(6, 'Travaux de réparation effectués',
         '<div class="ct-sl">Éléments déposés</div>' + bloc(c.deposes)
         + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '')
         + '<div class="ct-sl">Description détaillée</div>' + bloc(c.travaux))
 
+    + '<div class="ct-ph">Partie 3 — Contrôle final</div>'
     + etape(7, 'Contrôles consécutifs à la réparation',
         ligne('Défaut non reproductible', ouiNon(c.ctrlDefaut))
         + ligne('Mémoire effacée puis relue', ouiNon(c.ctrlMemoire))
