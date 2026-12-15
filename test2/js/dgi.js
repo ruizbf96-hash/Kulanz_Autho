@@ -121,8 +121,8 @@ function dgiChercher() {
   if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches de ce code dommage.\n\nChercher quand même ?')) return;
   v = v || {};
   var vin = v.vin || (gv('chassis') || '').toUpperCase();
-  var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
-  // Script DGI ≥ 3.8 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
+  var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), mv: vin.length === 17 ? vin.slice(6, 8) : '', e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
+  // Script DGI ≥ 3.10 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
   if (document.documentElement.getAttribute('data-dgi')) {
     document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
     return;
