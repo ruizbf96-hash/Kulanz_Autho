@@ -43,9 +43,21 @@ function filtreCommentaires() {
   renderCommentaires();
 }
 
+// filtre par site : liste déroulante avec le nombre de dossiers de chaque site
+function ctSiteSelect() {
+  var n = {}; CT.liste.forEach(function(c) { var k = c.site || ''; n[k] = (n[k] || 0) + 1; });
+  var autres = Object.keys(n).filter(function(k) { return k && SITES.indexOf(k) < 0; });
+  return '<select id="ct-site" class="ct-site" onchange="CT.site=this.value;renderCommentaires()">'
+    + '<option value="">Tous les sites (' + CT.liste.length + ')</option>'
+    + SITES.concat(autres).map(function(st) {
+        return '<option value="' + esc(st) + '"' + (CT.site === st ? ' selected' : '') + '>' + esc(st) + ' (' + (n[st] || 0) + ')</option>';
+      }).join('')
+    + '</select>';
+}
 function commentairesFiltres() {
-  if (!CT.filtre) return CT.liste;
-  return CT.liste.filter(function(c) {
+  var l = CT.site ? CT.liste.filter(function(c) { return (c.site || '') === CT.site; }) : CT.liste;
+  if (!CT.filtre) return l;
+  return l.filter(function(c) {
     return [c.or, c.vin, c.technicien, c.site, c.codeFab, c.cause]
       .join(' ').toLowerCase().indexOf(CT.filtre) >= 0;
   });
@@ -54,10 +66,11 @@ function commentairesFiltres() {
 function renderCommentaires() {
   var box = ge('ct-liste');
   if (!box) return;
+  [].forEach.call(document.querySelectorAll('.ct-site-w'), function(w) { w.innerHTML = ctSiteSelect(); });
   var l = commentairesFiltres();
   if (!l.length) {
     box.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--muted)">'
-      + (CT.liste.length ? 'Aucun commentaire ne correspond à cette recherche.'
+      + (CT.liste.length ? (CT.site && !CT.filtre ? 'Aucun commentaire pour le site ' + esc(CT.site) + '.' : 'Aucun commentaire ne correspond à cette recherche.')
                          : 'Aucun commentaire technicien reçu pour le moment.')
       + '</div>';
     return;
@@ -82,10 +95,45 @@ function renderCommentaires() {
    Chaque partie est enregistrée à part (souvent par une personne et
    un téléphone différents), toujours sous le même n° d'OR.        */
 var CT_PARTIES = [
-  { k: 'diag', n: 1, t: 'Diagnostic' },
-  { k: 'trav', n: 2, t: 'Travaux / Réparation' },
-  { k: 'ctrl', n: 3, t: 'Contrôle final' }
+  { k: 'diag', n: 1, t: 'Diagnostic',           sig: 'Tech', role: 'technicien',  qui: 'Technicien' },
+  { k: 'trav', n: 2, t: 'Travaux / Réparation', sig: 'Meca', role: 'mecanicien',  qui: 'Mécanicien' },
+  { k: 'ctrl', n: 3, t: 'Contrôle final',       sig: 'Chef', role: 'chefAtelier', qui: 'Chef d\'atelier' }
 ];
+function ctDate(iso) {
+  var d = new Date(iso); if (isNaN(d)) return '';
+  return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'});
+}
+// « Partie 1 — Diagnostic · généré par … le … »
+function ctTitrePartie(c, P) {
+  var i = partieInfo(c, P.k);
+  return '<div class="ct-ph">Partie ' + P.n + ' — ' + P.t
+    + (i ? '<span class="ct-ph-par">généré par ' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '')
+           + ' le ' + ctDate(i.le) + '</span>'
+         : '<span class="ct-ph-par ct-vide">pas encore enregistrée</span>') + '</div>';
+}
+// nom + initiales (site) ou signature manuscrite (application)
+function ctSignature(c, P) {
+  var nom = c['sig' + P.sig + 'Nom'] || (partieInfo(c, P.k) || {}).par || '';
+  var ini = c['sig' + P.sig + 'Ini'] || (partieInfo(c, P.k) || {}).ini || '';
+  var img = (c.signatures || {})[P.role] || '';
+  if (!nom && !ini && !img) return ligne(P.qui + ' — nom et signature', '');
+  return ligne(P.qui + ' — nom et signature',
+    esc(nom) + (ini ? ' &nbsp;·&nbsp; initiales <b>' + esc(ini) + '</b>' : '')
+    + (img ? '<br><img src="' + img + '" alt="signature" class="ct-sig-img">' : ''));
+}
+// lien vers l'application atelier, ouverte sur ce dossier (partie suivante)
+function ctLienAtelier(c) {
+  var u = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'atelier/';
+  var suiv = CT_PARTIES.filter(function(P) { return !partieInfo(c, P.k); })[0];
+  return u + '?or=' + encodeURIComponent(c.or || c._cle || '') + (suiv ? '&p=' + suiv.n : '');
+}
+function ctQR(c) {
+  if (typeof qrcode !== 'function' || !(c.or || c._cle)) return '';
+  try {
+    var q = qrcode(0, 'M'); q.addData(ctLienAtelier(c)); q.make();
+    return q.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
+  } catch (e) { return ''; }
+}
 function partieInfo(c, k) {
   var p = c.parties && c.parties[k];
   if (p && p.le) return p;
@@ -103,7 +151,7 @@ function partiesBloc(c) {
   return '<div class="ct-parties">' + CT_PARTIES.map(function(P) {
     var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
     return '<div class="ct-partie' + (i ? ' ok' : '') + '"><b>' + P.n + '. ' + P.t + '</b>'
-      + (i ? '<span>' + esc(i.par || '—') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
+      + (i ? '<span>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
              + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + '</span>'
            : '<span class="ct-vide">pas encore enregistrée</span>') + '</div>';
   }).join('') + '</div>';
@@ -189,14 +237,18 @@ function ficheHTML(c) {
   var ops = ['adaptation','purge','codage','etalonnage'].filter(function(k) { return c[k]; })
     .map(function(k) { return k.charAt(0).toUpperCase() + k.slice(1) + (c[k+'Txt'] ? ' : ' + esc(c[k+'Txt']) : ''); });
 
-  return '<div class="ct-head">'
-      + ligne('N° OR', esc(c.or)) + ligne('N° de châssis', esc(c.vin))
+  var qr = ctQR(c), suiv = CT_PARTIES.filter(function(P) { return !partieInfo(c, P.k); })[0];
+  return '<div class="ct-head-w"><div class="ct-head">'
+      + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
+    + '</div>'
+    + (qr ? '<a class="ct-qr" href="' + esc(ctLienAtelier(c)) + '" target="_blank" rel="noopener" title="Ouvrir ce dossier dans l\'application atelier">'
+        + qr + '<span>' + (suiv ? 'Scanner pour reprendre :<br><b>' + suiv.t + '</b>' : 'Scanner pour<br>ouvrir le dossier') + '</span></a>' : '')
     + '</div>'
     + partiesBloc(c)
     + extraitBloc(c)
 
-    + '<div class="ct-ph">Partie 1 — Diagnostic</div>'
+    + ctTitrePartie(c, CT_PARTIES[0])
 
     + etape(1, 'Plainte client',
         bloc(c.plainte)
@@ -230,22 +282,24 @@ function ficheHTML(c) {
         + ligne('Nature', esc((c.nature || []).join(', ')))
         + ligne('Constat visuel', esc((c.constat || []).join(', ')))
         + ligne('Vidéo de la pièce', ouiNon(c.videoPiece))
-        + ligne('Contrôle DG Ideal', c.dgIdeal ? ouiNon(true) + ' &nbsp; n° ' + esc(c.dgIdealNum || '—') : ouiNon(false)))
+        + ligne('Contrôle DG Ideal', c.dgIdeal ? ouiNon(true) + ' &nbsp; n° ' + esc(c.dgIdealNum || '—') : ouiNon(false))
+        + ctSignature(c, CT_PARTIES[0]))
 
-    + '<div class="ct-ph">Partie 2 — Travaux / Réparation</div>'
+    + ctTitrePartie(c, CT_PARTIES[1])
     + etape(6, 'Travaux de réparation effectués',
         '<div class="ct-sl">Éléments déposés</div>' + bloc(c.deposes)
         + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '')
         + '<div class="ct-sl">Description détaillée</div>' + bloc(c.travaux))
 
-    + '<div class="ct-ph">Partie 3 — Contrôle final</div>'
     + etape(7, 'Contrôles consécutifs à la réparation',
         ligne('Défaut non reproductible', ouiNon(c.ctrlDefaut))
         + ligne('Mémoire effacée puis relue', ouiNon(c.ctrlMemoire))
         + ligne('Essai routier', ouiNon(c.ctrlEssai))
-        + ligne('Calibrage ADAS', c.adasSO ? '<span class="ct-vide">Sans objet</span>' : ouiNon(c.ctrlAdas)))
+        + ligne('Calibrage ADAS', c.adasSO ? '<span class="ct-vide">Sans objet</span>' : ouiNon(c.ctrlAdas))
+        + ctSignature(c, CT_PARTIES[1]))
 
-    + etape(8, 'Clôture du dossier',
+    + ctTitrePartie(c, CT_PARTIES[2])
+    + etape(8, 'Contrôle final — clôture du dossier',
         ligne('OR complet', ouiNon(c.cOr))
         + ligne('Protocole en statut « Terminé »', ouiNon(c.cProto))
         + ligne('TPI imprimée et jointe', ouiNon(c.cTpi))
@@ -253,8 +307,7 @@ function ficheHTML(c) {
         + ligne('Vidéos et CàD sur ServiceCam', ouiNon(c.cServiceCam))
         + ligne('Pièce restituée au magasin', ouiNon(c.cMagasin))
         + ligne('<b>Code fabricant</b>', '<b>' + esc(c.codeFab) + '</b>')
-        + ligne('Technicien', esc(c.sigTechNom))
-        + ligne('Chef d\'atelier', esc(c.sigChefNom)));
+        + ctSignature(c, CT_PARTIES[2]));
 }
 
 /* ---------- impression au format de la feuille papier -------- */
@@ -447,11 +500,16 @@ function feuilleA4(c) {
   + '</div></div></div>'
 
   + '<div style="display:flex;gap:7px;padding-left:57px">'
-  + '<div class="psig"><div class="psub">Technicien</div>'
-  + '<div class="psl">Nom <span class="pul">' + esc(c.sigTechNom || '') + '</span> Date <span class="pul" style="flex:none;width:80px">' + dt + '</span></div>'
-  + '<div class="psl">Signature ' + (sig.technicien ? '<img src="' + sig.technicien + '" alt="" style="height:34px">' : '<span class="pul" style="height:22px"></span>') + '</div></div>'
-  + '<div class="psig k"><div class="psub" style="color:#141413">Contrôle final — chef d\'atelier</div>'
-  + '<div class="psl">Nom <span class="pul">' + esc(c.sigChefNom || '') + '</span> Date <span class="pul" style="flex:none;width:80px">' + dt + '</span></div>'
-  + '<div class="psl">Signature ' + (sig.chefAtelier ? '<img src="' + sig.chefAtelier + '" alt="" style="height:34px">' : '<span class="pul" style="height:22px"></span>') + '</div></div>'
+  + CT_PARTIES.map(function(P) {
+      var inf = partieInfo(c, P.k) || {}, img = sig[P.role];
+      var nom = c['sig' + P.sig + 'Nom'] || inf.par || '', ini = c['sig' + P.sig + 'Ini'] || inf.ini || '';
+      var dd = inf.le ? new Date(inf.le).toLocaleDateString('fr-FR') : dt;
+      return '<div class="psig' + (P.k === 'ctrl' ? ' k' : '') + '"><div class="psub"' + (P.k === 'ctrl' ? ' style="color:#141413"' : '') + '>'
+        + P.n + '. ' + P.t + ' — ' + P.qui + '</div>'
+        + '<div class="psl">Nom <span class="pul">' + esc(nom) + '</span> Date <span class="pul" style="flex:none;width:62px">' + dd + '</span></div>'
+        + '<div class="psl">Signature ' + (img ? '<img src="' + img + '" alt="" style="height:30px">'
+            : ini ? '<span class="pul" style="font-weight:800;letter-spacing:.06em">' + esc(ini) + '</span>'
+            : '<span class="pul" style="height:22px"></span>') + '</div></div>';
+    }).join('')
   + '</div></div></body></html>';
 }

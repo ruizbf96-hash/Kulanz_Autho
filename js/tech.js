@@ -23,9 +23,45 @@ function techVide() {
     codage:false, codageTxt:'', etalonnage:false, etalonnageTxt:'', travaux:'',
     ctrlDefaut:false, ctrlMemoire:false, ctrlEssai:false, ctrlAdas:false, adasSO:false,
     cOr:false, cProto:false, cTpi:false, cVideoPiece:false, cServiceCam:false, cMagasin:false,
-    codeFab:'', sigTechNom:'', sigChefNom:'',
+    codeFab:'', sigTechNom:'', sigTechIni:'', sigMecaNom:'', sigMecaIni:'', sigChefNom:'', sigChefIni:'',
+    partie:1, parties:{},
     source:'site'
   };
+}
+
+/* ---------- les 3 parties de la feuille -------------------
+   Même découpage que l'application atelier : chaque personne
+   remplit sa partie, signe (nom + initiales) et l'enregistre ;
+   les 3 parties se rejoignent sous le même n° d'OR. */
+var TECH_PARTIES = [
+  { n:1, k:'diag', t:'Diagnostic',           qui:'technicien diagnostic', sig:'Tech', role:'technicien',  etapes:[1,2,3,4,5] },
+  { n:2, k:'trav', t:'Travaux / Réparation', qui:'mécanicien',            sig:'Meca', role:'mecanicien',  etapes:[6,7] },
+  { n:3, k:'ctrl', t:'Contrôle final',       qui:'chef d\'atelier',       sig:'Chef', role:'chefAtelier', etapes:[8] }
+];
+var TECH_CHAMPS = {
+  diag: ['plainte','reproduit','conditions','conditionsTxt','videoDefaut','protocole','td1','tpi','tpiNum',
+         'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
+         'videoPiece','dgIdeal','dgIdealNum','codeDommage','sigTechNom','sigTechIni'],
+  trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
+         'etalonnage','etalonnageTxt','travaux','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
+         'sigMecaNom','sigMecaIni'],
+  ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom','sigChefIni']
+};
+function techPartie() { var d = TQ.d || {}; return TECH_PARTIES[Math.min(3, Math.max(1, +d.partie || 1)) - 1]; }
+function techPartieFaite(k) { var p = (TQ.d && TQ.d.parties) || {}; return !!(p[k] && p[k].le); }
+function techChoisirPartie(n) { TQ.d.partie = n; techSauveBrouillon(); renderTechCorps(); window.scrollTo(0, 0); }
+function techDateCourte(iso) {
+  var x = new Date(iso); if (isNaN(x)) return '';
+  return x.toLocaleDateString('fr-FR') + ' ' + x.toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+}
+// Nom + initiales en fin de partie : vaut signature sur le PC
+function tSig(P, titre) {
+  return '<div class="t-sig">'
+    + '<div class="t-sig-h">✍ ' + titre + '</div>'
+    + '<div class="t-grid2">'
+    + '<div>' + tLb('Nom et prénom') + tInp('sig' + P.sig + 'Nom', '') + '</div>'
+    + '<div>' + tLb('Initiales', '— valent signature') + tInp('sig' + P.sig + 'Ini', 'Ex. : P.D.', '140px') + '</div>'
+    + '</div></div>';
 }
 
 // Téléphone ou tablette : le technicien va directement sur l'application atelier
@@ -51,6 +87,9 @@ function loginTech() {
   var t = ge('tab-tech'); if (t) t.style.display = 'block';
   if (!TQ.d) TQ.d = techVide();
   techChargerBrouillon();
+  TQ.site = techSiteMemo();
+  if (typeof CT !== 'undefined') CT.site = TQ.site;
+  if (TQ.site && !TQ.d.site) TQ.d.site = TQ.site;
   // Le technicien n'a pas de compte : on ouvre une session anonyme
   // pour que la base puisse refuser les écritures venues d'ailleurs.
   // Sans e-mail, ce compte n'obtient aucun droit TeamGarantie.
@@ -97,11 +136,44 @@ function tEtape(n, titre, corps, noir) {
 }
 
 /* ---------- la page ----------------------------------------- */
+/* ---------- site de l'atelier --------------------------------
+   Chaque poste choisit son site une fois (mémorisé) : la feuille
+   est rattachée à ce site et la liste n'affiche que ses dossiers. */
+function techSiteMemo() { try { return localStorage.getItem('gea_tech_site') || ''; } catch (e) { return ''; } }
+function techChoisirSite(site) {
+  TQ.site = site;
+  try { localStorage.setItem('gea_tech_site', site); } catch (e) {}
+  if (TQ.d && !TQ.d.or && !techPartieFaite('diag')) TQ.d.site = site;
+  if (typeof CT !== 'undefined') CT.site = site;
+  renderTech();
+  toast('📍 Site : ' + site);
+}
+function techChangerSite() { TQ.site = ''; renderTech(); }
+function techSitesHTML() {
+  return '<div class="t-sites"><h3>📍 Choisissez votre site</h3>'
+    + '<p>La feuille commentaire sera rattachée à ce site, et vous ne verrez que les dossiers de ce site. '
+    + 'Ce choix est mémorisé sur ce poste.</p>'
+    + '<div class="t-sites-g">' + SITES.map(function(st) {
+        return '<button type="button" class="t-site-b' + (st === techSiteMemo() ? ' on' : '') + '" data-tsite="' + esc(st) + '">' + esc(st) + '</button>';
+      }).join('') + '</div></div>';
+}
+
 function renderTech() {
   var box = ge('page-tech');
   if (!box) return;
+  if (!TQ.site) {
+    box.innerHTML = techSitesHTML();
+    [].forEach.call(box.querySelectorAll('[data-tsite]'), function(b) {
+      b.onclick = function() { techChoisirSite(b.dataset.tsite); };
+    });
+    return;
+  }
+  if (typeof CT !== 'undefined' && CT.site === undefined) CT.site = TQ.site;
+  var hn = ge('h-site-name'); if (hn) hn.textContent = TQ.site;
   box.innerHTML =
-    '<div class="t-nav">'
+    '<div class="t-site-bar">📍 <b>' + esc(TQ.site) + '</b>'
+    + '<button type="button" class="t-btn t-btn-gho" onclick="techChangerSite()">Changer de site</button></div>'
+    + '<div class="t-nav">'
     + '<button class="t-tab' + (TQ.vue === 'saisie' ? ' on' : '') + '" onclick="techVue(\'saisie\')">📝 Nouveau commentaire</button>'
     + '<button class="t-tab' + (TQ.vue === 'envoyes' ? ' on' : '') + '" onclick="techVue(\'envoyes\')">📥 Commentaires envoyés</button>'
     + '<button class="t-tab' + (TQ.vue === 'mobile' ? ' on' : '') + '" onclick="techVue(\'mobile\')">📱 Installer sur mobile</button>'
@@ -121,31 +193,22 @@ function renderTechCorps() {
 
 /* ---------- volet 1 : le formulaire -------------------------- */
 function techFormHTML() {
-  return '<div class="t-intro">Renseigner au fur et à mesure de l\'intervention. '
-    + 'Le commentaire part vers la TeamGarantie, qui l\'imprime et le joint au dossier.</div>'
-
-  + '<section class="t-etape"><div class="t-ec">'
-    + '<div class="t-grid4">'
-    + '<div>' + tLb('N° OR') + tInp('or','') + '</div>'
-    + '<div>' + tLb('N° de châssis') + tInp('vin','17 caractères') + '</div>'
-    + '<div>' + tLb('Technicien') + tInp('technicien','') + '</div>'
-    + '<div>' + tLb('Site / marque') + tInp('site','') + '</div>'
-    + '</div></div></section>'
-
-  + tEtape(1, 'Plainte client',
+  var d = TQ.d, P = techPartie(), pp = d.parties || {};
+  var E = {};
+  E[1] = tEtape(1, 'Plainte client',
       tLb('Plainte telle qu\'exprimée', '— ses mots, pas le code défaut')
       + tTa('plainte','Ex. : claquement à froid, roue avant droite, disparaissant après cinq minutes',3)
       + tQ('Défaut constaté et reproduit','reproduit')
       + tLb('Conditions d\'apparition') + tChips('conditions', TECH_CONDITIONS)
-      + tTa('conditionsTxt','Précisions : vitesse, température, sollicitation…',2))
+      + tTa('conditionsTxt','Précisions : vitesse, température, sollicitation…',2));
 
-  + tEtape(2, 'Contrôles préalables à toute dépose',
+  E[2] = tEtape(2, 'Contrôles préalables à toute dépose',
       '<div class="t-grid2">'
       + tChk('videoDefaut','Vidéo du défaut réalisée',1) + tChk('protocole','Protocole effectué',1)
       + tChk('td1','Contrôle du TD1 via ODIS',1) + tChk('tpi','Recherche TPI / action technique')
-      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','','220px'))
+      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','','220px'));
 
-  + tEtape(3, 'Relevé du système de diagnostic',
+  E[3] = tEtape(3, 'Relevé du système de diagnostic',
       tLb('Codes défaut mémorisés','— laisser vide si aucun')
       + [0,1,2].map(function(i) {
           return '<div class="t-code"><span>' + (i+1) + '</span>'
@@ -153,18 +216,18 @@ function techFormHTML() {
             + '<input class="t-fld" data-tcode="' + i + '" data-f="l" placeholder="Description">'
             + '</div>'; }).join('')
       + tLb('Valeurs mesurées et blocs de valeurs','— ex. : tension d\'alimentation, résistance mesurée, pression')
-      + tTa('valeurs','',3))
+      + tTa('valeurs','',3));
 
-  + tEtape(4, 'Recherche de panne et contrôles effectués',
+  E[4] = tEtape(4, 'Recherche de panne et contrôles effectués',
       '<div class="t-grid2">' + tQ('Plan de contrôle lancé','planLance')
       + '<span id="t-abouti" class="t-hide">' + tQ('Plan de contrôle abouti','planAbouti') + '</span></div>'
       + tLb('Contrôles effectués','— un par ligne : élément contrôlé, valeur relevée, valeur de consigne')
       + tTa('tests','',5)
       + '<div id="t-causes" class="t-hide">'
       + tLb('Si le plan de contrôle n\'aboutit pas','— causes envisagées et motifs de leur exclusion')
-      + tTa('causes','',3) + '</div>')
+      + tTa('causes','',3) + '</div>');
 
-  + tEtape(5, 'Cause du défaut retenue',
+  E[5] = tEtape(5, 'Cause du défaut retenue',
       tLb('Cause retenue') + tTa('cause','Ex. : compresseur de climatisation grippé, jeu axial en bout d\'arbre',3)
       + '<div class="t-grid2">'
       + '<div>' + tLb('Référence pièce') + tInp('refPiece','') + '</div>'
@@ -186,9 +249,10 @@ function techFormHTML() {
           + '<input class="t-fld" data-tk="dgIdealNum" placeholder="N° de la DG IDEAL (ex. SKODA-2114-NS-DXDB)">'
           + '<button type="button" class="t-btn" onclick="techOuvrirFicheDGI()">📄 Ouvrir la fiche</button>'
         + '</div>'
-      + '</div>')
+      + '</div>'
+      + tSig(TECH_PARTIES[0], 'Fin du diagnostic — nom et initiales du technicien'));
 
-  + tEtape(6, 'Travaux de réparation effectués',
+  E[6] = tEtape(6, 'Travaux de réparation effectués',
       tLb('Éléments déposés','— ex. : filtre à air → tuyau d\'admission → boîtier papillon')
       + tTa('deposes','',2)
       + tLb('Opérations complémentaires')
@@ -198,40 +262,80 @@ function techFormHTML() {
           return '<div class="t-op">' + tChk(o[0], o[1]) + tInp(o[0]+'Txt', o[2]) + '</div>'; }).join('')
       + '</div>'
       + tLb('Description détaillée des travaux','— cheminement complet, dans l\'ordre des opérations')
-      + tTa('travaux','',7))
+      + tTa('travaux','',7));
 
-  + tEtape(7, 'Contrôles consécutifs à la réparation',
+  E[7] = tEtape(7, 'Contrôles consécutifs à la réparation',
       tChk('ctrlDefaut','Défaut non reproductible, testé dans les conditions relevées à l\'étape 1',1)
       + tChk('ctrlMemoire','Mémoire de défauts effacée puis relue : aucun code présent',1)
       + tChk('ctrlEssai','Essai routier effectué',1)
       + '<div class="t-warn">Calibrage ADAS et/ou géométrie au banc : le rapport comportant le n° de châssis est obligatoire.</div>'
       + '<div class="t-grid2">' + tChk('ctrlAdas','Rapport de calibrage joint au dossier')
-      + tChk('adasSO','Sans objet — aucun calibrage') + '</div>')
+      + tChk('adasSO','Sans objet — aucun calibrage') + '</div>'
+      + tSig(TECH_PARTIES[1], 'Fin des travaux — nom et initiales du mécanicien'));
 
-  + tEtape(8, 'Clôture du dossier',
+  E[8] = tEtape(8, 'Contrôle final — clôture du dossier',
       '<div class="t-grid2">'
       + tChk('cOr','OR complet',1) + tChk('cVideoPiece','Vidéo de la pièce')
       + tChk('cProto','Protocole en statut « Terminé »',1) + tChk('cServiceCam','Vidéos et CàD sur ServiceCam')
       + tChk('cTpi','TPI imprimée et jointe au dossier') + tChk('cMagasin','Pièce restituée au magasin')
       + '</div>'
-      + '<div class="t-grid3" style="margin-top:14px">'
-      + '<div>' + tLb('Code fabricant') + tInp('codeFab','') + '</div>'
-      + '<div>' + tLb('Nom du technicien') + tInp('sigTechNom','') + '</div>'
-      + '<div>' + tLb('Nom du chef d\'atelier') + tInp('sigChefNom','') + '</div>'
-      + '</div>', 1)
+      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant') + tInp('codeFab','') + '</div>'
+      + tSig(TECH_PARTIES[2], 'Contrôle final — nom et initiales du chef d\'atelier'), 1);
 
-  + '<div class="t-actions">'
+  // bandeau des 3 parties : un clic n'ouvre que la partie choisie
+  var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
+      var ok = techPartieFaite(Q.k), i = pp[Q.k] || {};
+      return '<button type="button" class="t-part' + (Q.n === P.n ? ' on' : ok ? ' ok' : '') + '" data-tpart="' + Q.n + '">'
+        + '<b>' + (ok ? '✔' : Q.n) + ' ' + Q.t + '</b>'
+        + '<small>' + (ok ? 'par ' + esc(i.par || '') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' — ' + techDateCourte(i.le) : 'à remplir par le ' + Q.qui) + '</small>'
+        + '</button>';
+    }).join('') + '</div>';
+
+  // reprendre un dossier déjà commencé (app ou autre poste) par son n° d'OR
+  var reprise = '<div class="t-reprise"><span>↻ Reprendre un dossier commencé</span>'
+    + '<input class="t-fld" id="t-rep-or" placeholder="N° d\'OR" style="max-width:170px">'
+    + '<button type="button" class="t-btn t-btn-gho" onclick="techReprendre()">Charger</button></div>';
+
+  var ident = '<section class="t-etape"><div class="t-ec">'
+    + '<div class="t-grid3">'
+    + '<div>' + tLb('N° OR') + tInp('or','') + '</div>'
+    + '<div>' + tLb('N° de châssis') + tInp('vin','17 caractères') + '</div>'
+    + '<div>' + tLb('Site') + '<select class="t-fld" data-tk="site">'
+        + (d.site && SITES.indexOf(d.site) < 0 ? '<option>' + esc(d.site) + '</option>' : '')
+        + SITES.map(function(st) { return '<option' + ((d.site || TQ.site) === st ? ' selected' : '') + '>' + esc(st) + '</option>'; }).join('')
+        + '</select></div>'
+    + '</div>'
+    + (P.n > 1 ? '<div class="t-repris"><b>Dossier repris</b>'
+        + (d.cause ? '<div><span>Cause retenue :</span> ' + esc(d.cause) + '</div>' : '<div class="t-warn" style="margin:6px 0 0">Partie Diagnostic pas encore enregistrée.</div>')
+        + (P.n > 2 && d.travaux ? '<div><span>Travaux :</span> ' + esc(String(d.travaux).slice(0, 220)) + (String(d.travaux).length > 220 ? '…' : '') + '</div>' : '')
+        + '</div>' : '')
+    + '</div></section>';
+
+  var faite = techPartieFaite(P.k);
+  return '<div class="t-intro">La feuille se remplit en <b>3 parties</b> : chaque personne remplit la sienne, '
+    + 'signe avec son nom et ses initiales, puis l\'enregistre. Les 3 parties se rejoignent sous le même n° d\'OR '
+    + 'et partent vers la TeamGarantie.</div>'
+    + techBrouillonsHTML()
+    + bandeau + reprise
+    + '<div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
+    + ident
+    + P.etapes.map(function(n) { return E[n]; }).join('')
+    + '<div class="t-actions">'
+    + (faite ? '<div class="t-manque t-ok" style="margin-bottom:8px">✔ Partie déjà enregistrée par ' + esc(pp[P.k].par || '')
+        + ' le ' + techDateCourte(pp[P.k].le) + ' — un nouvel enregistrement la met à jour.</div>' : '')
     + '<div id="t-manque" class="t-manque"></div>'
     + '<div class="t-actions-b">'
-      + '<button type="button" class="t-btn t-btn-gho" onclick="techReinit()">Vider le formulaire</button>'
-      + '<button type="button" class="t-btn t-btn-pri" id="t-save" onclick="techEnregistrer()">Enregistrer et envoyer</button>'
-      + '<button type="button" class="t-btn t-btn-pri t-btn-print" id="t-save-print" onclick="techEnregistrer(true)">🖨 Enregistrer, envoyer et imprimer</button>'
+      + '<button type="button" class="t-btn t-btn-gho" onclick="techReinit()">Nouveau dossier</button>'
+      + '<button type="button" class="t-btn t-btn-sec" id="t-brouillon" onclick="techEnregistrerBrouillon()">💾 Enregistrer le brouillon</button>'
+      + '<button type="button" class="t-btn t-btn-pri" id="t-save" onclick="techEnregistrer()">✔ Enregistrer la partie « ' + P.t + ' »</button>'
+      + (P.n === 3 ? '<button type="button" class="t-btn t-btn-pri t-btn-print" id="t-save-print" onclick="techEnregistrer(true)">🖨 Enregistrer et imprimer la feuille</button>' : '')
     + '</div></div>';
 }
 
 /* ---------- liaison du formulaire --------------------------- */
 function brancherForm() {
   var d = TQ.d;
+  if (!d.site && TQ.site) d.site = TQ.site;
   [].forEach.call(document.querySelectorAll('[data-tk]'), function(el) {
     el.value = d[el.dataset.tk] || '';
     el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); };
@@ -266,11 +370,75 @@ function brancherForm() {
       techSauveBrouillon(); brancherForm();
     };
   });
+  [].forEach.call(document.querySelectorAll('[data-tbr]'), function(b) {
+    b.onclick = function() { techOuvrirBrouillon(b.dataset.tbr); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-tbrx]'), function(b) {
+    b.onclick = function() { techSupprimerBrouillon(b.dataset.tbrx); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-tpart]'), function(b) {
+    b.onclick = function() { techChoisirPartie(+b.dataset.tpart); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-tk$="Ini"]'), function(el) {
+    el.maxLength = 6; el.style.textTransform = 'uppercase';
+    el.oninput = function() { d[el.dataset.tk] = el.value.toUpperCase(); techSauveBrouillon(); };
+  });
   var ab = ge('t-abouti'); if (ab) ab.classList.toggle('t-hide', d.planLance !== 'oui');
   var ca = ge('t-causes'); if (ca) ca.classList.toggle('t-hide', !(d.planLance === 'non' || d.planAbouti === 'non'));
   techMajManques();
   if (typeof dgiMajVehicule === 'function') dgiMajVehicule();
   if (typeof dgiMajScript === 'function') dgiMajScript();
+}
+
+/* ---------- brouillons (sur ce poste) -----------------------
+   « Enregistrer le brouillon » garde la feuille en cours, même
+   incomplète, pour la reprendre plus tard ; plusieurs dossiers
+   peuvent rester en brouillon, rangés par site. */
+function techBrouillons() {
+  try { return JSON.parse(localStorage.getItem('gea_tech_brouillons') || '{}') || {}; } catch (e) { return {}; }
+}
+function techEcrireBrouillons(b) { try { localStorage.setItem('gea_tech_brouillons', JSON.stringify(b)); } catch (e) {} }
+function techCleBrouillon(d) {
+  if (!d._bid) d._bid = 'b' + Date.now().toString(36);
+  return String(d.or || '').trim() ? String(d.or).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-') : d._bid;
+}
+function techEnregistrerBrouillon() {
+  var d = TQ.d, b = techBrouillons(), cle = techCleBrouillon(d);
+  if (d._bcle && d._bcle !== cle) delete b[d._bcle];      // l'OR a été saisi depuis
+  d._bcle = cle;
+  b[cle] = { d: JSON.parse(JSON.stringify(d)), le: new Date().toISOString(), site: d.site || TQ.site || '' };
+  techEcrireBrouillons(b);
+  techSauveBrouillon();
+  renderTechCorps();
+  toast('💾 Brouillon enregistré' + (d.or ? ' — OR ' + d.or : ''));
+}
+function techOuvrirBrouillon(cle) {
+  var e = techBrouillons()[cle]; if (!e) return;
+  TQ.d = e.d; G._dgiVeh = null;
+  var v = techVide(); Object.keys(v).forEach(function(k) { if (TQ.d[k] === undefined) TQ.d[k] = v[k]; });
+  techSauveBrouillon(); renderTechCorps(); window.scrollTo(0, 0);
+  toast('📂 Brouillon ouvert' + (TQ.d.or ? ' — OR ' + TQ.d.or : ''));
+}
+function techSupprimerBrouillon(cle) {
+  if (!confirm('Supprimer ce brouillon ?')) return;
+  var b = techBrouillons(); delete b[cle]; techEcrireBrouillons(b);
+  renderTechCorps();
+}
+function techBrouillonsHTML() {
+  var b = techBrouillons(), l = Object.keys(b).filter(function(k) { return !TQ.site || !b[k].site || b[k].site === TQ.site; })
+    .sort(function(x, y) { return b[x].le < b[y].le ? 1 : -1; });
+  if (!l.length) return '';
+  return '<div class="t-brouillons"><div class="t-brouillons-h">💾 Brouillons sur ce poste (' + l.length + ')</div>'
+    + l.map(function(k) {
+        var e = b[k], d = e.d || {}, P = TECH_PARTIES[Math.min(3, Math.max(1, +d.partie || 1)) - 1];
+        var cours = TQ.d && TQ.d._bcle === k;
+        return '<div class="t-brouillon' + (cours ? ' on' : '') + '">'
+          + '<b>' + esc(d.or || 'OR non renseigné') + '</b>'
+          + '<span>' + esc(d.vin || '') + ' · partie ' + P.n + ' ' + P.t + ' · ' + techDateCourte(e.le) + '</span>'
+          + (cours ? '<em>ouvert</em>' : '<button type="button" class="t-btn t-btn-gho" data-tbr="' + esc(k) + '">Ouvrir</button>')
+          + '<button type="button" class="t-btn t-btn-gho t-br-x" data-tbrx="' + esc(k) + '" title="Supprimer le brouillon">✕</button>'
+          + '</div>';
+      }).join('') + '</div>';
 }
 
 function techSauveBrouillon() {
@@ -283,41 +451,49 @@ function techChargerBrouillon() {
     if (b) TQ.d = JSON.parse(b);
   } catch (e) {}
   if (!TQ.d) TQ.d = techVide();
+  // ancien brouillon (avant les 3 parties)
+  var v = techVide();
+  Object.keys(v).forEach(function(k) { if (TQ.d[k] === undefined) TQ.d[k] = v[k]; });
 }
 function techReinit() {
-  if (!confirm('Vider le formulaire ? Les saisies non envoyées seront perdues.')) return;
-  TQ.d = techVide(); G._dgiVeh = null;
+  var enBr = TQ.d && TQ.d._bcle && techBrouillons()[TQ.d._bcle];
+  if (!enBr && !confirm('Commencer un nouveau dossier ? Les saisies non enregistrées en brouillon seront perdues.')) return;
+  TQ.d = techVide(); TQ.d.site = TQ.site || ''; G._dgiVeh = null;
   try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
   renderTechCorps();
-  toast('Formulaire vidé');
+  toast('Nouveau dossier');
 }
 
 /* ---------- contrôle de complétude -------------------------- */
 function techManques() {
-  var d = TQ.d, m = [];
-  if (!String(d.or).trim())  m.push('N° d\'OR');
-  if (!String(d.vin).trim()) m.push('N° de châssis');
-  if (!String(d.technicien).trim()) m.push('Nom du technicien');
-  if (!String(d.plainte).trim()) m.push('Plainte client');
-  if (!d.reproduit) m.push('Défaut constaté et reproduit');
-  if (!d.videoDefaut) m.push('Vidéo du défaut');
-  if (!d.protocole)  m.push('Protocole effectué');
-  if (!d.td1)        m.push('Contrôle du TD1 via ODIS');
-  if (!String(d.tests).trim()) m.push('Contrôles effectués');
-  if ((d.planLance === 'non' || d.planAbouti === 'non') && !String(d.causes).trim())
-    m.push('Causes envisagées et motifs d\'exclusion');
-  if (!String(d.cause).trim()) m.push('Cause du défaut retenue');
-  if (!(d.nature || []).length) m.push('Nature du défaut');
-  if (!String(d.travaux).trim()) m.push('Description détaillée des travaux');
-  if (!d.ctrlDefaut)  m.push('Défaut non reproductible');
-  if (!d.ctrlMemoire) m.push('Mémoire effacée puis relue');
-  if (!d.ctrlEssai)   m.push('Essai routier');
-  if (!d.ctrlAdas && !d.adasSO) m.push('Calibrage ADAS : rapport joint ou sans objet');
-  if (!d.cOr)    m.push('OR complet');
-  if (!d.cProto) m.push('Protocole en statut « Terminé »');
-  if (!String(d.codeFab).trim()) m.push('Code fabricant');
-  if (!String(d.sigTechNom).trim()) m.push('Nom du technicien (clôture)');
-  if (!String(d.sigChefNom).trim()) m.push('Nom du chef d\'atelier');
+  var d = TQ.d, P = techPartie(), m = [];
+  function vide(k) { return !String(d[k] == null ? '' : d[k]).trim(); }
+  if (vide('or'))  m.push('N° d\'OR');
+  if (vide('vin')) m.push('N° de châssis');
+  if (P.k === 'diag') {
+    if (vide('plainte')) m.push('Plainte client');
+    if (!d.reproduit) m.push('Défaut constaté et reproduit');
+    if (!d.videoDefaut) m.push('Vidéo du défaut');
+    if (!d.protocole)  m.push('Protocole effectué');
+    if (!d.td1)        m.push('Contrôle du TD1 via ODIS');
+    if (vide('tests')) m.push('Contrôles effectués');
+    if ((d.planLance === 'non' || d.planAbouti === 'non') && vide('causes'))
+      m.push('Causes envisagées et motifs d\'exclusion');
+    if (vide('cause')) m.push('Cause du défaut retenue');
+    if (!(d.nature || []).length) m.push('Nature du défaut');
+  } else if (P.k === 'trav') {
+    if (vide('travaux')) m.push('Description détaillée des travaux');
+    if (!d.ctrlDefaut)  m.push('Défaut non reproductible');
+    if (!d.ctrlMemoire) m.push('Mémoire effacée puis relue');
+    if (!d.ctrlEssai)   m.push('Essai routier');
+    if (!d.ctrlAdas && !d.adasSO) m.push('Calibrage ADAS : rapport joint ou sans objet');
+  } else {
+    if (!d.cOr)    m.push('OR complet');
+    if (!d.cProto) m.push('Protocole en statut « Terminé »');
+    if (vide('codeFab')) m.push('Code fabricant');
+  }
+  if (vide('sig' + P.sig + 'Nom')) m.push('Nom du ' + P.qui);
+  if (vide('sig' + P.sig + 'Ini')) m.push('Initiales du ' + P.qui);
   return m;
 }
 function techMajManques() {
@@ -325,7 +501,7 @@ function techMajManques() {
   var m = techManques();
   if (!m.length) {
     el.className = 't-manque t-ok';
-    el.innerHTML = '✓ Dossier complet — prêt à être envoyé.';
+    el.innerHTML = '✓ Partie « ' + techPartie().t + ' » complète — prête à être enregistrée.';
   } else {
     el.className = 't-manque';
     el.innerHTML = '<b>' + m.length + ' rubrique' + (m.length > 1 ? 's' : '') + ' à compléter :</b> ' + esc(m.join(' · '));
@@ -346,6 +522,27 @@ function techImprimerVierge() {
   if (!w) { toast('⚠ Autorisez les fenêtres pop-up pour ouvrir la feuille'); return; }
   toast('🖨 Feuille vierge ouverte : imprimez-la en recto-verso (Ctrl + P)');
 }
+function techReprendre() {
+  var or = (ge('t-rep-or') ? ge('t-rep-or').value : '').trim();
+  if (!or) { toast('⚠ Saisissez le n° d\'OR'); return; }
+  if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
+  var cle = or.toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  db.ref(nomNoeudCommentaires() + '/' + cle).once('value').then(function(snap) {
+    var v = snap.val();
+    if (!v) { toast('Aucun dossier enregistré pour l\'OR ' + or); return; }
+    var d = techVide();
+    Object.keys(v).forEach(function(k) { if (k !== 'signatures' && k.charAt(0) !== '_') d[k] = v[k]; });
+    if (!d.codes || !d.codes.length) d.codes = techVide().codes;
+    while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
+    d.parties = v.parties || {};
+    // la première partie qui reste à faire
+    d.partie = 1;
+    for (var i = 0; i < TECH_PARTIES.length; i++) { if (!(d.parties[TECH_PARTIES[i].k] || {}).le) { d.partie = i + 1; break; } if (i === 2) d.partie = 3; }
+    TQ.d = d; G._dgiVeh = null;
+    techSauveBrouillon(); renderTechCorps();
+    toast('↻ Dossier OR ' + v.or + ' chargé — partie « ' + techPartie().t + ' »');
+  }).catch(function(e) { console.error(e); toast('⚠ Lecture refusée : vérifiez la connexion'); });
+}
 function techEnregistrer(imprimer) {
   var m = techManques();
   if (m.length) { toast('⚠ ' + m.length + ' rubrique(s) à compléter'); return; }
@@ -359,29 +556,50 @@ function techEnregistrer(imprimer) {
   }
   var b = ge('t-save'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
   var bp = ge('t-save-print'); if (bp) bp.disabled = true;
-  var doc = JSON.parse(JSON.stringify(TQ.d));
-  doc.orKey = techCle();
-  doc.envoyeLe = new Date().toISOString();
-  doc.source = 'site-tech';
-  doc.signatures = { technicien: '', chefAtelier: '' };
-  // update (et non set) : les parties déjà enregistrées depuis l'app restent intactes ;
-  // sur le PC, une seule personne remplit les trois parties
-  var qui = { par: doc.technicien || '', le: doc.envoyeLe };
-  doc['parties/diag'] = qui; doc['parties/trav'] = qui; doc['parties/ctrl'] = qui;
+  var d = TQ.d, P = techPartie(), maintenant = new Date().toISOString();
+  var nom = String(d['sig' + P.sig + 'Nom'] || '').trim(), ini = String(d['sig' + P.sig + 'Ini'] || '').trim().toUpperCase();
+  // seulement les champs de la partie : les autres parties (app ou autre poste) restent intactes
+  var doc = {
+    or: String(d.or).trim(), vin: String(d.vin).trim(), site: d.site || TQ.site || '',
+    orKey: techCle(), envoyeLe: maintenant, source: 'site-tech'
+  };
+  if (P.k === 'diag' || !String(d.technicien || '').trim()) doc.technicien = nom;
+  TECH_CHAMPS[P.k].forEach(function(f) { doc[f] = d[f] === undefined ? null : JSON.parse(JSON.stringify(d[f])); });
+  doc['sig' + P.sig + 'Ini'] = ini;
+  doc['parties/' + P.k] = { par: nom, ini: ini, le: maintenant, depuis: 'site' };
   db.ref(nomNoeudCommentaires() + '/' + doc.orKey).update(doc)
     .then(function() {
-      toast('✓ Commentaire envoyé — OR ' + doc.or);
-      if (wp) imprimerFeuille(doc, wp);
-      TQ.d = techVide(); G._dgiVeh = null;
-      try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
-      TQ.vue = 'envoyes';
-      renderTech();
+      if (!d.parties) d.parties = {};
+      d.parties[P.k] = { par: nom, ini: ini, le: maintenant };
+      if (doc.technicien) d.technicien = doc.technicien;
+      var tout = TECH_PARTIES.every(function(Q) { return techPartieFaite(Q.k); });
+      if (wp) db.ref(nomNoeudCommentaires() + '/' + doc.orKey).once('value').then(function(s2) { imprimerFeuille(s2.val() || d, wp); });
+      var bb = techBrouillons();
+      var bk = (d._bcle && bb[d._bcle]) ? d._bcle : doc.orKey;   // dossier repris par OR : même clé
+      if (bb[bk]) {
+        d._bcle = bk;
+        if (tout) delete bb[bk];
+        else bb[bk] = { d: JSON.parse(JSON.stringify(d)), le: new Date().toISOString(), site: d.site || TQ.site || '' };
+        techEcrireBrouillons(bb);
+      }
+      if (tout) {
+        toast('✓ Feuille complète (3 parties) — OR ' + doc.or);
+        TQ.d = techVide(); TQ.d.site = TQ.site || ''; G._dgiVeh = null;
+        try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
+        TQ.vue = 'envoyes';
+        renderTech();
+      } else {
+        var suiv = TECH_PARTIES[P.n] || TECH_PARTIES.filter(function(Q) { return !techPartieFaite(Q.k); })[0];
+        toast('✓ Partie « ' + P.t + ' » enregistrée — OR ' + doc.or + (suiv ? ' · suite : ' + suiv.t : ''));
+        if (suiv) d.partie = suiv.n;
+        techSauveBrouillon(); renderTechCorps(); window.scrollTo(0, 0);
+      }
     })
     .catch(function(err) {
       console.error(err);
       toast('⚠ Envoi refusé : vérifiez les règles Firebase sur ' + nomNoeudCommentaires());
       if (wp) { try { wp.close(); } catch (e) { /* ignoré */ } }
-      if (b) { b.disabled = false; b.textContent = 'Enregistrer et envoyer'; }
+      if (b) { b.disabled = false; b.textContent = '✔ Enregistrer la partie « ' + techPartie().t + ' »'; }
       if (bp) bp.disabled = false;
     });
 }
@@ -407,7 +625,7 @@ function techOuvrirFicheDGI() {
 function techEnvoyesHTML() {
   return '<div class="t-intro">Commentaires déjà transmis, saisis sur ce site ou depuis l\'application atelier. '
     + 'Cliquez une ligne pour relire la fiche ou l\'imprimer.</div>'
-    + '<div class="ct-bar"><input type="text" id="ct-search" oninput="filtreCommentaires()" '
+    + '<div class="ct-bar"><span class="ct-site-w"></span><input type="text" id="ct-search" oninput="filtreCommentaires()" '
     + 'placeholder="🔍 N° OR, châssis, technicien, code fabricant…"></div>'
     + '<div class="ct-th"><div>N° OR</div><div>Véhicule et technicien</div><div>Cause retenue</div><div>Reçu le</div></div>'
     + '<div id="ct-liste"></div>';
