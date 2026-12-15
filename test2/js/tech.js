@@ -42,7 +42,18 @@ function loginTech() {
   var nf = ge('nav-filtres'); if (nf) nf.style.display = 'none';
   var t = ge('tab-tech'); if (t) t.style.display = 'block';
   if (!TQ.d) TQ.d = techVide();
-  if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
+  techChargerBrouillon();
+  // Le technicien n'a pas de compte : on ouvre une session anonyme
+  // pour que la base puisse refuser les écritures venues d'ailleurs.
+  // Sans e-mail, ce compte n'obtient aucun droit TeamGarantie.
+  if (typeof firebase !== 'undefined' && firebase.auth && !firebase.auth().currentUser) {
+    firebase.auth().signInAnonymously()
+      .then(function() { if (typeof startListenerCommentaires === 'function') startListenerCommentaires(); })
+      .catch(function(e) {
+        console.warn('Connexion anonyme refusée', e);
+        toast('⚠ Activez la connexion anonyme dans Firebase → Authentication');
+      });
+  } else if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
   showPage('tech', ge('tab-tech'));
 }
 

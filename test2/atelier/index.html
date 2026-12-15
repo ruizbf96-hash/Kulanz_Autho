@@ -208,16 +208,17 @@ const LSME = 'ct.technicien';
 
 /* ---------- configuration Firebase -------------------------- */
 /* Projet Kulanz_Autho — Realtime Database, plan Spark.
+   La clé API n'est pas un secret : elle est publique par nature.
+   Ce qui protège la base, ce sont ses règles.
    NOEUD : « commentaires_tech_test » tant qu'on travaille sur
-   test2. Pour passer en production, remplacer par
-   « commentaires_tech » — rien d'autre ne change.
+   test2. Pour la production, mettre « commentaires_tech ».
    Le n° d'OR sert de clé : la team garantie retrouve le
-   commentaire par l'OR, et un ré-envoi écrase le même
-   enregistrement au lieu d'en créer un second.             */
+   commentaire par l'OR, et un ré-envoi écrase la même fiche.  */
 const FB = {
   enabled: true,
-  dbUrl: 'https://kulanz-autho-default-rtdb.europe-west1.firebasedatabase.app',
-  noeud: 'commentaires_tech_test'
+  apiKey: 'AIzaSyDUf2WrUO6Lo4I2Dj9hLcEW70tZMHyx3sw',
+  dbUrl:  'https://kulanz-autho-default-rtdb.europe-west1.firebasedatabase.app',
+  noeud:  'commentaires_tech_test'
 };
 
 /* ---------- petits utilitaires ------------------------------ */
@@ -1124,9 +1125,28 @@ function payload(){
   };
 }
 
+/* Connexion anonyme : le technicien n'a pas de compte, mais
+   l'application en obtient un jeton. La base peut ainsi refuser
+   toute écriture venant d'ailleurs, sans imposer de mot de passe. */
+let _jeton = null, _jetonFin = 0;
+async function jetonAnonyme(){
+  if (_jeton && Date.now() < _jetonFin - 60000) return _jeton;
+  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB.apiKey, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ returnSecureToken: true })
+  });
+  if (!r.ok) throw new Error('auth ' + r.status);
+  const j = await r.json();
+  _jeton = j.idToken;
+  _jetonFin = Date.now() + (parseInt(j.expiresIn, 10) || 3600) * 1000;
+  return _jeton;
+}
+
 async function pushRTDB(doc){
   if (!FB.enabled || !FB.dbUrl) throw new Error('config');
-  const url = `${FB.dbUrl}/${FB.noeud}/${encodeURIComponent(doc.orKey)}.json`;
+  const t = await jetonAnonyme();
+  const url = `${FB.dbUrl}/${FB.noeud}/${encodeURIComponent(doc.orKey)}.json?auth=${t}`;
   const r = await fetch(url, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
