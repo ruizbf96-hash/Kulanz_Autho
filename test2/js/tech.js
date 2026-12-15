@@ -175,8 +175,11 @@ function techFormHTML() {
         + '<div class="t-dgi-h"><b>DG IDEAL</b> — rechercher la fiche pédagogique avant de conclure</div>'
         + '<div class="t-dgi-row">'
           + '<input class="t-fld" data-tk="codeDommage" placeholder="Code dommage (ex. 5431)" style="max-width:190px">'
-          + '<button type="button" class="t-btn t-btn-dgi" onclick="techChercherDGI()">🔎 Chercher la DG IDEAL</button>'
+          + '<button type="button" class="dgi-btn dgi-btn-cap" onclick="ouvrirElsaCapture()">📸 ① Capture ElsaPro</button>'
+          + '<button type="button" class="dgi-btn" onclick="techChercherDGI()">🔎 ② Chercher la DG IDEAL</button>'
         + '</div>'
+        + '<div class="t-dgi-row" style="margin-top:8px"><span class="dgi-veh-lu" id="t-dgi-veh"></span></div>'
+        + '<div class="dgi-script" id="t-dgi-script"></div>'
         + '<div class="t-dgi-row" style="margin-top:9px">'
           + tChk('dgIdeal','Contrôle DG Ideal effectué')
           + '<input class="t-fld" data-tk="dgIdealNum" placeholder="N° de la DG IDEAL (ex. SKODA-2114-NS-DXDB)">'
@@ -264,6 +267,8 @@ function brancherForm() {
   var ab = ge('t-abouti'); if (ab) ab.classList.toggle('t-hide', d.planLance !== 'oui');
   var ca = ge('t-causes'); if (ca) ca.classList.toggle('t-hide', !(d.planLance === 'non' || d.planAbouti === 'non'));
   techMajManques();
+  if (typeof dgiMajVehicule === 'function') dgiMajVehicule();
+  if (typeof dgiMajScript === 'function') dgiMajScript();
 }
 
 function techSauveBrouillon() {
@@ -279,7 +284,7 @@ function techChargerBrouillon() {
 }
 function techReinit() {
   if (!confirm('Vider le formulaire ? Les saisies non envoyées seront perdues.')) return;
-  TQ.d = techVide();
+  TQ.d = techVide(); G._dgiVeh = null;
   try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
   renderTechCorps();
   toast('Formulaire vidé');
@@ -357,27 +362,19 @@ function techEnregistrer() {
 
 /* ---------- DG IDEAL depuis le formulaire ------------------- */
 function techChercherDGI() {
-  var code = String(TQ.d.codeDommage || '').replace(/\s+/g, '');
-  if (!code) { toast('⚠ Saisissez d\'abord le code dommage'); return; }
-  var vin = String(TQ.d.vin || '').toUpperCase();
-  var d = {
-    m: (typeof dgiMarques === 'function' ? dgiMarques(vin) : ''),
-    mo: vin.length === 17 ? vin.slice(6, 8) : '',
-    mv: vin.length === 17 ? vin.slice(6, 8) : '',
-    e: '', b: '', c: code, l: ''
-  };
-  if (document.documentElement.getAttribute('data-dgi')) {
-    document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
-    return;
-  }
-  if (typeof dgiChercherGBS === 'function') dgiChercherGBS(d);
+  var m = String(TQ.d.codeDommage || '').toUpperCase().replace(/[^A-Z0-9]/g, '').match(/^[A-Z0-9]{4}/);
+  var code = m && /\d/.test(m[0]) ? m[0] : '';
+  if (!code) { toast('⚠ Saisissez d\'abord le code dommage (4 caractères, ex. 5431)'); return; }
+  if (typeof dgiLancer === 'function') dgiLancer(code);
   else toast('⚠ Module DGI indisponible');
 }
 function techOuvrirFicheDGI() {
-  var n = String(TQ.d.dgIdealNum || '').trim().toUpperCase();
+  var n = typeof dgiNettoyer === 'function' ? dgiNettoyer(TQ.d.dgIdealNum || '') : String(TQ.d.dgIdealNum || '').trim().toUpperCase();
   if (!n) { toast('⚠ Saisissez le n° de la DG IDEAL'); return; }
-  window.open('https://www.gbs-garantie.fr/worksheets#gbs=' + encodeURIComponent('n=' + n),
-    'gbsFiches', 'popup=yes,width=900,height=900');
+  var W = Math.min(900, Math.round(screen.availWidth * 0.5)), H = screen.availHeight - 40;
+  var w = window.open('https://www.gbs-garantie.fr/worksheets/' + encodeURIComponent(n) + '.pdf', 'gbsFiches',
+    'popup=yes,width=' + W + ',height=' + H + ',left=' + ((screen.availLeft || 0) + screen.availWidth - W) + ',top=' + (screen.availTop || 0));
+  if (!w) toast('⚠ Le navigateur a bloqué l\'ouverture : autorisez les pop-ups pour ce site.');
 }
 
 /* ---------- volet 2 : commentaires envoyés ------------------ */
