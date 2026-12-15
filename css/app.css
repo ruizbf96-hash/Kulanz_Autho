@@ -1216,3 +1216,20 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .lp-groupe .lp-card-icon{margin:0 0 10px}
 .lp-groupe .lp-card-desc{min-height:2.6em}
 .lp-version{text-align:center;margin-top:12px;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--ink-soft);opacity:.75}
+/* commentaires technicien : 3 parties + extrait */
+.ct-pp{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.ct-pp span{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:20px;border:1px solid var(--line);color:var(--ink-soft)}
+.ct-pp span.ok{border-color:#9fd3b4;background:#eef8f2;color:#1f7a45}
+.ct-parties{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.ct-partie{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:12.5px}
+.ct-partie b{display:block;margin-bottom:2px}
+.ct-partie.ok{border-color:#9fd3b4;background:#f3faf6}
+.ct-extrait{border:1.5px solid var(--accent-line,#9cd);border-radius:12px;padding:10px 12px;margin:0 0 12px;background:var(--card)}
+.ct-ext-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ct-ext-h span{font-size:12px;color:var(--ink-soft);flex:1}
+.ct-ext-h span.court{color:#b45309;font-weight:700}
+.ct-extrait textarea{width:100%;box-sizing:border-box;font:13px/1.45 inherit;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.ct-ph{margin:16px 0 6px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-d,#0e8f9e)}
+@media (max-width:720px){.ct-parties{grid-template-columns:1fr}}
+.ct-ext-h button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font:600 12px inherit;cursor:pointer}
+.ct-ext-h button:hover{border-color:var(--ink-soft)}
