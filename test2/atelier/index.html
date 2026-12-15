@@ -794,32 +794,73 @@ function chargerTesseract(onEtat){
     }).then(() => { _worker = w; return w; }));
 }
 
-/* agrandie, en niveaux de gris, contrastée : l'OCR y gagne beaucoup */
-function preparerImage(file){
+/* La photo est lue en plusieurs passes, car un VIN de pare-brise est
+   écrit en clair sur fond sombre, derrière des reflets :
+   1. image contrastée, texte en bloc ;
+   2. la même, inversée (texte noir sur blanc) ;
+   3. lecture « éparse », mot par mot.
+   On s'arrête dès qu'un numéro est sûr. Chaque lecture de 17
+   caractères est notée (début constructeur connu, « ZZZ » des VIN
+   européens, chiffre de contrôle, 4 derniers caractères numériques)
+   et le plus probable est proposé en premier. */
+function chargerImage(file){
   return new Promise((ok, ko) => {
     const img = new Image();
-    img.onload = () => {
-      const max = 1600;
-      let w = img.width, h = img.height;
-      const r = Math.min(max / w, max / h, 2);
-      w = Math.round(w * r); h = Math.round(h * r);
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const x = c.getContext('2d');
-      x.drawImage(img, 0, 0, w, h);
-      const d = x.getImageData(0, 0, w, h), p = d.data;
-      for (let i = 0; i < p.length; i += 4){
-        let g = 0.299 * p[i] + 0.587 * p[i+1] + 0.114 * p[i+2];
-        g = g < 110 ? 0 : g > 165 ? 255 : (g - 110) * (255 / 55);
-        p[i] = p[i+1] = p[i+2] = g;
-      }
-      x.putImageData(d, 0, 0);
-      URL.revokeObjectURL(img.src);
-      ok(c);
-    };
+    img.onload = () => ok(img);
     img.onerror = () => ko(new Error('image'));
     img.src = URL.createObjectURL(file);
   });
+}
+/* agrandie, en niveaux de gris, contrastée : l'OCR y gagne beaucoup */
+function preparerImage(img, inverse){
+  const max = 1600;
+  let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const r = Math.min(max / w, max / h, 2);
+  w = Math.round(w * r); h = Math.round(h * r);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(img, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4){
+    let g = 0.299 * p[i] + 0.587 * p[i+1] + 0.114 * p[i+2];
+    g = g < 110 ? 0 : g > 165 ? 255 : (g - 110) * (255 / 55);
+    if (inverse) g = 255 - g;
+    p[i] = p[i+1] = p[i+2] = g;
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+/* bande horizontale autour du point touché, redressée d'un angle donné */
+function preparerZone(img, fy, angle){
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const bh = Math.round(Math.min(W, H) * 0.22);
+  const r = Math.min(1600 / W, 2);
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * r); c.height = Math.round(bh * r);
+  const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+  x.translate(c.width / 2, c.height / 2);
+  x.rotate(angle * Math.PI / 180);
+  x.scale(r, r);
+  x.drawImage(img, -W / 2, -fy * H);
+  // contraste calé sur la bande elle-même : le texte en est la partie la plus claire
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+  const hist = new Array(256).fill(0), n = p.length / 4;
+  for (let i = 0; i < p.length; i += 4){
+    const g = Math.round(0.299 * p[i] + 0.587 * p[i+1] + 0.114 * p[i+2]);
+    p[i] = g; hist[g]++;
+  }
+  const centile = q => { let s = 0; for (let g = 0; g < 256; g++){ s += hist[g]; if (s >= q * n) return g; } return 255; };
+  const lo = centile(0.85), hi = Math.max(centile(0.995), lo + 20);
+  for (let i = 0; i < p.length; i += 4){
+    let g = p[i];
+    g = g < lo ? 0 : g > hi ? 255 : (g - lo) * (255 / (hi - lo));
+    p[i] = p[i+1] = p[i+2] = g;
+  }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.putImageData(d, 0, 0);
+  return c;
 }
 
 /* I, O et Q n'existent pas dans un VIN : l'OCR les confond avec 1 et 0 */
@@ -827,16 +868,85 @@ function normVIN(v){
   return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
     .replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
 }
-function candidatsVIN(texte){
-  const vus = {}, out = [];
-  const lignes = String(texte || '').toUpperCase().split(/\n/);
-  lignes.forEach(l => {
-    const compact = normVIN(l);
-    const re = /[A-HJ-NPR-Z0-9]{17}/g;
-    let m;
-    while ((m = re.exec(compact))) if (!vus[m[0]]) { vus[m[0]] = 1; out.push(m[0]); }
+/* les 4 derniers caractères d'un VIN sont toujours des chiffres,
+   les 6 derniers pour un VIN européen du groupe (« ZZZ ») */
+const VERS_CHIFFRE = { S:'5', B:'8', Z:'2', G:'6', D:'0', T:'7', A:'4', L:'1', J:'1' };
+function reparerVIN(v){
+  const n = v.slice(3, 6) === 'ZZZ' ? 11 : 13;
+  return v.slice(0, n) + v.slice(n).replace(/[A-Z]/g, ch => VERS_CHIFFRE[ch] || ch);
+}
+const WMI_CONNUS = /^(WVW|WV1|WV2|WV3|WVG|WAU|WA1|WUA|TMB|TMP|VSS|VS6|VWV|WP0|WP1|WMA|3VW|1VW|3VV|LSV|LFV|XW8|ZHW|SCB|WMW|WBA|WDD|WDB|VF[0-9A-Z]|ZFA|TRU|WF0|SAL|YV1|VR3)/;
+function cleControleOK(v){
+  const val = {A:1,B:2,C:3,D:4,E:5,F:6,G:7,H:8,J:1,K:2,L:3,M:4,N:5,P:7,R:9,S:2,T:3,U:4,V:5,W:6,X:7,Y:8,Z:9};
+  const poids = [8,7,6,5,4,3,2,10,0,9,8,7,6,5,4,3,2];
+  let s = 0;
+  for (let i = 0; i < 17; i++){
+    const ch = v[i];
+    s += (/\d/.test(ch) ? +ch : (val[ch] || 0)) * poids[i];
+  }
+  const cle = s % 11;
+  return v[8] === (cle === 10 ? 'X' : String(cle));
+}
+const SOSIES = { S:'5', B:'8', Z:'2', G:'6', D:'0', T:'7', O:'0', I:'1', L:'1' };
+function noteVIN(v, exact){
+  if (!/^[A-HJ-NPR-Z0-9]{17}$/.test(v) || !/\d{4}$/.test(v)) return -1;
+  let n = 0;
+  if (WMI_CONNUS.test(v)) n += 4;
+  if (v.slice(3, 6) === 'ZZZ') n += 3;
+  if (cleControleOK(v)) n += 3;
+  if (/\d{6}$/.test(v)) n += 1;
+  if (exact) n += 3;
+  return n;
+}
+/* ajoute au tableau des scores les lectures trouvées dans un texte OCR */
+function candidatsVIN(texte, scores){
+  scores = scores || {};
+  const vus = {};
+  const ajouter = (v, exact) => {
+    v = reparerVIN(v);
+    const n = noteVIN(v, exact);
+    if (n < 0) return;
+    if (!vus[v]) {                       // une voix par passe
+      vus[v] = 1;
+      const s = scores[v] || (scores[v] = { vin: v, note: 0, voix: 0 });
+      s.voix++;
+    }
+    scores[v].note = Math.max(scores[v].note, n);
+  };
+  String(texte || '').toUpperCase().split(/\n/).forEach(l => {
+    // mot isolé de 17 caractères : le cas idéal
+    l.split(/\s+/).forEach(m => {
+      const brut = String(m).replace(/[^A-Z0-9]/g, '');
+      const c = normVIN(m);
+      if (c.length === 17) ajouter(c, true);
+      else if (c.length > 17 && c.length <= 20)
+        for (let i = 0; i + 17 <= c.length; i++) ajouter(c.slice(i, i + 17), false);
+      // un caractère lu deux fois (« S5 » pour « 5 ») : on le retire
+      if (c.length === 18)
+        for (let i = 0; i < 18; i++){
+          const a = brut[i], voisin = (brut[i+1] || '') + (brut[i-1] || '');
+          if (SOSIES[a] && voisin.indexOf(SOSIES[a]) >= 0) ajouter(c.slice(0, i) + c.slice(i + 1), true);
+        }
+    });
+    // la ligne entière, espaces retirés (VIN coupé en deux par l'OCR)
+    const c = normVIN(l);
+    for (let i = 0; i + 17 <= c.length; i++){
+      const v = c.slice(i, i + 17);
+      if (WMI_CONNUS.test(v) || v.slice(3, 6) === 'ZZZ') ajouter(v, false);
+    }
   });
-  return out;
+  return scores;
+}
+function classerVIN(scores){
+  return Object.keys(scores).map(k => scores[k])
+    .map(s => (s.total = s.note + 2 * (s.voix - 1), s))
+    .sort((a, b) => b.total - a.total);
+}
+/* sûr : constructeur reconnu, mot complet, et pas de rival proche */
+function vinSur(liste, voixMin){
+  if (!liste.length) return false;
+  const a = liste[0], b = liste[1];
+  return a.note >= 10 && a.voix >= (voixMin || 1) && (!b || a.total - b.total >= 3);
 }
 
 function ecranOCR(){
@@ -855,34 +965,96 @@ async function lireChassis(file){
   const w = ecranOCR();
   const etat = w.querySelector('#ocr-etat');
   const res  = w.querySelector('#ocr-res');
-  try {
-    etat.textContent = 'Chargement de l\'outil de lecture…';
-    const worker = await chargerTesseract((st, p) => {
-      etat.textContent = 'Lecture… ' + Math.round(p * 100) + ' %';
-    });
-    etat.textContent = 'Préparation de l\'image…';
-    const canvas = await preparerImage(file);
-    etat.textContent = 'Lecture en cours…';
+  let img = null, worker = null;
+  const fermer = () => { if (img) URL.revokeObjectURL(img.src); };
+  new MutationObserver((m, o) => { if (!w.isConnected) { fermer(); o.disconnect(); } })
+    .observe(document.body, { childList: true });
+
+  async function lire(canvas, psm, scores){
+    await worker.setParameters({ tessedit_pageseg_mode: psm });
     const out = await worker.recognize(canvas);
-    const cands = candidatsVIN(out.data.text);
+    candidatsVIN(out.data.text, scores);
+    return classerVIN(scores);
+  }
+
+  function afficher(liste, apresZone){
+    const sur = vinSur(liste);
+    const garde = liste.filter((s, i) => i === 0 || s.note >= 4 || !sur).slice(0, 4);
+    const cands = garde.map(s => s.vin);
+    const btn = (c, principal) =>
+      `<button type="button" class="ph" data-vin="${c}" style="font-family:ui-monospace,monospace;letter-spacing:.07em;font-weight:700;${principal ? 'font-size:19px;border:2px solid currentColor' : 'font-size:15px;opacity:.8'}">${c}</button>`;
+    const zone = `<div class="hint" style="margin-top:12px">${cands.length ? 'Pas le bon numéro ?' : ''} <b>Touchez le numéro sur la photo</b> pour le relire :</div>
+      <img data-zone src="${img.src}" alt="Photo du châssis" style="display:block;width:100%;max-height:46vh;object-fit:contain;margin-top:6px;border-radius:10px;background:#000;cursor:crosshair">`;
+    let h = '';
     if (!cands.length){
-      etat.textContent = 'Aucun numéro de 17 caractères trouvé. Reprenez la photo au plus près, bien à plat et sans reflet — ou saisissez-le à la main.';
-      res.innerHTML = `<button type="button" class="btn" style="width:100%;margin-top:10px" data-main>Saisir à la main</button>`;
+      etat.textContent = apresZone
+        ? 'Toujours rien de lisible à cet endroit. Touchez à nouveau le numéro, reprenez la photo plus près et bien droite, ou saisissez-le à la main.'
+        : 'Aucun numéro trouvé sur la photo entière.';
     } else {
-      etat.textContent = cands.length > 1
-        ? 'Plusieurs numéros possibles. Vérifiez et choisissez :'
-        : 'Vérifiez le numéro avant de valider :';
-      res.innerHTML = cands.map(c =>
-        `<button type="button" class="ph" data-vin="${c}" style="font-family:ui-monospace,monospace;font-size:17px;letter-spacing:.07em;font-weight:700">${c}</button>`
-      ).join('') + `<button type="button" class="btn gho sm" style="margin-top:12px" data-main>Aucun ne convient — saisir à la main</button>`;
+      etat.textContent = sur ? 'Numéro lu — vérifiez-le avant de valider :' : 'Lecture incertaine — vérifiez bien le numéro :';
+      h += btn(cands[0], true);
+      if (cands.length > 1) h += `<div class="hint" style="margin-top:10px">Autres lectures possibles :</div>` + cands.slice(1).map(c => btn(c, false)).join('');
     }
+    if (!sur || !cands.length) h += zone;
+    h += `<button type="button" class="btn gho sm" style="margin-top:12px" data-reprendre>📷 Reprendre la photo</button>`
+       + `<button type="button" class="btn gho sm" style="margin-top:8px" data-main>${cands.length > 1 ? 'Aucun ne convient — saisir' : 'Saisir'} à la main</button>`;
+    res.innerHTML = h;
     res.querySelectorAll('[data-vin]').forEach(b => b.onclick = () => {
       D.vin = b.dataset.vin; persist(); w.remove(); bind();
       toast('Châssis renseigné — vérifiez-le', 3500);
       const i = $('[data-k="vin"]'); if (i) { i.focus(); i.setSelectionRange(17, 17); }
     });
-    const mb = res.querySelector('[data-main]');
-    if (mb) mb.onclick = () => { w.remove(); const i = $('[data-k="vin"]'); if (i) i.focus(); };
+    const z = res.querySelector('[data-zone]');
+    if (z) z.onclick = e => {
+      const r = z.getBoundingClientRect();
+      // l'image est « contain » : on retire les bandes noires éventuelles
+      const k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+      const hy = img.naturalHeight * k, oy = (r.height - hy) / 2;
+      const fy = Math.max(0, Math.min(1, (e.clientY - r.top - oy) / hy));
+      lireZone(fy);
+    };
+    res.querySelector('[data-reprendre]').onclick = () => { w.remove(); scanVin(); };
+    res.querySelector('[data-main]').onclick = () => { w.remove(); const i = $('[data-k="vin"]'); if (i) i.focus(); };
+  }
+
+  /* relecture de la bande touchée, redressée de -9° à +9° */
+  async function lireZone(fy){
+    res.innerHTML = '';
+    const angles = [0, -3, 3, -6, 6, -9, 9];
+    const scores = {};
+    let liste = [];
+    try {
+      for (let i = 0; i < angles.length; i++){
+        if (!w.isConnected) return;
+        etat.textContent = 'Relecture de la zone touchée… (' + (i + 1) + '/' + angles.length + ')';
+        liste = await lire(preparerZone(img, fy, angles[i]), '6', scores);
+        if (vinSur(liste, 2)) break;    // deux lectures identiques
+      }
+      afficher(liste, true);
+    } catch(e){ afficher([], true); }
+  }
+
+  try {
+    etat.textContent = 'Chargement de l\'outil de lecture…';
+    worker = await chargerTesseract((st, p) => {
+      etat.textContent = 'Chargement… ' + Math.round(p * 100) + ' %';
+    });
+    etat.textContent = 'Préparation de l\'image…';
+    img = await chargerImage(file);
+    const passes = [
+      { inverse: false, psm: '6' },
+      { inverse: true,  psm: '6' },
+      { inverse: false, psm: '11' }
+    ];
+    const scores = {};
+    let liste = [];
+    for (let i = 0; i < passes.length; i++){
+      if (!w.isConnected) return;
+      etat.textContent = 'Lecture en cours… (' + (i + 1) + '/' + passes.length + ')';
+      liste = await lire(preparerImage(img, passes[i].inverse), passes[i].psm, scores);
+      if (vinSur(liste)) break;
+    }
+    afficher(liste, false);
   } catch(e){
     etat.textContent = e && e.message === 'reseau'
       ? 'Impossible de charger l\'outil de lecture. La première utilisation demande du réseau ; ensuite elle fonctionne hors ligne. Saisissez le châssis à la main.'
