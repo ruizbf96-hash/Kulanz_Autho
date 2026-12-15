@@ -1,0 +1,53 @@
+COMMENTAIRE TECHNICIEN — GEA
+Application mobile (PWA) pour iPhone et Android
+================================================
+
+CONTENU
+  index.html      l'application entière
+  manifest.json   déclaration d'installation
+  sw.js           fonctionnement hors ligne
+  icon-192.png    icône
+  icon-512.png    icône
+
+MISE EN LIGNE
+  Déposer ces cinq fichiers à la racine du dépôt GitHub Pages,
+  comme pour les autres outils. L'adresse devient :
+  https://ruizbf96-hash.github.io/<nom-du-depot>/
+
+  Important : HTTPS est obligatoire pour l'installation et le
+  hors-ligne. GitHub Pages le fournit déjà.
+
+INSTALLATION SUR LE TÉLÉPHONE
+  iPhone   Safari → Partager → « Sur l'écran d'accueil »
+  Android  Chrome → menu → « Installer l'application »
+
+  Une fois installée, elle s'ouvre en plein écran, sans barre de
+  navigateur, et fonctionne sans réseau.
+
+BRANCHER FIREBASE (KULANZ_AUTHO)
+  Ouvrir index.html, chercher « const FB = ». Y recopier les clés
+  du projet Kulanz_Autho : console Firebase → Paramètres du projet
+  → Vos applications → Web. Puis passer enabled à true.
+
+  Les commentaires arrivent dans la collection « commentaires_tech ».
+  L'identifiant du document est le n° d'OR : la team garantie
+  retrouve le commentaire par l'OR, et un ré-envoi met à jour le
+  même document au lieu d'en créer un second.
+
+  Règles Firestore : la requête part en REST avec la clé API. Si les
+  règles exigent une authentification, il faudra ajouter le jeton
+  d'identité de l'utilisateur à l'appel.
+
+MISE À JOUR
+  Après chaque dépôt de nouveaux fichiers, changer le numéro dans
+  sw.js (CACHE = 'commentaire-tech-v1' → v2, v3...). Sans ça les
+  téléphones gardent l'ancienne version en cache.
+
+CE QUI N'EST PAS ENCORE FAIT
+  - la partie « Commentaire tech » dans le site Kulanz_Autho
+    (affichage par n° d'OR et impression)
+  - l'envoi automatique du PDF par mail, qui demande une Cloud
+    Function ; aujourd'hui le mail part avec le récapitulatif en
+    texte, et le PDF s'obtient par « Aperçu et impression »
+  - le scan du VIN sur iPhone (Safari n'a pas l'API de lecture de
+    codes-barres ; sur Android il fonctionne)
