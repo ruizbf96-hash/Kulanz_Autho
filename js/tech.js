@@ -105,7 +105,7 @@ function renderTech() {
     + '<button class="t-tab' + (TQ.vue === 'saisie' ? ' on' : '') + '" onclick="techVue(\'saisie\')">📝 Nouveau commentaire</button>'
     + '<button class="t-tab' + (TQ.vue === 'envoyes' ? ' on' : '') + '" onclick="techVue(\'envoyes\')">📥 Commentaires envoyés</button>'
     + '<button class="t-tab' + (TQ.vue === 'mobile' ? ' on' : '') + '" onclick="techVue(\'mobile\')">📱 Installer sur mobile</button>'
-    + '<button class="t-tab t-tab-print" onclick="techImprimerVierge()" title="Feuille A4 vide, à remplir à la main pendant l\'intervention">🖨 Imprimer une feuille vierge</button>'
+    + '<button class="t-tab t-tab-print" onclick="techImprimerVierge()" title="Modèle officiel recto-verso A4, à remplir à la main pendant l\'intervention">🖨 Imprimer une feuille vierge</button>'
     + '</div><div id="t-corps"></div>';
   renderTechCorps();
 }
@@ -339,10 +339,12 @@ function techCle() {
   return String(TQ.d.or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-') || ('SANS-OR-' + Date.now());
 }
 // Feuille vierge : à imprimer et remplir à la main pendant l'intervention
+// Modèle officiel « Commentaire technicien — guide de diagnostic » (PDF recto-verso A4)
+var TECH_FEUILLE_VIERGE = 'img/feuille-commentaire-technicien.pdf';
 function techImprimerVierge() {
-  var c = techVide();
-  c.or = ''; c.vin = ''; c.technicien = '';
-  imprimerFeuille(c);
+  var w = window.open(TECH_FEUILLE_VIERGE + '?v=1', '_blank');
+  if (!w) { toast('⚠ Autorisez les fenêtres pop-up pour ouvrir la feuille'); return; }
+  toast('🖨 Feuille vierge ouverte : imprimez-la en recto-verso (Ctrl + P)');
 }
 function techEnregistrer(imprimer) {
   var m = techManques();
