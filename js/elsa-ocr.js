@@ -132,7 +132,8 @@ var ELSA_CHAMPS = [
   { k: 'moteur', l: 'Moteur (LRM)' }, { k: 'boite', l: 'Boîte (LBV)' }
 ];
 function elsaAfficher(r) {
-  var chForm = (gv('chassis') || '').toUpperCase();
+  var tech = typeof dgiEspaceTech === 'function' && dgiEspaceTech();
+  var chForm = typeof dgiChassisCourant === 'function' ? dgiChassisCourant() : (gv('chassis') || '').toUpperCase();
   var h = '<table class="dcs-tab"><tr><th>Champ</th><th>Lu sur ElsaPro (modifiable)</th></tr>';
   ELSA_CHAMPS.forEach(function (c) {
     var v = r[c.k] || '';
@@ -156,9 +157,15 @@ function elsaAppliquer() {
   var g = function (k) { return (ge('elsa-v-' + k).value || '').trim(); };
   var veh = { vin: g('vin').toUpperCase(), libelle: g('libelle'), modele: g('modele').toUpperCase(), type: g('type').toUpperCase(),
     moteur: elsaLettres(g('moteur')).replace(/[^A-Z]/g, '').slice(0, 4), boite: g('boite').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) };
-  var chForm = (gv('chassis') || '').toUpperCase();
-  if (veh.vin && chForm && veh.vin !== chForm && !confirm('Le châssis lu sur ElsaPro (' + veh.vin + ') est différent de celui de la demande (' + chForm + ').\n\nUtiliser quand même ce véhicule pour la recherche ?')) return;
-  if (veh.vin && !chForm) { sv('chassis', veh.vin); try { ge('chassis').dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* ignoré */ } }
+  var tech = typeof dgiEspaceTech === 'function' && dgiEspaceTech();
+  var chForm = typeof dgiChassisCourant === 'function' ? dgiChassisCourant() : (gv('chassis') || '').toUpperCase();
+  if (veh.vin && chForm && veh.vin !== chForm && !confirm('Le châssis lu sur ElsaPro (' + veh.vin + ') est différent de celui ' + (tech ? 'du commentaire' : 'de la demande') + ' (' + chForm + ').\n\nUtiliser quand même ce véhicule pour la recherche ?')) return;
+  if (veh.vin && !chForm && tech) {
+    TQ.d.vin = veh.vin;
+    var iv = document.querySelector('[data-tk="vin"]'); if (iv) iv.value = veh.vin;
+    if (typeof techSauveBrouillon === 'function') techSauveBrouillon();
+    if (typeof techMajManques === 'function') techMajManques();
+  } else if (veh.vin && !chForm) { sv('chassis', veh.vin); try { ge('chassis').dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* ignoré */ } }
   G._dgiVeh = veh;
   fermerElsaCapture();
   if (typeof dgiMajVehicule === 'function') dgiMajVehicule();

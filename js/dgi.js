@@ -107,20 +107,32 @@ function dgiMarques(vin) {
   return 'VW';
 }
 function dgiMajVehicule() {
-  var el = ge('dgi-veh-lu'); if (!el) return;
+  if (ge('t-dgi-veh') && ge('dgi-veh-lu') !== ge('t-dgi-veh')) dgiMajVehiculeDans(ge('t-dgi-veh'));
+  dgiMajVehiculeDans(ge('dgi-veh-lu'));
+}
+function dgiMajVehiculeDans(el) {
+  if (!el) return;
   var v = G._dgiVeh;
   if (!v) { el.className = 'dgi-veh-lu'; el.innerHTML = 'Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l\'écran.'; return; }
   el.className = 'dgi-veh-lu ok';
   el.innerHTML = '✔ ' + (v.libelle ? '<b>' + esc(v.libelle) + '</b> · ' : '')
     + (v.type ? 'type <b>' + esc(v.type) + '</b> · ' : '') + 'code modèle <b>' + esc(v.modele || '?') + '</b> · moteur <b>' + esc(v.moteur || '?') + '</b> · boîte <b>' + esc(v.boite || '?') + '</b>';
 }
+// Espace Technicien ou demande Kulanz : châssis de référence pour la DG IDEAL
+function dgiEspaceTech() { return G.role === 'tech' && typeof TQ !== 'undefined' && TQ.d; }
+function dgiChassisCourant() {
+  return String((dgiEspaceTech() ? TQ.d.vin : gv('chassis')) || '').trim().toUpperCase();
+}
 function dgiChercher() {
   var code = dgiCode();
   if (!code) { toast('⚠ Choisissez d\'abord le code dommage'); return; }
+  dgiLancer(code);
+}
+function dgiLancer(code) {
   var v = G._dgiVeh;
   if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches de ce code dommage.\n\nChercher quand même ?')) return;
   v = v || {};
-  var vin = v.vin || (gv('chassis') || '').toUpperCase();
+  var vin = v.vin || dgiChassisCourant();
   var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), mv: vin.length === 17 ? vin.slice(6, 8) : '', e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
   // Script DGI ≥ 3.10 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
   if (document.documentElement.getAttribute('data-dgi')) {
@@ -161,9 +173,17 @@ function dgiOuvrirFiche() {
 // Script DGI (≥ 3.8) : un clic sur une fiche proposée dans son panneau remplit la réponse « Oui » + n°
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest && e.target.closest('#gbs-auto-panel a[data-fiche]');
-  if (!a || !dgiActif()) return;
+  if (!a) return;
   var n = dgiNettoyer(a.textContent || a.getAttribute('href') || '');
   if (!n) return;
+  if (dgiEspaceTech()) {
+    TQ.d.dgIdeal = true; TQ.d.dgIdealNum = n;
+    if (typeof techSauveBrouillon === 'function') techSauveBrouillon();
+    if (typeof brancherForm === 'function' && document.querySelector('[data-tk="dgIdealNum"]')) brancherForm();
+    toast('✔ DG IDEAL ' + n + ' reprise dans le commentaire');
+    return;
+  }
+  if (!dgiActif()) return;
   var oui = document.querySelector('[name="dg_ideal"][value="OUI"]'); if (oui) oui.checked = true;
   dgiReponse();
   if (ge('dg_ideal_num')) { ge('dg_ideal_num').value = n; ge('dg_ideal_num').classList.remove('field-error'); }
@@ -173,7 +193,7 @@ document.addEventListener('click', function (e) {
 // Si le châssis de la demande change, le véhicule lu ne correspond plus
 setInterval(function () {
   var v = G._dgiVeh; if (!v || !v.vin) return;
-  var ch = (gv('chassis') || '').trim().toUpperCase();
+  var ch = dgiChassisCourant();
   if (ch && ch !== v.vin) { G._dgiVeh = null; dgiMajVehicule(); }
 }, 1000);
 

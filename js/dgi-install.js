@@ -25,11 +25,13 @@ function dgiMajScript() {
     h.textContent = v ? '✔ DGI v' + v : '⬇ Installer DGI';
     h.title = v ? 'Script DGI actif sur ce poste' : 'Installer le bouton DGI : fiches pédagogiques GBS sur cette page';
   }
-  var el = ge('dgi-script'); if (!el) return;
   var html = v
     ? '<span class="dgi-sc-ok">✔ Script DGI v' + esc(v) + ' actif : les fiches s\'affichent sur cette page</span>'
     : '<span class="dgi-sc-ko">Script DGI non installé sur ce poste</span> <button type="button" class="dgi-sc-btn" onclick="dgiInstaller()">⬇ Installer le bouton DGI</button>';
-  if (el.getAttribute('data-v') !== v || !el.innerHTML) { el.innerHTML = html; el.setAttribute('data-v', v); }
+  ['dgi-script', 't-dgi-script'].forEach(function (id) {
+    var el = ge(id); if (!el) return;
+    if (el.getAttribute('data-v') !== v || !el.innerHTML) { el.innerHTML = html; el.setAttribute('data-v', v); }
+  });
 }
 setInterval(dgiMajScript, 1500);
 document.addEventListener('DOMContentLoaded', function () { setTimeout(dgiMajScript, 300); });
