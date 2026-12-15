@@ -142,6 +142,27 @@ function dgiChercher() {
   toast('🔎 GBS ouvert à côté sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
     + ' (code copié : Ctrl+V dans la recherche GBS si la liste ne se filtre pas). Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
 }
+// Fiche pédagogique GBS du n° saisi (PDF), dans la fenêtre GBS à côté
+function dgiOuvrirFiche() {
+  var n = dgiNettoyer(gv('dg_ideal_num'));
+  if (!n) { toast('⚠ Indiquez d\'abord le n° de la DG IDEAL'); return; }
+  var W = Math.min(900, Math.round(screen.availWidth * 0.5)), H = screen.availHeight - 40;
+  var w = window.open(DGI_GBS_URL + '/' + encodeURIComponent(n) + '.pdf', 'gbsFiches',
+    'popup=yes,width=' + W + ',height=' + H + ',left=' + ((screen.availLeft || 0) + screen.availWidth - W) + ',top=' + (screen.availTop || 0));
+  if (!w) toast('⚠ Le navigateur a bloqué l\'ouverture : autorisez les pop-ups pour ce site.');
+}
+// Script DGI (≥ 3.8) : un clic sur une fiche proposée dans son panneau remplit la réponse « Oui » + n°
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest && e.target.closest('#gbs-auto-panel a[data-fiche]');
+  if (!a || !dgiActif()) return;
+  var n = dgiNettoyer(a.textContent || a.getAttribute('href') || '');
+  if (!n) return;
+  var oui = document.querySelector('[name="dg_ideal"][value="OUI"]'); if (oui) oui.checked = true;
+  dgiReponse();
+  if (ge('dg_ideal_num')) { ge('dg_ideal_num').value = n; ge('dg_ideal_num').classList.remove('field-error'); }
+  if (typeof saveDraft === 'function') saveDraft();
+  toast('✔ DG IDEAL ' + n + ' reprise dans la demande');
+}, true);
 // Si le châssis de la demande change, le véhicule lu ne correspond plus
 setInterval(function () {
   var v = G._dgiVeh; if (!v || !v.vin) return;

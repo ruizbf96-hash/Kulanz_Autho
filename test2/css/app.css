@@ -996,3 +996,7 @@ header.header-hidden .h-top{cursor:pointer}
   .kq-b .gbs-radios{justify-content:flex-start;flex-wrap:wrap;padding-left:37px}
 }
 .kq-b .gbs-q>label>.gbs-lt:first-child{padding-left:37px}
+.dgi-num-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dgi-num-row input{flex:1;min-width:240px}
+.dgi-fiche-btn{background:#fff;color:#a35f00;border:1px solid #F0C27E;border-radius:8px;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.dgi-fiche-btn:hover{background:#FFF3E2}
