@@ -127,7 +127,14 @@ function dgiChercher() {
     document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
     return;
   }
-  // Sinon : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
+  // Script absent : l'assistant d'installation s'ouvre (sauf si ce poste a choisi « ne plus proposer »)
+  var nePlus = false; try { nePlus = localStorage.getItem('gea_dgi_sans') === '1'; } catch (e) { /* ignoré */ }
+  if (!nePlus && typeof dgiInstaller === 'function') { dgiInstaller(function () { dgiChercherGBS(d); }); return; }
+  dgiChercherGBS(d);
+}
+// Sans script DGI : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
+function dgiChercherGBS(d) {
+  var code = d.c;
   var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
     + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
   // Secours si la recherche automatique ne se lance pas (navigateur sans script DGI) : code dommage copié
