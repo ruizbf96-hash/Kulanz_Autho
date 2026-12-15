@@ -177,8 +177,13 @@ function ficheHTML(c) {
 function imprimerCommentaire() {
   var c = CT.courant;
   if (!c) return;
-  var w = window.open('', '_blank', 'width=900,height=1000');
+  imprimerFeuille(c);
+}
+// Feuille A4 du commentaire technicien. w : fenêtre déjà ouverte (ouverte au clic pour éviter le blocage pop-up)
+function imprimerFeuille(c, w) {
+  w = w || window.open('', '_blank', 'width=900,height=1000');
   if (!w) { toast('⚠ Autorisez les fenêtres pop-up pour imprimer'); return; }
+  w.document.open();
   w.document.write(feuilleA4(c));
   w.document.close();
   w.focus();
@@ -252,7 +257,8 @@ function feuilleA4(c) {
   + '<span class="pul" style="flex:1">' + esc(c.vin) + '</span></div>'
   + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">Technicien</span>'
   + '<span class="pul" style="flex:1">' + esc(c.technicien) + '</span></div></div></div>'
-  + '<div class="pband">Document renseigné dans l\'application atelier le ' + dt + '.</div>'
+  + '<div class="pband">' + (dt ? 'Document renseigné dans l\'application atelier le ' + dt + '.'
+      : 'Feuille à remplir à la main pendant l\'intervention · Date : ____ / ____ / ________') + '</div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum">1</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Plainte client</div>' + pw(c.plainte, 2)
@@ -342,10 +348,10 @@ function feuilleA4(c) {
 
   + '<div style="display:flex;gap:7px;padding-left:57px">'
   + '<div class="psig"><div class="psub">Technicien</div>'
-  + '<div style="font-size:11.5px;font-weight:700;margin:2px 0">' + esc(c.sigTechNom) + ' · ' + dt + '</div>'
+  + '<div style="font-size:11.5px;font-weight:700;margin:2px 0">' + (c.sigTechNom || dt ? esc(c.sigTechNom) + (c.sigTechNom && dt ? ' · ' : '') + dt : 'Nom :<span style="font-weight:400"> ______________________ </span> Date :<span style="font-weight:400"> ____ / ____ </span>') + '</div>'
   + (sig.technicien ? '<img src="' + sig.technicien + '" alt="">' : '<div style="height:38px"></div>') + '</div>'
   + '<div class="psig k"><div class="psub" style="color:#141413">Contrôle final — chef d\'atelier</div>'
-  + '<div style="font-size:11.5px;font-weight:700;margin:2px 0">' + esc(c.sigChefNom) + ' · ' + dt + '</div>'
+  + '<div style="font-size:11.5px;font-weight:700;margin:2px 0">' + (c.sigChefNom || dt ? esc(c.sigChefNom) + (c.sigChefNom && dt ? ' · ' : '') + dt : 'Nom :<span style="font-weight:400"> ______________________ </span> Date :<span style="font-weight:400"> ____ / ____ </span>') + '</div>'
   + (sig.chefAtelier ? '<img src="' + sig.chefAtelier + '" alt="">' : '<div style="height:38px"></div>') + '</div>'
   + '</div></div></body></html>';
 }

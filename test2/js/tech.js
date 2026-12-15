@@ -105,6 +105,7 @@ function renderTech() {
     + '<button class="t-tab' + (TQ.vue === 'saisie' ? ' on' : '') + '" onclick="techVue(\'saisie\')">📝 Nouveau commentaire</button>'
     + '<button class="t-tab' + (TQ.vue === 'envoyes' ? ' on' : '') + '" onclick="techVue(\'envoyes\')">📥 Commentaires envoyés</button>'
     + '<button class="t-tab' + (TQ.vue === 'mobile' ? ' on' : '') + '" onclick="techVue(\'mobile\')">📱 Installer sur mobile</button>'
+    + '<button class="t-tab t-tab-print" onclick="techImprimerVierge()" title="Feuille A4 vide, à remplir à la main pendant l\'intervention">🖨 Imprimer une feuille vierge</button>'
     + '</div><div id="t-corps"></div>';
   renderTechCorps();
 }
@@ -224,6 +225,7 @@ function techFormHTML() {
     + '<div class="t-actions-b">'
       + '<button type="button" class="t-btn t-btn-gho" onclick="techReinit()">Vider le formulaire</button>'
       + '<button type="button" class="t-btn t-btn-pri" id="t-save" onclick="techEnregistrer()">Enregistrer et envoyer</button>'
+      + '<button type="button" class="t-btn t-btn-pri t-btn-print" id="t-save-print" onclick="techEnregistrer(true)">🖨 Enregistrer, envoyer et imprimer</button>'
     + '</div></div>';
 }
 
@@ -329,17 +331,32 @@ function techMajManques() {
     el.innerHTML = '<b>' + m.length + ' rubrique' + (m.length > 1 ? 's' : '') + ' à compléter :</b> ' + esc(m.join(' · '));
   }
   var b = ge('t-save'); if (b) b.disabled = m.length > 0;
+  var bp = ge('t-save-print'); if (bp) bp.disabled = m.length > 0;
 }
 
 /* ---------- envoi ------------------------------------------- */
 function techCle() {
   return String(TQ.d.or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-') || ('SANS-OR-' + Date.now());
 }
-function techEnregistrer() {
+// Feuille vierge : à imprimer et remplir à la main pendant l'intervention
+function techImprimerVierge() {
+  var c = techVide();
+  c.or = ''; c.vin = ''; c.technicien = '';
+  imprimerFeuille(c);
+}
+function techEnregistrer(imprimer) {
   var m = techManques();
   if (m.length) { toast('⚠ ' + m.length + ' rubrique(s) à compléter'); return; }
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
+  // La fenêtre d'impression s'ouvre tout de suite (sinon le navigateur la bloque après l'envoi)
+  var wp = null;
+  if (imprimer) {
+    wp = window.open('', '_blank', 'width=900,height=1000');
+    if (wp) wp.document.write('<p style="font:16px system-ui;padding:30px">Envoi du commentaire… la feuille s\'affiche dans un instant.</p>');
+    else toast('⚠ Autorisez les fenêtres pop-up pour imprimer');
+  }
   var b = ge('t-save'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
+  var bp = ge('t-save-print'); if (bp) bp.disabled = true;
   var doc = JSON.parse(JSON.stringify(TQ.d));
   doc.orKey = techCle();
   doc.envoyeLe = new Date().toISOString();
@@ -348,7 +365,8 @@ function techEnregistrer() {
   db.ref(nomNoeudCommentaires() + '/' + doc.orKey).set(doc)
     .then(function() {
       toast('✓ Commentaire envoyé — OR ' + doc.or);
-      TQ.d = techVide();
+      if (wp) imprimerFeuille(doc, wp);
+      TQ.d = techVide(); G._dgiVeh = null;
       try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
       TQ.vue = 'envoyes';
       renderTech();
@@ -356,7 +374,9 @@ function techEnregistrer() {
     .catch(function(err) {
       console.error(err);
       toast('⚠ Envoi refusé : vérifiez les règles Firebase sur ' + nomNoeudCommentaires());
+      if (wp) { try { wp.close(); } catch (e) { /* ignoré */ } }
       if (b) { b.disabled = false; b.textContent = 'Enregistrer et envoyer'; }
+      if (bp) bp.disabled = false;
     });
 }
 
