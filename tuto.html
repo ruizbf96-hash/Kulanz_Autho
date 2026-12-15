@@ -123,6 +123,18 @@ dl.faq dt{font-weight:700;margin-top:14px}
 dl.faq dt:before{content:"❓ "}
 dl.faq dd{color:var(--soft);margin:4px 0 0 24px}
 
+.prep{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.win{border-radius:12px;border:2px solid;overflow:hidden;background:#fff}
+.win .tb{padding:6px 10px;font-weight:800;font-size:13px;color:#fff;display:flex;gap:6px;align-items:center}
+.win .tb i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.6);display:inline-block}
+.win .ct{padding:10px 12px;font-size:13px}
+.win .ch{font-family:monospace;background:#FFF6D6;border:1px dashed #E0B400;border-radius:6px;padding:2px 6px;font-weight:700;display:inline-block;margin:4px 0}
+.win.d{border-color:#13a6b3}.win.d .tb{background:#13a6b3}
+.win.e{border-color:#2a5db0}.win.e .tb{background:#2a5db0}
+.win.k{border-color:#0E8C9B}.win.k .tb{background:#0A6E7A}
+.avant{border:3px solid var(--o);background:var(--o-s);border-radius:16px;padding:16px 18px;margin:6px 0 22px}
+.avant h3{color:#a35f00;font-size:18px;margin-bottom:4px}
+@media (max-width:760px){.prep{grid-template-columns:1fr}}
 footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 40px}
 .top{position:fixed;right:18px;bottom:18px;background:var(--k);color:#fff;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 
@@ -153,7 +165,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
   <!-- Parcours -->
   <div class="parcours">
     <a class="pc n" href="#nouveautes"><div class="ic">✨</div><h3>Les nouveautés</h3><p>Ce qui a changé et vous fait gagner du temps.</p></a>
-    <a class="pc k" href="#kulanz"><div class="ic">🔧</div><h3>Demande KULANZ</h3><p>7 étapes, de la capture DCS Net à l'envoi.</p>
+    <a class="pc k" href="#kulanz"><div class="ic">🔧</div><h3>Demande KULANZ</h3><p>Préparez DCS Net + ElsaPro, puis 7 étapes jusqu'à l'envoi.</p>
       <ol><li>DCS Net</li><li>Véhicule</li><li>Dommage</li><li>DG IDEAL</li><li>Vérifications</li><li>Résumé</li><li>Confirmation</li></ol></a>
     <a class="pc c" href="#ccr"><div class="ic">📋</div><h3>Demande CCR</h3><p>6 étapes, à partir de la Kulanz déjà faite.</p>
       <ol><li>Copier vers CCR</li><li>Prérequis</li><li>N° IQ</li><li>Documents</li><li>CIG &amp; engagement</li><li>Envoi &amp; suivi</li></ol></a>
@@ -166,7 +178,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
       <div class="news">
         <div class="nw k"><div class="e">📸</div><h4>Remplir depuis DCS Net</h4><p>Une capture de l'OR suffit : châssis, n° OR, conseiller, plainte, référence pièce et n° IQ se remplissent tout seuls.</p></div>
         <div class="nw o"><div class="e">📘</div><h4>DG IDEAL obligatoire</h4><p>Dès que le code dommage est connu : capture ElsaPro → recherche → Oui / Non + n° de la DG IDEAL.</p></div>
-        <div class="nw o"><div class="e">🖥</div><h4>Capture ElsaPro</h4><p>Modèle, moteur et boîte sont lus sur ElsaPro pour trouver la bonne DG IDEAL. Vous restez sur la page Kulanz.</p></div>
+        <div class="nw o"><div class="e">🖥</div><h4>Capture ElsaPro</h4><p>Type, moteur et boîte sont lus sur ElsaPro (véhicule sélectionné, même châssis que l'OR) pour trouver la bonne DG IDEAL.</p></div>
         <div class="nw k"><div class="e">🧮</div><h4>Outil GBS 1971 intégré</h4><p>Les vérifications Kulanz calculent en direct le résultat <b>Kulanz / CIG</b> et l'âge du véhicule.</p></div>
         <div class="nw c"><div class="e">➜</div><h4>Copier vers une demande CCR</h4><p>Un clic reprend toute la Kulanz dans la CCR : même référence, même dossier.</p></div>
         <div class="nw c"><div class="e">🔒</div><h4>Documents chiffrés</h4><p>Les justificatifs CCR se déposent directement dans le formulaire, renommés automatiquement. Plus besoin d'e-mail.</p></div>
@@ -181,6 +193,18 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
     <div class="sh k"><div class="num">🔧</div><h2>Partie 1 — La demande KULANZ<small>Comptez 3 à 5 minutes avec les captures</small></h2></div>
     <div class="sb">
       <figure><img src="img/tuto/01-entete.jpg" alt="En-tête de l'application"><figcaption>En haut : votre site, les onglets <b>Formulaire / Demandes / Historique</b> avec leurs pastilles Kulanz / CCR, et la recherche toujours visible. <i>(Captures prises sur la version de test, avec des données fictives.)</i></figcaption></figure>
+      <div class="avant" id="avant">
+        <h3>⚠️ Avant de commencer : 2 fenêtres ouvertes sur le MÊME châssis</h3>
+        <p>Les boutons <b>📸 Remplir depuis DCS Net</b> et <b>📸 Capture ElsaPro</b> <b>lisent l'écran</b>. Ils ne peuvent lire que ce qui est affiché : si l'OR ou le véhicule ne sont pas ouverts, il n'y a rien à lire, et sans le véhicule ElsaPro la <b>DG IDEAL</b> ne peut pas être cherchée avec les bons critères (type, moteur, boîte).</p>
+        <div class="prep">
+          <div class="win d"><div class="tb"><i></i>① DCS Net</div><div class="ct">Ouvrez l'<b>OR</b> de la réparation.<br>Écran avec <b>N° OR</b>, <b>VIN</b> et la liste des interventions.<br><span class="ch">VIN : WVWZZZ…012345</span></div></div>
+          <div class="win e"><div class="tb"><i></i>② ElsaPro</div><div class="ct">Saisissez le châssis et faites la <b>sélection du véhicule</b>.<br>L'en-tête affiche : châssis, modèle, année, <b>Type</b>, <b>LRM</b> (moteur), <b>LBV</b> (boîte).<br><span class="ch">WVWZZZ…012345</span></div></div>
+          <div class="win k"><div class="tb"><i></i>③ Team Garantie</div><div class="ct">Le formulaire Kulanz.<br>Les captures se font <b>depuis ici</b> : vous restez sur cette page.<br><span class="ch">Châssis : WVWZZZ…012345</span></div></div>
+        </div>
+        <div class="box tip"><b class="t">Le même châssis partout</b>Vérifiez que l'OR DCS Net et le véhicule ElsaPro portent <b>le même n° de châssis</b>. Si ElsaPro est ouvert sur un autre véhicule, l'application vous prévient (« châssis différent ») : la DG IDEAL trouvée serait fausse.</div>
+        <div class="box info"><b class="t">Bonne capture = bonne lecture</b>Fenêtre agrandie, zoom à 100 %, rien devant l'en-tête ElsaPro ni devant le haut de l'OR. Le nom du client n'est jamais repris.</div>
+      </div>
+
       <div class="box info">Vérifiez que <span class="bt k">Demande KULANZ</span> est bien sélectionné en haut du formulaire (c'est le choix par défaut).</div>
 
       <div class="step"><div class="b">1</div><div>
@@ -230,8 +254,13 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
             <div class="box warn"><b class="t">Châssis différent ?</b>Un message vous prévient si le véhicule ouvert dans ElsaPro n'est pas celui de la demande. Vérifiez avant de continuer.</div>
           </div>
         </div>
-        <p><b>② Chercher la DG IDEAL</b> — cliquez sur <span class="bt o">🔎 ② Chercher la DG IDEAL</span>. La recherche utilise le code dommage + marque + modèle + moteur + boîte. GBS s'ouvre dans une fenêtre à côté : la page Kulanz reste ouverte.</p>
-        <p><b>③ Répondez</b> — « Une DG IDEAL existe pour ce dommage ? » <b>Oui</b> ou <b>Non</b>. Si <b>Oui</b>, collez le <b>n° de la DG IDEAL</b> (le « .pdf » et les espaces sont retirés tout seuls).</p>
+        <p><b>② Chercher la DG IDEAL</b> — cliquez sur <span class="bt o">🔎 ② Chercher la DG IDEAL</span>. La recherche utilise le code dommage + marque + code modèle + moteur + boîte.</p>
+        <ul>
+          <li><b>Avec le script DGI à jour sur votre poste</b> : les <b>fiches pédagogiques GBS</b> s'affichent <b>directement sur la page Kulanz</b>. Cliquez sur la bonne fiche : elle s'ouvre, et la réponse <b>Oui + n°</b> est remplie toute seule. Si GBS n'est pas connecté, il s'ouvre et se connecte via le portail GRP, puis la recherche reprend.</li>
+          <li><b>Sans le script</b> : GBS s'ouvre dans une fenêtre à côté sur cette recherche (session GBS ouverte nécessaire). Le code dommage est copié : <span class="kbd">Ctrl</span> + <span class="kbd">V</span> dans la recherche GBS si besoin.</li>
+        </ul>
+        <figure class="md"><img src="img/tuto/19-dgi-fiches.jpg" alt="Fiches GBS proposées sur la page Kulanz"><figcaption>Avec le script DGI : les fiches applicables au véhicule (code modèle, moteur, boîte) s'affichent sur la page Kulanz. Un champ vide dans le nom de la fiche = valable pour toutes les valeurs.</figcaption></figure>
+        <p><b>③ Répondez</b> — « Une DG IDEAL existe pour ce dommage ? » <b>Oui</b> ou <b>Non</b>. Si <b>Oui</b>, le <b>n° de la DG IDEAL</b> est rempli par le clic sur la fiche, ou collez-le (le « .pdf » et les espaces sont retirés tout seuls). Le bouton <span class="bt w">📄 Ouvrir la fiche</span> rouvre la fiche pédagogique à tout moment.</p>
         <figure class="md"><img src="img/tuto/06-dgi.jpg" alt="Encadré DG IDEAL rempli"><figcaption>Le cadre vert confirme le véhicule lu. La réponse part dans les e-mails, le résumé et le dossier de la demande.</figcaption></figure>
         <div class="box warn"><b class="t">Obligatoire</b>Sans réponse Oui / Non (et sans n° si Oui), l'envoi est bloqué.</div>
         <div class="box tip"><b class="t">GBS affiche « déconnecté » ?</b>Ouvrez d'abord GBS depuis le <b>portail GRP</b> (bouton <span class="bt w">🔧 Ouvrir ElsaPro</span> → portail), puis recliquez sur « Chercher la DG IDEAL ».</div>
@@ -353,6 +382,7 @@ footer{text-align:center;color:var(--muted);font-size:12.5px;padding:10px 20px 4
     <div class="sb">
       <div class="check">
         <div class="cl k"><h4>🔧 KULANZ</h4><ul>
+          <li>DCS Net (OR) et ElsaPro (véhicule) ouverts sur le même châssis</li>
           <li>Capture DCS Net faite et contrôlée</li>
           <li>Châssis ✔, kilométrage, dates OR et mise en circulation</li>
           <li>Plainte client claire</li>
