@@ -187,6 +187,8 @@ function initFirebase() {
 }
 
 function startListener() {
+  // Espace Technicien (session anonyme) : aucun accès aux demandes clients
+  if (G.role === 'tech') return;
   if (G.fbListening || !demandesRef || !db) return;
   G.fbListening = true;
   demandesRef.on('value', function(snap) {

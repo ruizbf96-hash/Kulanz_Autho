@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "demandes": { ".read": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr')", ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr')" },
+    "demandes_test": { ".read": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr')", ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr')" },
+
+    "pieces": {
+      "$demande": {
+        ".read": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fichier": {
+          "m": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.hasChildren(['iv', 'n', 't'])" },
+          "c": { "$i": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.isString() && newData.val().length <= 524288" } }
+        }
+      }
+    },
+    "pieces_test": {
+      "$demande": {
+        ".read": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fichier": {
+          "m": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.hasChildren(['iv', 'n', 't'])" },
+          "c": { "$i": { ".write": "auth != null && auth.token.email.toLowerCase().endsWith('@geauto.fr') && !data.exists() && newData.isString() && newData.val().length <= 524288" } }
+        }
+      }
+    },
+
+    "commentaires_tech_test": {
+      ".read": "auth != null",
+      "$or": {
+        ".write": "auth != null && (newData.exists() || (auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)))",
+        ".validate": "newData.hasChildren(['or', 'vin', 'technicien', 'envoyeLe'])",
+        "or":         { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "vin":        { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "technicien": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "site":       { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "plainte":    { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "tests":      { ".validate": "newData.isString() && newData.val().length <= 6000" },
+        "travaux":    { ".validate": "newData.isString() && newData.val().length <= 6000" },
+        "cause":      { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "valeurs":    { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "causes":     { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "deposes":    { ".validate": "newData.isString() && newData.val().length <= 2000" },
+        "codeFab":    { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "$autre":     { ".validate": true }
+      }
+    },
+
+    "controle_garantie": { ".read": true, ".write": true },
+    "vgf_garanties": { ".read": true, ".write": true },
+    "vgf_cessions": { ".read": true, ".write": true },
+    "config": { ".read": true, ".write": true }
+  }
+}

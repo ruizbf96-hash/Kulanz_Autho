@@ -1,5 +1,12 @@
 # Règles Firebase — commentaires techniciens
 
+> **Mise à jour : utilisez le fichier complet `regles-firebase-completes.json`** (dans ce dossier).
+> Il contient le bloc ci-dessous **et** resserre `demandes` / `demandes_test` aux comptes `@geauto.fr` :
+> sans cela, activer la connexion anonyme ouvrirait la lecture et l'écriture des demandes à n'importe qui.
+> Console Firebase → Realtime Database → Règles : remplacez tout par le contenu du fichier, puis **Publier**.
+> La suppression d'un commentaire est réservée aux comptes TeamGarantie (liste d'e-mails, comme pour `pieces`).
+
+
 ## Ce qu'il faut faire, dans l'ordre
 
 ### 1. Activer la connexion anonyme
