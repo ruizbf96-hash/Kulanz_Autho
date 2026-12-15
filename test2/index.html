@@ -4,12 +4,32 @@
 <meta charset="UTF-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+(function () {
+  // Téléphone en « Version pour ordinateur » : la page est mise en page sur ~980 px et tout devient minuscule.
+  // On la remet à l'échelle de l'écran réel pour garder l'affichage de l'application.
+  function caler() {
+    try {
+      if (!window.matchMedia('(pointer: coarse)').matches) return;
+      var paysage = window.innerWidth > window.innerHeight;
+      var ecran = paysage ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      if (!ecran || Math.min(screen.width, screen.height) >= 820 || !window.innerWidth) return;
+      var z = window.innerWidth / ecran;
+      document.documentElement.style.zoom = z > 1.3 ? z.toFixed(3) : '';
+    } catch (e) { /* ignoré */ }
+  }
+  caler();
+  document.addEventListener('DOMContentLoaded', caler);
+  window.addEventListener('load', caler);
+  window.addEventListener('resize', caler);
+})();
+</script>
 <title>Team Garantie GEA</title>
 <meta name="description" content="Application de gestion des demandes Garantie Kulanz et CCR – GEA Auto">
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261215k">
+<link rel="stylesheet" href="css/app.css?v=20261215l">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -1060,23 +1080,23 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261215k"></script>
+<script src="js/data.js?v=20261215l"></script>
 <!-- Application -->
-<script src="js/app.js?v=20261215k"></script>
-<script src="js/gbs.js?v=20261215k"></script>
-<script src="js/elsa-ocr.js?v=20261215k"></script>
-<script src="js/dgi-install.js?v=20261215k"></script>
-<script src="js/dgi.js?v=20261215k"></script>
-<script src="js/gbs-export.js?v=20261215k"></script>
+<script src="js/app.js?v=20261215l"></script>
+<script src="js/gbs.js?v=20261215l"></script>
+<script src="js/elsa-ocr.js?v=20261215l"></script>
+<script src="js/dgi-install.js?v=20261215l"></script>
+<script src="js/dgi.js?v=20261215l"></script>
+<script src="js/gbs-export.js?v=20261215l"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261215k"></script>
+<script src="js/ccr-suivi.js?v=20261215l"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261215k"></script>
-<script src="js/ccr-crypto.js?v=20261215k"></script>
-<script src="js/ccr-depot.js?v=20261215k"></script>
-<script src="js/dcs-ocr.js?v=20261215k"></script>
-<script src="js/commentaires.js?v=20261215k"></script>
-<script src="js/tech.js?v=20261215k"></script>
+<script src="js/ccr-cle.js?v=20261215l"></script>
+<script src="js/ccr-crypto.js?v=20261215l"></script>
+<script src="js/ccr-depot.js?v=20261215l"></script>
+<script src="js/dcs-ocr.js?v=20261215l"></script>
+<script src="js/commentaires.js?v=20261215l"></script>
+<script src="js/tech.js?v=20261215l"></script>
 
 <script>
 // ══════════════════════════════════════════════════
