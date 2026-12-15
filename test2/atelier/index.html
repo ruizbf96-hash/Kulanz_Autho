@@ -191,6 +191,7 @@ textarea.fld{min-height:104px;line-height:26px}
 </div>
 
 <div id="print"></div>
+<input type="file" id="photo" accept="image/*" capture="environment" class="hide">
 
 <script>
 'use strict';
@@ -513,11 +514,12 @@ function render(){
       <div class="lb">Identification du dossier</div>
       <div class="row" style="margin-bottom:9px">
         ${inp('or','N° OR')}
-        <button type="button" class="btn sm" id="scan" style="flex:none;min-width:52px" aria-label="Scanner">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M6 9v6M9.5 9v6M13 9v6M17.5 9v6"/></svg>
+        <button type="button" class="btn sm" id="scan" style="flex:none;min-width:52px" aria-label="Lire le châssis en photo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h4l2-2h6l2 2h4v12H3z"/><circle cx="12" cy="13" r="3.5"/></svg>
         </button>
       </div>
-      <div style="margin-bottom:9px">${inp('vin','N° de châssis (VIN)')}</div>
+      <div style="margin-bottom:4px">${inp('vin','N° de châssis (VIN)')}</div>
+      <div class="hint" style="margin:0 0 9px">17 caractères. Le bouton appareil photo lit le numéro écrit sur le pare-brise, la plaque constructeur ou l'OR.</div>
       <div class="row">${inp('technicien','Technicien')}${inp('site','Site / marque')}</div>
     </div>` : '';
 
@@ -555,7 +557,7 @@ function renderList(scr, foot){
        Chaque saisie est enregistrée immédiatement sur l'appareil, même sans réseau. Les envois partent dès que la connexion revient.</div>
        <button type="button" class="btn gho" id="perm" style="width:100%;margin-top:10px">
          Autoriser l'appareil photo et le micro</button>
-       <div class="hint" style="margin-top:7px">À faire une fois, pour pouvoir scanner le n° de châssis et dicter les textes.</div>`;
+       <div class="hint" style="margin-top:7px">À faire une fois, pour photographier le n° de châssis et dicter les textes.</div>`;
   foot.classList.remove('hide');
   foot.innerHTML = `<button class="btn pri" id="new">+ Nouveau dossier</button>`;
   $('#new').onclick = () => { D = blank(); persist(); go(1); };
@@ -686,6 +688,8 @@ function initSig(c){
   };
 }
 
+let camPour = null;
+
 /* ---------- autorisations caméra et micro -------------------
    Demander l'accès AVANT toute autre vérification : c'est l'appel
    à getUserMedia qui déclenche la demande du téléphone. Sur
@@ -732,105 +736,142 @@ async function autoriserTout(){
 }
 
 /* ---------- lecture du n° de châssis ------------------------
-   Android Chrome : BarcodeDetector, intégré au navigateur.
-   iPhone : Safari ne l'a pas, on charge ZXing à la volée.
+   Le VIN n'est pas imprimé en code-barres : il est en texte, sur
+   le pare-brise, la plaque constructeur ou l'OR. On le lit donc
+   par OCR, avec Tesseract dans le navigateur — le même outil que
+   « Remplir depuis DCS Net » sur le site. Aucune image ne quitte
+   le téléphone.
+   La photo passe par l'appareil photo natif : meilleure
+   résolution que la vidéo, et interface déjà connue.
    ------------------------------------------------------------- */
-function chargerZXing(){
-  if (window.ZXing) return Promise.resolve(true);
-  return new Promise(res => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-    s.onload  = () => res(true);
-    s.onerror = () => res(false);
-    document.head.appendChild(s);
+const TESS = {
+  script: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  worker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+  core:   'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+  lang:   'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int'
+};
+const VIN_CHARS = 'ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
+let _worker = null;
+
+function chargerTesseract(onEtat){
+  if (_worker) return Promise.resolve(_worker);
+  return new Promise((ok, ko) => {
+    if (window.Tesseract) return ok();
+    const sc = document.createElement('script');
+    sc.src = TESS.script;
+    sc.onload = ok;
+    sc.onerror = () => ko(new Error('reseau'));
+    document.head.appendChild(sc);
+  }).then(() => Tesseract.createWorker('eng', 1, {
+      workerPath: TESS.worker, corePath: TESS.core, langPath: TESS.lang,
+      logger: m => { if (onEtat && m && typeof m.progress === 'number') onEtat(m.status, m.progress); }
+    }))
+    .then(w => w.setParameters({
+      tessedit_char_whitelist: VIN_CHARS,
+      tessedit_pageseg_mode: '6',
+      preserve_interword_spaces: '0'
+    }).then(() => { _worker = w; return w; }));
+}
+
+/* agrandie, en niveaux de gris, contrastée : l'OCR y gagne beaucoup */
+function preparerImage(file){
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      let w = img.width, h = img.height;
+      const r = Math.min(max / w, max / h, 2);
+      w = Math.round(w * r); h = Math.round(h * r);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d');
+      x.drawImage(img, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), p = d.data;
+      for (let i = 0; i < p.length; i += 4){
+        let g = 0.299 * p[i] + 0.587 * p[i+1] + 0.114 * p[i+2];
+        g = g < 110 ? 0 : g > 165 ? 255 : (g - 110) * (255 / 55);
+        p[i] = p[i+1] = p[i+2] = g;
+      }
+      x.putImageData(d, 0, 0);
+      URL.revokeObjectURL(img.src);
+      ok(c);
+    };
+    img.onerror = () => ko(new Error('image'));
+    img.src = URL.createObjectURL(file);
   });
 }
 
-function vueCamera(stream, onStop){
-  const v = document.createElement('video');
-  v.srcObject = stream; v.playsInline = true; v.muted = true; v.setAttribute('playsinline','');
-  Object.assign(v.style, { position:'fixed', inset:'0', width:'100%', height:'100%',
-    objectFit:'cover', zIndex:'50', background:'#000' });
-  const cadre = document.createElement('div');
-  Object.assign(cadre.style, { position:'fixed', left:'8%', right:'8%', top:'42%', height:'110px',
-    border:'3px solid #fff', borderRadius:'12px', zIndex:'51', pointerEvents:'none',
-    boxShadow:'0 0 0 9999px rgba(0,0,0,.45)' });
-  const aide = document.createElement('div');
-  aide.textContent = 'Cadrez le code-barres du n° de châssis';
-  Object.assign(aide.style, { position:'fixed', left:'0', right:'0', top:'calc(42% - 46px)',
-    textAlign:'center', color:'#fff', fontSize:'15px', fontWeight:'700', zIndex:'51', padding:'0 20px' });
-  const stop = document.createElement('button');
-  stop.className = 'btn dark'; stop.textContent = 'Annuler';
-  Object.assign(stop.style, { position:'fixed', left:'50%', transform:'translateX(-50%)',
-    bottom:'calc(28px + var(--safe-b))', zIndex:'52', minWidth:'190px' });
-  const saisir = document.createElement('button');
-  saisir.className = 'btn'; saisir.textContent = 'Saisir à la main';
-  Object.assign(saisir.style, { position:'fixed', left:'50%', transform:'translateX(-50%)',
-    bottom:'calc(92px + var(--safe-b))', zIndex:'52', minWidth:'190px' });
-  document.body.append(v, cadre, aide, saisir, stop);
-  v.play().catch(() => {});
-  const fin = () => {
-    stream.getTracks().forEach(t => t.stop());
-    [v, cadre, aide, saisir, stop].forEach(e => e.remove());
-  };
-  stop.onclick   = () => { fin(); onStop(); };
-  saisir.onclick = () => { fin(); onStop(); const i = $('[data-k="vin"]'); if (i) i.focus(); };
-  return { video: v, fin };
+/* I, O et Q n'existent pas dans un VIN : l'OCR les confond avec 1 et 0 */
+function normVIN(v){
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+    .replace(/I/g, '1').replace(/O/g, '0').replace(/Q/g, '0');
+}
+function candidatsVIN(texte){
+  const vus = {}, out = [];
+  const lignes = String(texte || '').toUpperCase().split(/\n/);
+  lignes.forEach(l => {
+    const compact = normVIN(l);
+    const re = /[A-HJ-NPR-Z0-9]{17}/g;
+    let m;
+    while ((m = re.exec(compact))) if (!vus[m[0]]) { vus[m[0]] = 1; out.push(m[0]); }
+  });
+  return out;
 }
 
-function appliquerCode(val){
-  val = String(val || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  // un VIN fait 17 caractères et n'utilise ni I, ni O, ni Q
-  if (/^[A-HJ-NPR-Z0-9]{17}$/.test(val)) { D.vin = val; toast('Châssis lu : ' + val, 3500); }
-  else { D.or = val; toast('Code lu : ' + val, 3500); }
-  persist(); bind();
+function ecranOCR(){
+  const w = document.createElement('div');
+  w.className = 'sheet';
+  w.innerHTML = `<div class="sheet-in"><h3>Lecture du n° de châssis</h3>
+    <div class="hint" id="ocr-etat">Préparation…</div>
+    <div id="ocr-res"></div>
+    <button type="button" class="btn gho" style="width:100%;margin-top:14px" data-close>Fermer</button></div>`;
+  w.onclick = e => { if (e.target === w || e.target.hasAttribute('data-close')) w.remove(); };
+  document.body.append(w);
+  return w;
 }
 
-async function scanVin(){
-  const stream = await demanderCamera();
-  if (!stream) return;
-
-  let actif = true;
-  const vue = vueCamera(stream, () => { actif = false; });
-
-  if ('BarcodeDetector' in window){
-    let det;
-    try {
-      det = new BarcodeDetector({ formats: ['code_39','code_128','qr_code','data_matrix','itf','codabar'] });
-    } catch(e){ det = new BarcodeDetector(); }
-    while (actif){
-      try {
-        const codes = await det.detect(vue.video);
-        if (codes && codes.length){ actif = false; vue.fin(); appliquerCode(codes[0].rawValue); return; }
-      } catch(e){}
-      await new Promise(r => setTimeout(r, 200));
+async function lireChassis(file){
+  const w = ecranOCR();
+  const etat = w.querySelector('#ocr-etat');
+  const res  = w.querySelector('#ocr-res');
+  try {
+    etat.textContent = 'Chargement de l\'outil de lecture…';
+    const worker = await chargerTesseract((st, p) => {
+      etat.textContent = 'Lecture… ' + Math.round(p * 100) + ' %';
+    });
+    etat.textContent = 'Préparation de l\'image…';
+    const canvas = await preparerImage(file);
+    etat.textContent = 'Lecture en cours…';
+    const out = await worker.recognize(canvas);
+    const cands = candidatsVIN(out.data.text);
+    if (!cands.length){
+      etat.textContent = 'Aucun numéro de 17 caractères trouvé. Reprenez la photo au plus près, bien à plat et sans reflet — ou saisissez-le à la main.';
+      res.innerHTML = `<button type="button" class="btn" style="width:100%;margin-top:10px" data-main>Saisir à la main</button>`;
+    } else {
+      etat.textContent = cands.length > 1
+        ? 'Plusieurs numéros possibles. Vérifiez et choisissez :'
+        : 'Vérifiez le numéro avant de valider :';
+      res.innerHTML = cands.map(c =>
+        `<button type="button" class="ph" data-vin="${c}" style="font-family:ui-monospace,monospace;font-size:17px;letter-spacing:.07em;font-weight:700">${c}</button>`
+      ).join('') + `<button type="button" class="btn gho sm" style="margin-top:12px" data-main>Aucun ne convient — saisir à la main</button>`;
     }
-    return;
+    res.querySelectorAll('[data-vin]').forEach(b => b.onclick = () => {
+      D.vin = b.dataset.vin; persist(); w.remove(); bind();
+      toast('Châssis renseigné — vérifiez-le', 3500);
+      const i = $('[data-k="vin"]'); if (i) { i.focus(); i.setSelectionRange(17, 17); }
+    });
+    const mb = res.querySelector('[data-main]');
+    if (mb) mb.onclick = () => { w.remove(); const i = $('[data-k="vin"]'); if (i) i.focus(); };
+  } catch(e){
+    etat.textContent = e && e.message === 'reseau'
+      ? 'Impossible de charger l\'outil de lecture. La première utilisation demande du réseau ; ensuite elle fonctionne hors ligne. Saisissez le châssis à la main.'
+      : 'Lecture impossible. Saisissez le châssis à la main.';
   }
+}
 
-  const ok = await chargerZXing();
-  if (!ok || !window.ZXing){
-    actif = false; vue.fin();
-    toast('Lecture automatique indisponible hors ligne sur cet appareil. Saisissez le châssis à la main.', 6000);
-    const i = $('[data-k="vin"]'); if (i) i.focus();
-    return;
-  }
-  const hints = new Map();
-  const F = ZXing.BarcodeFormat;
-  hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,
-    [F.CODE_39, F.CODE_128, F.QR_CODE, F.DATA_MATRIX, F.ITF, F.CODABAR]);
-  const reader = new ZXing.BrowserMultiFormatReader(hints, 200);
-  reader.decodeFromVideoElement(vue.video, (result) => {
-    if (!actif || !result) return;
-    actif = false;
-    try { reader.reset(); } catch(e){}
-    vue.fin();
-    appliquerCode(result.getText());
-  }).catch(() => {
-    if (!actif) return;
-    actif = false; vue.fin();
-    toast('Lecture impossible. Saisissez le châssis à la main.', 5000);
-  });
+function scanVin(){
+  camPour = 'vin';
+  $('#photo').click();
 }
 
 /* ---------- phrases types et dictée ------------------------- */
@@ -1204,6 +1245,13 @@ document.addEventListener('input', e => {
 
 if ('serviceWorker' in navigator)
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+
+$('#photo').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (f && camPour === 'vin') lireChassis(f);
+  camPour = null;
+});
 
 netState();
 render();

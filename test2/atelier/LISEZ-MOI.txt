@@ -49,5 +49,15 @@ CE QUI N'EST PAS ENCORE FAIT
   - l'envoi automatique du PDF par mail, qui demande une Cloud
     Function ; aujourd'hui le mail part avec le récapitulatif en
     texte, et le PDF s'obtient par « Aperçu et impression »
-  - le scan du VIN sur iPhone (Safari n'a pas l'API de lecture de
-    codes-barres ; sur Android il fonctionne)
+LECTURE DU N° DE CHÂSSIS
+  Le VIN n'étant pas imprimé en code-barres, il est lu par OCR :
+  photo prise avec l'appareil photo natif, puis Tesseract.js dans
+  le navigateur — le même moteur que « Remplir depuis DCS Net ».
+  Aucune image ne quitte le téléphone.
+
+  La première lecture télécharge le moteur (quelques Mo) : il faut
+  du réseau cette fois-là. Ensuite le navigateur le garde en cache
+  et la lecture fonctionne hors ligne.
+
+  Les candidats trouvés sont proposés pour vérification avant
+  d'être repris : l'OCR se trompe, le technicien valide.
