@@ -1281,3 +1281,4 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .t-brouillon .t-btn{padding:4px 10px;font-size:12px}
 .t-brouillon.on{background:#FDF2EC;margin:0 -12px;padding:6px 12px}
 .ct-site{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;background:#fff}
+.t-vin{font-size:16px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
