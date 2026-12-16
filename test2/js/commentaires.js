@@ -332,6 +332,13 @@ function imprimerFeuille(c, w) {
   setTimeout(function() { w.print(); }, 350);
 }
 
+// n° de châssis : sur la feuille vierge, 17 cases (3 + 6 + 8) pour l'écrire à la main
+function pvin(v, st) {
+  if (v) return '<span class="pul" style="' + st + '">' + esc(v) + '</span>';
+  var h = '';
+  for (var i = 0; i < 17; i++) h += '<span class="pvc' + (i === 3 || i === 9 ? ' pvg' : '') + '"></span>';
+  return '<span class="pvin">' + h + '</span>';
+}
 function bx(on) { return '<span class="pbx">' + (on ? '✕' : '') + '</span>'; }
 function ptri(v, oblig) {
   var t = triV(v);
@@ -389,6 +396,7 @@ function feuilleA4(c) {
   + '.pbx{display:inline-block;width:15px;height:15px;border:2px solid #141413;margin-right:4px;'
   + 'vertical-align:-3px;text-align:center;font-size:12px;line-height:12px;font-weight:800}'
   + '.pl{font-size:10.5px;font-weight:700;margin-right:12px}'
+  + '.pvin{display:inline-flex;gap:2px;flex:none}.pvc{width:13px;height:20px;border:1.3px solid #141413;border-radius:2px;background:#fff}.pvg{margin-left:5px}'
   + '.ptri{display:inline-flex;align-items:center;flex:none;white-space:nowrap}'
   + '.ptri .pbx{width:13px;height:13px;margin-right:2px;font-size:10px;line-height:10px;vertical-align:0}'
   + '.ptri i{font-style:normal;font-size:8.5px;font-weight:800;margin-right:7px}.ptri i:last-child{margin-right:0}'
@@ -418,7 +426,7 @@ function feuilleA4(c) {
   + '<span class="pul" style="width:110px">' + esc(c.or) + '</span><span class="psub">Technicien</span>'
   + '<span class="pul" style="flex:1">' + esc(c.technicien) + '</span></div>'
   + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">N° de châssis</span>'
-  + '<span class="pul" style="flex:1;min-height:20px;font-size:13px;letter-spacing:.12em">' + esc(c.vin) + '</span></div></div></div>'
+  + pvin(c.vin, 'flex:1;min-height:20px;font-size:13px;letter-spacing:.12em') + '</div></div></div>'
   + '<div class="pband" style="display:flex;gap:10px"><span style="flex:1">Document à renseigner au fur et à mesure de l\'intervention. Toute rubrique non renseignée rend le dossier irrecevable.</span>'
   + (dt ? '<span style="font-weight:400;opacity:.8">Saisi le ' + dt + '</span>' : '') + '</div>'
 
@@ -483,7 +491,7 @@ function feuilleA4(c) {
   + '<h1 style="font-size:14px;letter-spacing:.04em">COMMENTAIRE TECHNICIEN — VERSO</h1>'
   + '<div style="margin-left:auto;display:flex;gap:7px;align-items:flex-end">'
   + '<span class="psub">N° OR</span><span class="pul" style="width:88px">' + esc(c.or) + '</span>'
-  + '<span class="psub">Châssis</span><span class="pul" style="width:200px;letter-spacing:.08em">' + esc(c.vin) + '</span></div></div>'
+  + '<span class="psub">Châssis</span>' + pvin(c.vin, 'width:200px;letter-spacing:.08em') + '</div></div>'
 
   + '<div class="pstp" style="flex:1"><div class="prail"><div class="pnum">6</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Travaux de réparation effectués</div>'
