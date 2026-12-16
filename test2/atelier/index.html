@@ -683,8 +683,8 @@ const STEPS = [
       ${chk('cVideoPiece','Vidéo de la pièce')}
       ${chk('cServiceCam','Vidéos et CàD déposées sur ServiceCam')}
       ${chk('cMagasin','Pièce restituée au magasin')}
-      <div class="lb">Code fabricant</div>
-      ${inp('codeFab','')}
+      <div class="lb">Code fabricant <span style="font-weight:400;text-transform:none;letter-spacing:0">— 3 caractères max., lettres et chiffres</span></div>
+      ${inp('codeFab','Ex. : A1B').replace('class="fld"', 'class="fld" maxlength="3" style="max-width:130px;letter-spacing:.2em;font-weight:700"')}
       ${sigBloc('Chef', 'Contrôle final — nom et signature du chef d\'atelier', 'Nom du chef d\'atelier')}` }
 ];
 
@@ -944,6 +944,12 @@ function bind(){
     if (el.tagName === 'BUTTON') return;
     el.value = D[el.dataset.k] ?? '';
     el.oninput = () => { D[el.dataset.k] = el.value; persistSoon(); syncDeps(); };
+  });
+  // code fabricant : 3 caractères alphanumériques au maximum, en majuscules
+  $$('[data-k="codeFab"]').forEach(el => el.oninput = () => {
+    const v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+    if (el.value !== v) el.value = v;
+    D.codeFab = v; persistSoon();
   });
   $$('[data-code]').forEach(el => {
     el.value = D.codes[+el.dataset.code][el.dataset.f] || '';
