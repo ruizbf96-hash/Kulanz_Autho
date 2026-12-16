@@ -40,7 +40,7 @@ function techVide() {
     ctrlDefaut:false, ctrlMemoire:false, ctrlEssai:false, ctrlAdas:false, adasSO:false,
     cOr:false, cProto:false, cTpi:false, cVideoPiece:false, cServiceCam:false, cMagasin:false,
     codeFab:'', sigTechNom:'', sigTechIni:'', sigMecaNom:'', sigMecaIni:'', sigChefNom:'', sigChefIni:'',
-    partie:1, parties:{},
+    partie:1, parties:{}, plainteN:1,
     source:'site'
   });
 }
@@ -244,6 +244,7 @@ function renderTech() {
   if (TQ.edition) {
     // TeamGarantie corrige une partie d'un dossier, directement sur le site
     box.innerHTML = '<div class="t-edit-bar">✏ <b>Modification TeamGarantie</b> — dossier OR ' + esc(TQ.edition.or)
+      + ((TQ.edition.pl || 1) > 1 ? ' · plainte ' + TQ.edition.pl : '')
       + (TQ.d && TQ.d.site ? ' · ' + esc(TQ.d.site) : '')
       + '<button type="button" class="t-btn t-btn-gho" onclick="techFinEdition(true)">← Retour aux commentaires</button></div>'
       + '<div id="t-corps"></div>';
@@ -278,28 +279,28 @@ function techVue(v) { TQ.vue = v; renderTech(); }
    « Modifier » ouvre la partie dans ce même formulaire. À
    l'enregistrement, seule cette partie est mise à jour, puis on
    revient à la fiche du dossier.                                 */
-function techEditionTeam(or, n) {
+function techEditionTeam(or, n, pl) {
   if (TQ.edition && techFormEntame()
       && !confirm('Une modification est en cours sur l\'OR ' + TQ.edition.or + '.\nLa remplacer par l\'OR ' + or + ' ?')) return;
-  TQ.edition = { or: String(or) };
+  TQ.edition = { or: String(or), pl: +pl || 1 };
   TQ.d = techVide();
   var t = ge('tab-tech');
   if (t) { t.style.display = ''; t.textContent = '✏ Modification OR ' + or; }
   var dw = ge('dash-wrap'); if (dw) dw.classList.remove('on');   // tableau des sites masqué pendant la modification
   showPage('tech', t);
-  techChargerDossier(or, n);
+  techChargerDossier(or, n, +pl || 1);
 }
 function techFinEdition(demander, rouvrir) {
   if (!TQ.edition) return;
   if (demander && techFormEntame() && !confirm('Les modifications non enregistrées seront perdues.\nRevenir aux commentaires ?')) return;
-  var or = TQ.edition.or;
+  var or = TQ.edition.or, pl = TQ.edition.pl || 1;
   TQ.edition = null; TQ.d = techVide(); G._dgiVeh = null;
   var t = ge('tab-tech');
   if (t) { t.style.display = 'none'; t.textContent = '🔧 Commentaire technicien'; }
   var dw = ge('dash-wrap'); if (dw && G.role === 'team') dw.classList.add('on');
   showPage('commentaires', ge('tab-commentaires'));
   if (rouvrir && db) {
-    db.ref(nomNoeudCommentaires() + '/' + String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-')).once('value').then(function(snap) {
+    db.ref(nomNoeudCommentaires() + '/' + cleCommentaire(or, pl)).once('value').then(function(snap) {
       var v = snap.val(); if (v) ouvrirCommentaire(Object.assign({ _cle: snap.key || or }, v));
     });
   }
@@ -317,7 +318,8 @@ function renderTechCorps() {
 function techFormHTML() {
   var d = TQ.d, P = techPartie(), pp = d.parties || {};
   var E = {};
-  E[1] = tEtape(1, 'Plainte client',
+  var NPL = +d.plainteN || 1, plusieurs = NPL > 1 || techPlaintesConnues().length > 1;
+  E[1] = tEtape(1, 'Plainte client' + (plusieurs ? ' n° ' + NPL : ''),
       tLb('Plainte telle qu\'exprimée', '— ses mots, pas le code défaut')
       + tTa('plainte','Ex. : claquement à froid, roue avant droite, disparaissant après cinq minutes',3)
       + tQ('Défaut constaté et reproduit','reproduit')
@@ -462,6 +464,7 @@ function techFormHTML() {
         + SITES.map(function(st) { return '<option' + ((d.site || TQ.site) === st ? ' selected' : '') + '>' + esc(st) + '</option>'; }).join('')
         + '</select></div>'
     + '</div>'
+    + '<div id="t-plaintes" class="t-plaintes">' + techPlaintesHTML() + '</div>'
     + (P.n > 1 ? '<div class="t-repris"><b>Dossier repris</b>'
         + (techPartieFaite('diag') || d.cause || d.rappelProbleme || d.tpiNum
             ? '<div><span>' + (TYPE === 'tpi' ? 'TPI' : TYPE === 'rappel' ? 'Action rappel' : 'Cause retenue') + ' :</span> ' + esc(ctResume(d)) + '</div>'
@@ -476,7 +479,8 @@ function techFormHTML() {
     + 'et partent vers la TeamGarantie.</div>'
     + techBrouillonsHTML()
     + bandeau + (TQ.edition ? '' : reprise)
-    + '<div class="t-zone t-z-' + P.k + '"><div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
+    + '<div class="t-zone t-z-' + P.k + '"><div class="t-ph">Partie ' + P.n + ' — ' + P.t
+        + (plusieurs ? '<span class="t-ph-pl">Plainte client n° ' + NPL + '</span>' : '') + '</div>'
     + ident
     + techEtapes(P.k, d).map(function(n) {
         return (E[n] || '').replace(/(<span class="t-en[^"]*">)[^<]*(<\/span>)/, '$1' + NUM[n] + '$2'); }).join('')
@@ -501,8 +505,12 @@ function brancherForm() {
   if (!d.site && TQ.site) d.site = TQ.site;
   [].forEach.call(document.querySelectorAll('[data-tk]'), function(el) {
     el.value = d[el.dataset.tk] || '';
-    el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); };
+    el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); if (el.dataset.tk === 'or') techMajPlaintesBientot(); };
   });
+  [].forEach.call(document.querySelectorAll('[data-tpl]'), function(b) {
+    b.onclick = function() { techOuvrirPlainte(+b.dataset.tpl); };
+  });
+  var bpl = ge('t-pl-add'); if (bpl) bpl.onclick = function() { techAjouterPlainte(); };
   [].forEach.call(document.querySelectorAll('[data-tcode]'), function(el) {
     el.value = d.codes[+el.dataset.tcode][el.dataset.f] || '';
     el.oninput = function() { d.codes[+el.dataset.tcode][el.dataset.f] = el.value; techSauveBrouillon(); };
@@ -556,8 +564,90 @@ function brancherForm() {
   var ab = ge('t-abouti'); if (ab) ab.classList.toggle('t-hide', d.planLance !== 'oui');
   var ca = ge('t-causes'); if (ca) ca.classList.toggle('t-hide', !(d.planLance === 'non' || d.planAbouti === 'non'));
   techMajManques();
+  techMajPlaintes();
   if (typeof dgiMajVehicule === 'function') dgiMajVehicule();
   if (typeof dgiMajScript === 'function') dgiMajScript();
+}
+
+/* ---------- plusieurs plaintes client sur le même OR --------
+   Chaque plainte a sa propre feuille (3 parties). Le bandeau
+   « Plaintes client de cet OR » montre chaque plainte avec son
+   statut ; « + Ajouter une plainte client » ouvre une nouvelle
+   feuille pour le même OR et le même véhicule.                 */
+function techPlaintesConnues() {
+  var d = TQ.d || {}, k = cleOR(d.or);
+  return (TQ.plaintes && k && TQ.plaintes.k === k) ? TQ.plaintes.l : [];
+}
+var _techPlT = null;
+function techMajPlaintesBientot() { clearTimeout(_techPlT); _techPlT = setTimeout(function() { TQ.plaintes = null; techMajPlaintes(); }, 600); }
+function techMajPlaintes() {
+  var d = TQ.d || {}, k = cleOR(d.or);
+  if (!k) { TQ.plaintes = null; techDessinePlaintes(); return; }
+  if (TQ.plaintes && TQ.plaintes.k === k) { techDessinePlaintes(); return; }
+  if (TQ._plCharge === k) return;
+  TQ._plCharge = k;
+  ctPlaintesOR(k).then(function(l) {
+    TQ._plCharge = null;
+    if (cleOR((TQ.d || {}).or) !== k) return;
+    var avant = techPlaintesConnues().length > 1 || (+TQ.d.plainteN || 1) > 1;
+    TQ.plaintes = { k: k, l: l };
+    var apres = l.length > 1 || (+TQ.d.plainteN || 1) > 1;
+    if (avant !== apres && TQ.vue === 'saisie') { var y = window.scrollY; renderTechCorps(); window.scrollTo(0, y); }
+    else techDessinePlaintes();
+  });
+}
+function techDessinePlaintes() {
+  var box = ge('t-plaintes'); if (!box) return;
+  box.innerHTML = techPlaintesHTML();
+  [].forEach.call(box.querySelectorAll('[data-tpl]'), function(b) { b.onclick = function() { techOuvrirPlainte(+b.dataset.tpl); }; });
+  var bpl = ge('t-pl-add'); if (bpl) bpl.onclick = function() { techAjouterPlainte(); };
+}
+function techPlaintesHTML() {
+  var d = TQ.d || {}; if (!cleOR(d.or)) return '';
+  var N = +d.plainteN || 1, l = techPlaintesConnues().slice();
+  var enBase = l.some(function(x) { return x.n === N; });
+  // la plainte affichée existe déjà en base alors que la feuille n'a pas été chargée : risque d'écraser
+  var conflit = enBase && !d._orig && !TQ.edition;
+  if (!enBase) l.push({ n: N, v: Object.assign({}, d, { parties: d.parties || {} }), nouv: true });
+  l.sort(function(a, b) { return a.n - b.n; });
+  if (l.length < 2 && !conflit) {
+    return TQ.edition ? '' : '<button type="button" class="t-btn t-btn-gho t-pl-add" id="t-pl-add" title="Une autre réclamation du client sur le même OR : nouvelle feuille">＋ Ajouter une plainte client (même OR)</button>';
+  }
+  return '<div class="t-pl-h"><b>Plaintes client de l\'OR ' + esc(d.or) + '</b> (' + l.length + ') — une feuille par plainte'
+    + (TQ.edition ? '' : '<button type="button" class="t-btn t-btn-gho t-pl-add" id="t-pl-add">＋ Ajouter une plainte client</button>') + '</div>'
+    + (conflit ? '<div class="t-warn" style="margin:6px 0">⚠ La plainte ' + N + ' de cet OR est déjà enregistrée : ouvrez-la ci-dessous pour la compléter, ou ajoutez une nouvelle plainte.</div>' : '')
+    + '<div class="t-pl-l">' + l.map(function(x) {
+        var on = x.n === N;
+        return '<button type="button" class="t-pl' + (on ? ' on' : '') + '"' + (on && !conflit ? ' disabled' : ' data-tpl="' + x.n + '"') + '>'
+          + '<b>Plainte ' + x.n + '</b><span class="t-pl-t">' + esc(ctCourt(x.v.plainte || (x.nouv ? 'nouvelle plainte' : '—'), 80)) + '</span>'
+          + (x.nouv ? '<span class="ct-st ct-st-diag">non enregistrée</span>' : ctStatutHTML(x.v))
+          + (on ? '<em>' + (conflit ? 'déjà enregistrée — ouvrir' : 'en cours') + '</em>' : '') + '</button>';
+      }).join('') + '</div>';
+}
+function techOuvrirPlainte(n) {
+  var d = TQ.d || {};
+  if (techFormEntame() && !confirm('Le formulaire en cours sera remplacé par la plainte ' + n + ' de l\'OR ' + d.or + '.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
+  techChargerDossier(d.or, 0, n);
+}
+// nouvelle feuille pour une autre plainte du même OR (même véhicule)
+function techAjouterPlainte(base, dejaConfirme) {
+  var d = base || TQ.d || {};
+  if (!cleOR(d.or)) { toast('⚠ Saisissez d\'abord le n° d\'OR'); return; }
+  if (!dejaConfirme && !base && techFormEntame() && !(d._orig && techEmpreinte(d) === d._orig)
+      && !confirm('La plainte en cours n\'est pas enregistrée.\nPour la garder, annulez puis cliquez « Enregistrer le brouillon » ou enregistrez la partie.\n\nOuvrir quand même une nouvelle plainte ?')) return;
+  var or = String(d.or).trim(), vin = d.vin || '', site = d.site || TQ.site || '', cour = +d.plainteN || 1;
+  ctPlaintesOR(or).then(function(l) {
+    var max = l.reduce(function(m, x) { return Math.max(m, x.n); }, cour);
+    var b = techBrouillons();
+    Object.keys(b).forEach(function(k) { var x = b[k].d || {}; if (cleOR(x.or) === cleOR(or)) max = Math.max(max, +x.plainteN || 1); });
+    if (max >= CT_PLAINTES_MAX) { toast('⚠ ' + CT_PLAINTES_MAX + ' plaintes au maximum par OR'); return; }
+    var nd = techVide();
+    nd.or = or; nd.vin = vin; nd.site = site; nd.plainteN = max + 1;
+    nd._orig = techEmpreinte(nd);   // rien de saisi pour cette plainte : pas d'alerte « formulaire entamé »
+    TQ.d = nd; TQ.plaintes = { k: cleOR(or), l: l };
+    techSauveBrouillon(); renderTechCorps(); window.scrollTo(0, 0);
+    toast('＋ Plainte client n° ' + nd.plainteN + ' — nouvelle feuille pour l\'OR ' + or);
+  });
 }
 
 /* ---------- brouillons (sur ce poste) -----------------------
@@ -570,7 +660,7 @@ function techBrouillons() {
 function techEcrireBrouillons(b) { try { localStorage.setItem('gea_tech_brouillons', JSON.stringify(b)); } catch (e) {} }
 function techCleBrouillon(d) {
   if (!d._bid) d._bid = 'b' + Date.now().toString(36);
-  return String(d.or || '').trim() ? String(d.or).trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-') : d._bid;
+  return String(d.or || '').trim() ? cleCommentaire(d.or, d.plainteN) : d._bid;
 }
 function techEnregistrerBrouillon() {
   var d = TQ.d, b = techBrouillons(), cle = techCleBrouillon(d);
@@ -603,7 +693,7 @@ function techBrouillonsHTML() {
         var e = b[k], d = e.d || {}, P = TECH_PARTIES[Math.min(3, Math.max(1, +d.partie || 1)) - 1];
         var cours = TQ.d && TQ.d._bcle === k;
         return '<div class="t-brouillon' + (cours ? ' on' : '') + '">'
-          + '<b>' + esc(d.or || 'OR non renseigné') + '</b>'
+          + '<b>' + esc(d.or || 'OR non renseigné') + ((+d.plainteN || 1) > 1 ? ' · plainte ' + d.plainteN : '') + '</b>'
           + '<span>' + esc(d.vin || '') + ' · partie ' + P.n + ' ' + P.t + ' · ' + techDateCourte(e.le) + '</span>'
           + (cours ? '<em>ouvert</em>' : '<button type="button" class="t-btn t-btn-gho" data-tbr="' + esc(k) + '">Ouvrir</button>')
           + '<button type="button" class="t-btn t-btn-gho t-br-x" data-tbrx="' + esc(k) + '" title="Supprimer le brouillon">✕</button>'
@@ -709,7 +799,7 @@ function techMajManques() {
 
 /* ---------- envoi ------------------------------------------- */
 function techCle() {
-  return String(TQ.d.or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-') || ('SANS-OR-' + Date.now());
+  return cleCommentaire(TQ.d.or, TQ.d.plainteN) || ('SANS-OR-' + Date.now());
 }
 // Feuille vierge : à imprimer et remplir à la main pendant l'intervention
 // Modèle officiel « Commentaire technicien — guide de diagnostic » (PDF recto-verso A4)
@@ -722,21 +812,33 @@ function techImprimerVierge() {
 function techReprendre() {
   var or = (ge('t-rep-or') ? ge('t-rep-or').value : '').trim();
   if (!or) { toast('⚠ Saisissez le n° d\'OR'); return; }
-  techChargerDossier(or, 0);
+  techChargerDossier(or, 0);   // plusieurs plaintes : la première qui reste à faire
 }
 // Charge un dossier enregistré dans le formulaire, sur la partie n
 // (0 = la première partie qui reste à faire)
-function techChargerDossier(or, n) {
+function techChargerDossier(or, n, pl) {
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
-  var cle = String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  if (!(+pl >= 1)) {
+    // plainte non précisée : on cherche les plaintes de l'OR, et on ouvre la première qui reste à faire
+    ctPlaintesOR(or).then(function(l) {
+      if (!l.length) { toast('Aucun dossier enregistré pour l\'OR ' + or); return; }
+      TQ.plaintes = { k: cleOR(or), l: l };
+      var x = l.filter(function(y) { return ctStatut(y.v).k !== 'ok'; })[0] || l[0];
+      techChargerDossier(or, n, x.n);
+      if (l.length > 1) setTimeout(function() { toast('OR ' + or + ' : ' + l.length + ' plaintes client — plainte ' + x.n + ' ouverte (les autres sont en haut du formulaire)'); }, 900);
+    }).catch(function(e) { console.error(e); toast('⚠ Lecture refusée : vérifiez la connexion'); });
+    return;
+  }
+  var cle = cleCommentaire(or, pl);
   db.ref(nomNoeudCommentaires() + '/' + cle).once('value').then(function(snap) {
     var v = snap.val();
-    if (!v) { toast('Aucun dossier enregistré pour l\'OR ' + or); return; }
+    if (!v) { toast('Aucun dossier enregistré pour l\'OR ' + or + (+pl > 1 ? ' (plainte ' + pl + ')' : '')); return; }
     var d = techVide();
     Object.keys(v).forEach(function(k) { if (k !== 'signatures' && k.charAt(0) !== '_') d[k] = v[k]; });
     if (!d.codes || !d.codes.length) d.codes = techVide().codes;
     while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
     d.parties = v.parties || {};
+    d.plainteN = +v.plainteN || +pl || 1;
     techNormTri(d);
     if (n >= 1 && n <= 3) d.partie = n;
     else {
@@ -751,7 +853,7 @@ function techChargerDossier(or, n) {
     else { techSauveBrouillon(); renderTechCorps(); }
     window.scrollTo(0, 0);
     var P = techPartie();
-    toast((techPartieFaite(P.k) ? '✏ Modification' : '↻ Dossier OR ' + v.or + ' chargé') + ' — partie « ' + P.t + ' »');
+    toast((techPartieFaite(P.k) ? '✏ Modification' : '↻ Dossier OR ' + v.or + ' chargé') + (d.plainteN > 1 ? ' · plainte ' + d.plainteN : '') + ' — partie « ' + P.t + ' »');
   }).catch(function(e) { console.error(e); toast('⚠ Lecture refusée : vérifiez la connexion'); });
 }
 function techEnregistrer(imprimer) {
@@ -772,7 +874,7 @@ function techEnregistrer(imprimer) {
   // seulement les champs de la partie : les autres parties (app ou autre poste) restent intactes
   var doc = {
     or: String(d.or).trim(), vin: String(d.vin).trim(), site: d.site || TQ.site || '',
-    orKey: techCle(), envoyeLe: maintenant, source: 'site-tech'
+    orKey: techCle(), plainteN: +d.plainteN || 1, envoyeLe: maintenant, source: 'site-tech'
   };
   if (P.k === 'diag' || !String(d.technicien || '').trim()) doc.technicien = nom;
   TECH_CHAMPS[P.k].forEach(function(f) { doc[f] = d[f] === undefined ? null : JSON.parse(JSON.stringify(d[f])); });
@@ -798,6 +900,7 @@ function techEnregistrer(imprimer) {
       d.parties[P.k] = doc['parties/' + P.k];
       if (doc.technicien) d.technicien = doc.technicien;
       d._orig = techEmpreinte(d);   // ce qui est en base = ce qui est à l'écran
+      TQ.plaintes = null;
       var tout = TECH_PARTIES.every(function(Q) { return techPartieFaite(Q.k); });
       if (wp) db.ref(nomNoeudCommentaires() + '/' + doc.orKey).once('value').then(function(s2) { imprimerFeuille(s2.val() || d, wp); });
       var bb = techBrouillons();
@@ -814,7 +917,7 @@ function techEnregistrer(imprimer) {
         return;
       }
       if (tout) {
-        toast('✓ Feuille complète (3 parties) — OR ' + doc.or);
+        toast('✓ Feuille complète (3 parties) — OR ' + doc.or + (doc.plainteN > 1 ? ' · plainte ' + doc.plainteN : ''));
         TQ.d = techVide(); TQ.d.site = TQ.site || ''; G._dgiVeh = null;
         try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
         TQ.vue = 'envoyes';

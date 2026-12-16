@@ -11,6 +11,46 @@ function nomNoeudCommentaires() { return G.test ? 'commentaires_tech_test' : 'co
 
 var CT = { liste: [], courant: null, listening: false, filtre: '' };
 
+/* ---------- plusieurs plaintes client sur un même OR ----------
+   Chaque plainte a sa propre feuille (3 parties) :
+     plainte 1 → clé « OR »          (comme avant)
+     plainte 2 → clé « OR_P2 », etc.                               */
+var CT_PLAINTES_MAX = 12;
+function cleOR(or) { return String(or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-'); }
+function cleCommentaire(or, n) { var k = cleOR(or); return k && +n > 1 ? k + '_P' + (+n) : k; }
+function plainteNum(c) {
+  if (c && +c.plainteN > 0) return +c.plainteN;
+  var m = String((c && c._cle) || '').match(/_P(\d+)$/);
+  return m ? +m[1] : 1;
+}
+// toutes les plaintes enregistrées pour un OR → [{ n, cle, v }]
+function ctPlaintesOR(or) {
+  var k = cleOR(or);
+  if (!k || typeof db === 'undefined' || !db) return Promise.resolve([]);
+  var l = [];
+  for (var n = 1; n <= CT_PLAINTES_MAX; n++) l.push(n);
+  return Promise.all(l.map(function(n) {
+    var cle = cleCommentaire(k, n);
+    return db.ref(nomNoeudCommentaires() + '/' + cle).once('value')
+      .then(function(s) { var v = s.val(); return v ? { n: n, cle: cle, v: Object.assign({ _cle: cle }, v) } : null; })
+      .catch(function() { return null; });
+  })).then(function(r) { return r.filter(Boolean); });
+}
+// statut d'une plainte : la première partie qui reste à faire
+function ctStatut(c) {
+  for (var i = 0; i < CT_PARTIES.length; i++) {
+    if (!partieInfo(c, CT_PARTIES[i].k)) return { k: CT_PARTIES[i].k, t: CT_PARTIES[i].t + ' à faire' };
+  }
+  return { k: 'ok', t: '✔ Terminé' };
+}
+function ctStatutHTML(c) { var s = ctStatut(c); return '<span class="ct-st ct-st-' + s.k + '">' + s.t + '</span>'; }
+// « Plainte 2 » (seulement si l'OR en a plusieurs)
+function ctPlaintesDe(c) {
+  var k = cleOR(c.or || String(c._cle || '').replace(/_P\d+$/, ''));
+  return CT.liste.filter(function(x) { return cleOR(x.or || String(x._cle || '').replace(/_P\d+$/, '')) === k; })
+    .sort(function(a, b) { return plainteNum(a) - plainteNum(b); });
+}
+
 /* ---------- écoute temps réel ------------------------------- */
 function startListenerCommentaires() {
   if (CT.listening || !db) return;
@@ -75,10 +115,22 @@ function renderCommentaires() {
       + '</div>';
     return;
   }
+  // les plaintes d'un même OR se suivent (plainte 1, 2, 3…), l'OR le plus récent en premier
+  var recent = {};
+  l.forEach(function(c) { var k = cleOR(c.or || c._cle); if (!recent[k] || String(c.envoyeLe || '') > recent[k]) recent[k] = String(c.envoyeLe || ''); });
+  l = l.slice().sort(function(a, b) {
+    var ka = cleOR(a.or || a._cle), kb = cleOR(b.or || b._cle);
+    if (ka !== kb) return recent[kb] > recent[ka] ? 1 : recent[kb] < recent[ka] ? -1 : (kb > ka ? 1 : -1);
+    return plainteNum(a) - plainteNum(b);
+  });
+  var nbOR = {}; CT.liste.forEach(function(c) { var k = cleOR(c.or || c._cle); nbOR[k] = (nbOR[k] || 0) + 1; });
   box.innerHTML = l.map(function(c, i) {
-    var d = c.envoyeLe ? new Date(c.envoyeLe) : null;
-    return '<div class="ct-row" role="button" tabindex="0" data-ct="' + i + '">'
-      + '<div class="ct-or">' + esc(c.or || c._cle) + '</div>'
+    var d = c.envoyeLe ? new Date(c.envoyeLe) : null, k = cleOR(c.or || c._cle), N = plainteNum(c);
+    var suite = i > 0 && cleOR(l[i - 1].or || l[i - 1]._cle) === k;
+    return '<div class="ct-row' + (suite ? ' ct-row-suite' : '') + '" role="button" tabindex="0" data-ct="' + i + '">'
+      + '<div class="ct-or">' + esc(c.or || c._cle)
+        + ((nbOR[k] || 1) > 1 || N > 1 ? '<small class="ct-pl-n">Plainte ' + N + (nbOR[k] > 1 ? ' / ' + nbOR[k] : '') + '</small>' : '')
+        + ctStatutHTML(c) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
       + '<div class="ct-plainte">' + (c.plainte ? esc(ctCourt(c.plainte, 140)) : '<span class="ct-vide">—</span>') + '</div>'
@@ -137,7 +189,7 @@ function ctSignature(c, P) {
 function ctLienAtelier(c) {
   var u = location.href.split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'atelier/';
   var suiv = CT_PARTIES.filter(function(P) { return !partieInfo(c, P.k); })[0];
-  return u + '?or=' + encodeURIComponent(c.or || c._cle || '') + (suiv ? '&p=' + suiv.n : '');
+  return u + '?or=' + encodeURIComponent(c.or || c._cle || '') + (plainteNum(c) > 1 ? '&pl=' + plainteNum(c) : '') + (suiv ? '&p=' + suiv.n : '');
 }
 function ctQR(c) {
   if (typeof qrcode !== 'function' || !(c.or || c._cle)) return '';
@@ -199,15 +251,15 @@ function ctModifierPartie(n) {
     if (typeof techFormEntame === 'function' && techFormEntame()
         && !confirm('Le formulaire en cours sera remplacé par le dossier OR ' + or + '.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
     fermerCommentaire();
-    techChargerDossier(or, n);
+    techChargerDossier(or, n, plainteNum(c));
     return;
   }
   if (typeof G !== 'undefined' && G.role === 'team' && typeof techEditionTeam === 'function') {
     fermerCommentaire();
-    techEditionTeam(or, n);
+    techEditionTeam(or, n, plainteNum(c));
     return;
   }
-  var u = ctLienAtelier(c).replace(/&p=\d+/, '') + '&p=' + n;
+  var u = ctLienAtelier(c).replace(/&p=\d+$/, '') + '&p=' + n;
   var w = window.open(u, '_blank');
   if (!w) toast('⚠ Autorisez les fenêtres pop-up pour ouvrir l\'app atelier');
 }
@@ -281,7 +333,9 @@ function copierExtrait() {
 function ouvrirCommentaire(c) {
   CT.courant = c;
   var m = ge('ct-modal');
-  ge('ct-modal-titre').textContent = 'OR ' + (c.or || c._cle);
+  var N = plainteNum(c), nb = ctPlaintesDe(c).length;
+  ge('ct-modal-titre').textContent = 'OR ' + (c.or || c._cle)
+    + (nb > 1 || N > 1 ? ' — Plainte ' + N + (c.plainte ? ' : ' + ctCourt(c.plainte, 60) : '') : '');
   ge('ct-modal-corps').innerHTML = ficheHTML(c);
   m.style.display = 'flex';
 }
@@ -417,10 +471,12 @@ function ficheHTML(c) {
       + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
       + ligne('Type de feuille', '<span class="ct-type ct-type-' + T + '">' + TYPE_NOM[T] + '</span>')
+      + ligne('Plainte client', '<b>n° ' + plainteNum(c) + '</b> &nbsp;' + ctStatutHTML(c))
     + '</div>'
     + (qr ? '<a class="ct-qr" href="' + esc(ctLienAtelier(c)) + '" target="_blank" rel="noopener" title="Ouvrir ce dossier dans l\'application atelier">'
         + qr + '<span>' + (suiv ? 'Scanner pour reprendre :<br><b>' + suiv.t + '</b>' : 'Scanner pour<br>ouvrir le dossier') + '</span></a>' : '')
     + '</div>'
+    + ctPlaintesBloc(c)
     + partiesBloc(c)
     + extraitBloc(c)
     + corps
@@ -430,14 +486,42 @@ function ficheHTML(c) {
 
 // suppression d'un dossier : TeamGarantie, deux confirmations
 // TeamGarantie et postes atelier (Technicien) : suppression possible, toujours avec deux confirmations
+// les plaintes du même OR, chacune avec son statut (clic = ouvrir sa fiche)
+function ctPlaintesBloc(c) {
+  var l = ctPlaintesDe(c), N = plainteNum(c);
+  if (!l.length) l = [c];
+  var ajout = typeof G !== 'undefined' && G.role === 'tech' && typeof techAjouterPlainte === 'function';
+  if (l.length < 2 && !ajout) return '';
+  return '<div class="ct-plaintes"><div class="ct-plaintes-h"><b>Plaintes client de l\'OR ' + esc(c.or || '') + '</b> (' + l.length + ')'
+    + (ajout ? '<button type="button" class="ct-pl-add" onclick="ctAjouterPlainte()">＋ Ajouter une plainte client</button>' : '') + '</div>'
+    + l.map(function(x) {
+        var n = plainteNum(x), on = n === N;
+        return '<button type="button" class="ct-pl' + (on ? ' on' : '') + '" data-ctpl="' + n + '"' + (on ? ' disabled' : '') + ' onclick="ctOuvrirPlainte(' + n + ')">'
+          + '<b>Plainte ' + n + '</b><span class="ct-pl-t">' + esc(ctCourt(x.plainte || '—', 110)) + '</span>' + ctStatutHTML(x)
+          + (on ? '<em>affichée</em>' : '') + '</button>';
+      }).join('') + '</div>';
+}
+function ctOuvrirPlainte(n) {
+  var c = CT.courant; if (!c) return;
+  var x = ctPlaintesDe(c).filter(function(y) { return plainteNum(y) === n; })[0];
+  if (x) ouvrirCommentaire(x);
+}
+function ctAjouterPlainte() {
+  var c = CT.courant; if (!c || typeof techAjouterPlainte !== 'function') return;
+  if (typeof techFormEntame === 'function' && techFormEntame()
+      && !confirm('Le formulaire en cours sera remplacé par une nouvelle plainte pour l\'OR ' + c.or + '.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
+  fermerCommentaire();
+  if (TQ.vue !== 'saisie') { TQ.vue = 'saisie'; renderTech(); }
+  techAjouterPlainte({ or: c.or, vin: c.vin, site: c.site }, true);
+}
 function ctPeutSupprimer() { return typeof G !== 'undefined' && (G.role === 'team' || G.role === 'tech'); }
 function ctSupprimerDossier(c) {
   c = c || CT.courant; if (!c) return;
-  var or = c.or || c._cle;
+  var or = (c.or || c._cle) + (plainteNum(c) > 1 || ctPlaintesDe(c).length > 1 ? ' — plainte ' + plainteNum(c) : '');
   if (!confirm('Supprimer le dossier OR ' + or + ' ?')) return;
   if (!confirm('Vous allez supprimer un dossier (OR ' + or + ').\nCette action est définitive.\n\nVoulez-vous continuer ?')) return;
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
-  var cle = c._cle || String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  var cle = c._cle || cleCommentaire(c.or, plainteNum(c));
   db.ref(nomNoeudCommentaires() + '/' + cle).remove().then(function() {
     if (CT.courant) fermerCommentaire();
     toast('🗑 Dossier OR ' + or + ' supprimé');
