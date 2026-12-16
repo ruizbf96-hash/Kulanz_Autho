@@ -458,11 +458,21 @@ function changerMonMdp() {
     });
 }
 
+// clic sur « Team Garantie GEA » (en-tête) : retour à l'accueil
+function retourAccueil() {
+  var perdu = false;
+  if (typeof TQ !== 'undefined' && (G.role === 'tech' || TQ.edition) && typeof techFormEntame === 'function' && techFormEntame()) perdu = true;
+  if (G._dirty && typeof gv === 'function' && (gv('chassis') || gv('or_number') || gv('plainte_client'))) perdu = true;
+  if (perdu && !confirm('Revenir à l\'accueil ?\nLa saisie en cours, non enregistrée, sera perdue.')) return;
+  if (typeof fermerMenuHaut === 'function') fermerMenuHaut();
+  deconnecter();
+}
 function deconnecter() {
   ['h-cg','menu-cg'].forEach(function(id){ var e = ge(id); if (e) e.style.display = 'none'; });
   deconnecterUsager();
   if (typeof setOffline === 'function') setOffline(false);
   G.role = ''; G.site = ''; G.fbListening = false;
+  if (typeof techOublierSession === 'function') techOublierSession();
   if (typeof TQ !== 'undefined' && TQ.edition) {
     TQ.edition = null;
     var tt = ge('tab-tech'); if (tt) { tt.style.display = 'none'; tt.textContent = '🔧 Commentaire technicien'; }

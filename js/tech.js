@@ -84,8 +84,16 @@ function estMobile() {
     return window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
   } catch (e) { return false; }
 }
-function loginTech() {
+// Session technicien de cet onglet : un rafraîchissement de la page
+// revient sur l'onglet Technicien, avec la feuille en cours.
+// (sessionStorage : oublié à la fermeture de l'onglet → nouvelle connexion = formulaire vide)
+var TECH_SESSION = 'gea_tech_session', TECH_ENCOURS = 'gea_tech_encours';
+function techOublierSession() {
+  try { sessionStorage.removeItem(TECH_SESSION); sessionStorage.removeItem(TECH_ENCOURS); } catch (e) {}
+}
+function loginTech(restaurer) {
   if (G.test && estMobile()) { location.href = urlAtelier(); return; }
+  try { sessionStorage.setItem(TECH_SESSION, '1'); } catch (e) {}
   G.role = 'tech';
   G.site = '';
   ouvrirApp();
@@ -102,6 +110,14 @@ function loginTech() {
   // à chaque connexion : formulaire vide (les brouillons enregistrés restent dans la liste)
   TQ.d = techVide(); TQ.vue = 'saisie'; G._dgiVeh = null;
   try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
+  if (restaurer === true) {
+    // page rafraîchie : on reprend la feuille et la vue telles qu'elles étaient
+    try {
+      var enc = JSON.parse(sessionStorage.getItem(TECH_ENCOURS) || 'null');
+      if (enc && enc.d) { TQ.d = techNormTri(enc.d); TQ.vue = enc.vue || 'saisie'; }
+    } catch (e) {}
+  }
+  try { sessionStorage.removeItem(TECH_ENCOURS); } catch (e) {}
   TQ.site = techSiteMemo();
   if (typeof CT !== 'undefined') CT.site = TQ.site;
   if (TQ.site && !TQ.d.site) TQ.d.site = TQ.site;
@@ -798,4 +814,14 @@ function dessinerQR() {
 // fermeture / rechargement de la page : prévenir si une feuille commencée n'est pas en brouillon
 window.addEventListener('beforeunload', function(e) {
   if (typeof G !== 'undefined' && (G.role === 'tech' || TQ.edition) && techFormEntame()) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// rafraîchissement : la feuille en cours est gardée le temps du rechargement
+window.addEventListener('pagehide', function() {
+  if (typeof G === 'undefined' || G.role !== 'tech' || !TQ.d) return;
+  try { sessionStorage.setItem(TECH_ENCOURS, JSON.stringify({ d: TQ.d, vue: TQ.vue })); } catch (e) {}
+});
+document.addEventListener('DOMContentLoaded', function() {
+  var ok = false; try { ok = sessionStorage.getItem(TECH_SESSION) === '1'; } catch (e) {}
+  if (ok) setTimeout(function() { if (!G.role) loginTech(true); }, 0);
 });
