@@ -10,8 +10,18 @@ var TQ = { vue: 'saisie', d: null, pret: false };
 var TECH_CONDITIONS = ['À froid','À chaud','Au démarrage','En roulant','À l\'arrêt','En charge',
   'Au freinage','En virage','Sur route dégradée','Sous la pluie','Intermittent','Permanent'];
 
+// cases OUI / NON / N/A (les anciens dossiers ont true / false)
+var TECH_TRI = ['videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+  'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
+function techNormTri(d) {
+  if (!d) return d;
+  if (d.adasSO === true && d.ctrlAdas !== true && d.ctrlAdas !== 'oui') d.ctrlAdas = 'na';
+  TECH_TRI.forEach(function(k) { if (d[k] === true) d[k] = 'oui'; else if (d[k] === false || d[k] === undefined) d[k] = null; });
+  d.adasSO = d.ctrlAdas === 'na';
+  return d;
+}
 function techVide() {
-  return {
+  return techNormTri({
     or:'', vin:'', technicien:'', site:'',
     plainte:'', reproduit:null, conditions:[], conditionsTxt:'',
     videoDefaut:false, protocole:false, td1:false, tpi:false, tpiNum:'',
@@ -26,7 +36,7 @@ function techVide() {
     codeFab:'', sigTechNom:'', sigTechIni:'', sigMecaNom:'', sigMecaIni:'', sigChefNom:'', sigChefIni:'',
     partie:1, parties:{},
     source:'site'
-  };
+  });
 }
 
 /* ---------- les 3 parties de la feuille -------------------
@@ -122,8 +132,10 @@ function tQ(txt, k) {
     + '<button type="button" class="t-n" data-tv="' + k + '" data-v="non">NON</button></span></div>';
 }
 function tChk(k, txt, req) {
-  return '<button type="button" class="t-chk' + (req ? ' t-req' : '') + '" data-tc="' + k + '">'
-    + '<span class="t-bx"></span><span>' + txt + '</span></button>';
+  return '<div class="t-q t-tri' + (req ? ' t-req' : '') + '"><span class="t-qt">' + txt + (req ? ' <b class="t-oblig">*</b>' : '') + '</span>'
+    + '<span class="t-seg"><button type="button" class="t-y" data-tv="' + k + '" data-v="oui">OUI</button>'
+    + '<button type="button" class="t-n" data-tv="' + k + '" data-v="non">NON</button>'
+    + '<button type="button" class="t-na" data-tv="' + k + '" data-v="na">N/A</button></span></div>';
 }
 function tChips(k, list) {
   return '<div class="t-chips">' + list.map(function(o) {
@@ -269,8 +281,7 @@ function techFormHTML() {
       + tChk('ctrlMemoire','Mémoire de défauts effacée puis relue : aucun code présent',1)
       + tChk('ctrlEssai','Essai routier effectué',1)
       + '<div class="t-warn">Calibrage ADAS et/ou géométrie au banc : le rapport comportant le n° de châssis est obligatoire.</div>'
-      + '<div class="t-grid2">' + tChk('ctrlAdas','Rapport de calibrage joint au dossier')
-      + tChk('adasSO','Sans objet — aucun calibrage') + '</div>'
+      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',1)
       + tSig(TECH_PARTIES[1], 'Fin des travaux — nom et initiales du mécanicien'));
 
   E[8] = tEtape(8, 'Contrôle final — clôture du dossier',
@@ -348,6 +359,7 @@ function brancherForm() {
     b.classList.toggle('on', d[b.dataset.tv] === b.dataset.v);
     b.onclick = function() {
       d[b.dataset.tv] = (d[b.dataset.tv] === b.dataset.v) ? null : b.dataset.v;
+      if (b.dataset.tv === 'ctrlAdas') d.adasSO = d.ctrlAdas === 'na';
       techSauveBrouillon(); brancherForm();
     };
   });
@@ -414,7 +426,7 @@ function techEnregistrerBrouillon() {
 }
 function techOuvrirBrouillon(cle) {
   var e = techBrouillons()[cle]; if (!e) return;
-  TQ.d = e.d; G._dgiVeh = null;
+  TQ.d = techNormTri(e.d); G._dgiVeh = null;
   var v = techVide(); Object.keys(v).forEach(function(k) { if (TQ.d[k] === undefined) TQ.d[k] = v[k]; });
   techSauveBrouillon(); renderTechCorps(); window.scrollTo(0, 0);
   toast('📂 Brouillon ouvert' + (TQ.d.or ? ' — OR ' + TQ.d.or : ''));
@@ -448,7 +460,7 @@ function techSauveBrouillon() {
 function techChargerBrouillon() {
   try {
     var b = localStorage.getItem('gea_tech_brouillon');
-    if (b) TQ.d = JSON.parse(b);
+    if (b) TQ.d = techNormTri(JSON.parse(b));
   } catch (e) {}
   if (!TQ.d) TQ.d = techVide();
   // ancien brouillon (avant les 3 parties)
@@ -486,7 +498,7 @@ function techManques() {
     if (!d.ctrlDefaut)  m.push('Défaut non reproductible');
     if (!d.ctrlMemoire) m.push('Mémoire effacée puis relue');
     if (!d.ctrlEssai)   m.push('Essai routier');
-    if (!d.ctrlAdas && !d.adasSO) m.push('Calibrage ADAS : rapport joint ou sans objet');
+    if (!d.ctrlAdas) m.push('Calibrage ADAS : OUI, NON ou N/A');
   } else {
     if (!d.cOr)    m.push('OR complet');
     if (!d.cProto) m.push('Protocole en statut « Terminé »');
@@ -535,6 +547,7 @@ function techReprendre() {
     if (!d.codes || !d.codes.length) d.codes = techVide().codes;
     while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
     d.parties = v.parties || {};
+    techNormTri(d);
     // la première partie qui reste à faire
     d.partie = 1;
     for (var i = 0; i < TECH_PARTIES.length; i++) { if (!(d.parties[TECH_PARTIES[i].k] || {}).le) { d.partie = i + 1; break; } if (i === 2) d.partie = 3; }

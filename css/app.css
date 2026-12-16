@@ -1305,3 +1305,14 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .ct-partie[class*="ct-z-"] b{color:var(--qt)}
 .ct-pp span[class*="ct-z-"]{border-color:var(--qc);background:var(--qbg);color:var(--qt)}
 .ct-pp span[class*="ct-z-"].ok{background:var(--qc);color:var(--qon)}
+/* cases OUI / NON / N/A */
+.t-na.on{background:#6B6658;border-color:#6B6658;color:#fff}
+.t-tri{border:1.5px solid var(--line);border-radius:11px;padding:7px 8px 7px 12px;background:#fff;margin-bottom:8px}
+.t-tri.t-req{border-color:var(--ink-soft)}
+.t-tri .t-qt{flex:1;font-weight:600;font-size:13.5px;line-height:1.35}
+.t-tri .t-seg button{min-width:48px;height:34px}
+.t-oblig{color:#C2410C}
+.t-grid2 > .t-tri{margin-bottom:0}
+.t-op .t-tri{margin-bottom:0}
+.t-dgi-row .t-tri{flex:none;margin-bottom:0}
+.ct-na{font-weight:800;color:#6B6658}

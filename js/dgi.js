@@ -177,7 +177,7 @@ document.addEventListener('click', function (e) {
   var n = dgiNettoyer(a.textContent || a.getAttribute('href') || '');
   if (!n) return;
   if (dgiEspaceTech()) {
-    TQ.d.dgIdeal = true; TQ.d.dgIdealNum = n;
+    TQ.d.dgIdeal = 'oui'; TQ.d.dgIdealNum = n;
     if (typeof techSauveBrouillon === 'function') techSauveBrouillon();
     if (typeof brancherForm === 'function' && document.querySelector('[data-tk="dgIdealNum"]')) brancherForm();
     toast('✔ DG IDEAL ' + n + ' reprise dans le commentaire');

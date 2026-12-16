@@ -214,7 +214,10 @@ function ouvrirCommentaire(c) {
 }
 function fermerCommentaire() { ge('ct-modal').style.display = 'none'; CT.courant = null; }
 
+// cases OUI / NON / N/A (les anciens dossiers ont true / false)
+function triV(v) { return v === true ? 'oui' : (v === 'oui' || v === 'non' || v === 'na') ? v : ''; }
 function ouiNon(v) {
+  if (v === 'na') return '<span class="ct-na">N/A</span>';
   if (v === 'oui' || v === true)  return '<span class="ct-oui">OUI</span>';
   if (v === 'non' || v === false) return '<span class="ct-non">NON</span>';
   return '<span class="ct-vide">non renseigné</span>';
@@ -234,7 +237,7 @@ function etape(n, titre, corps) {
 
 function ficheHTML(c) {
   var codes = (c.codes || []).filter(function(x) { return x && (x.c || x.l); });
-  var ops = ['adaptation','purge','codage','etalonnage'].filter(function(k) { return c[k]; })
+  var ops = ['adaptation','purge','codage','etalonnage'].filter(function(k) { return triV(c[k]) === 'oui'; })
     .map(function(k) { return k.charAt(0).toUpperCase() + k.slice(1) + (c[k+'Txt'] ? ' : ' + esc(c[k+'Txt']) : ''); });
 
   var qr = ctQR(c), suiv = CT_PARTIES.filter(function(P) { return !partieInfo(c, P.k); })[0];
@@ -260,7 +263,7 @@ function ficheHTML(c) {
         ligne('Vidéo du défaut réalisée', ouiNon(c.videoDefaut))
         + ligne('Protocole effectué', ouiNon(c.protocole))
         + ligne('Contrôle du TD1 via ODIS', ouiNon(c.td1))
-        + ligne('Recherche TPI', c.tpi ? ouiNon(true) + ' &nbsp; n° ' + esc(c.tpiNum || '—') : ouiNon(false)))
+        + ligne('Recherche TPI / action technique', ouiNon(c.tpi) + (c.tpiNum ? ' &nbsp; n° ' + esc(c.tpiNum) : '')))
 
     + etape(3, 'Relevé du système de diagnostic',
         (codes.length
@@ -282,7 +285,7 @@ function ficheHTML(c) {
         + ligne('Nature', esc((c.nature || []).join(', ')))
         + ligne('Constat visuel', esc((c.constat || []).join(', ')))
         + ligne('Vidéo de la pièce', ouiNon(c.videoPiece))
-        + ligne('Contrôle DG Ideal', c.dgIdeal ? ouiNon(true) + ' &nbsp; n° ' + esc(c.dgIdealNum || '—') : ouiNon(false))
+        + ligne('Contrôle DG Ideal', ouiNon(c.dgIdeal) + (c.dgIdealNum ? ' &nbsp; n° ' + esc(c.dgIdealNum) : ''))
         + ctSignature(c, CT_PARTIES[0]))
 
     + ctTitrePartie(c, CT_PARTIES[1])
@@ -295,7 +298,7 @@ function ficheHTML(c) {
         ligne('Défaut non reproductible', ouiNon(c.ctrlDefaut))
         + ligne('Mémoire effacée puis relue', ouiNon(c.ctrlMemoire))
         + ligne('Essai routier', ouiNon(c.ctrlEssai))
-        + ligne('Calibrage ADAS', c.adasSO ? '<span class="ct-vide">Sans objet</span>' : ouiNon(c.ctrlAdas))
+        + ligne('Calibrage ADAS / géométrie : rapport joint', ouiNon(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas))
         + ctSignature(c, CT_PARTIES[1]))
 
     + ctTitrePartie(c, CT_PARTIES[2])
@@ -329,6 +332,14 @@ function imprimerFeuille(c, w) {
 }
 
 function bx(on) { return '<span class="pbx">' + (on ? '✕' : '') + '</span>'; }
+function ptri(v) {
+  var t = triV(v);
+  return '<span class="ptri">' + bx(t === 'oui') + '<i>OUI</i>' + bx(t === 'non') + '<i>NON</i>' + bx(t === 'na') + '<i>N/A</i></span>';
+}
+// une ligne : texte à gauche, OUI / NON / N/A à droite
+function pli(v, txt, cls, st) {
+  return '<div class="' + (cls || 'pchk') + ' ptr"' + (st ? ' style="' + st + '"' : '') + '><span class="ptxt">' + txt + '</span>' + ptri(v) + '</div>';
+}
 function pyn(v) { return bx(v === 'oui' || v === true) + '<span class="pl">OUI</span>'
                        + bx(v === 'non' || v === false) + '<span class="pl">NON</span>'; }
 function psel(sel, all) {
@@ -343,7 +354,7 @@ function feuilleA4(c) {
   var codes = [0,1,2].map(function(i) { return (c.codes && c.codes[i]) || {c:'',l:''}; });
   var ops = [['Adaptation','adaptation'],['Purge','purge'],['Codage','codage'],['Étalonnage','etalonnage']]
     .map(function(o) {
-      return '<div class="po">' + bx(c[o[1]]) + '<b>' + o[0] + '</b><span class="pv" style="flex:1">'
+      return '<div class="po"><b style="width:68px;flex:none">' + o[0] + '</b>' + ptri(c[o[1]]) + '<span class="pv" style="flex:1">'
         + esc(c[o[1]+'Txt'] || '') + '</span></div>';
     }).join('');
   var sig = c.signatures || {};
@@ -374,6 +385,11 @@ function feuilleA4(c) {
   + '.pbx{display:inline-block;width:15px;height:15px;border:2px solid #141413;margin-right:4px;'
   + 'vertical-align:-3px;text-align:center;font-size:12px;line-height:12px;font-weight:800}'
   + '.pl{font-size:10.5px;font-weight:700;margin-right:12px}'
+  + '.ptri{display:inline-flex;align-items:center;flex:none;white-space:nowrap}'
+  + '.ptri .pbx{width:13px;height:13px;margin-right:2px;font-size:10px;line-height:10px;vertical-align:0}'
+  + '.ptri i{font-style:normal;font-size:8.5px;font-weight:800;margin-right:7px}.ptri i:last-child{margin-right:0}'
+  + '.ptr{display:flex;align-items:center;gap:8px}.ptr .ptxt{flex:1;min-width:0}'
+  + '.pcl{min-height:22px;border-bottom:1px dotted #D5D1C8}'
   + '.prow{display:flex;align-items:center;gap:8px;min-height:23px;border-bottom:1px solid #D5D1C8;font-size:11px}'
   + '.pl5{font-size:10px;font-weight:800;letter-spacing:.05em;width:118px;flex:none}'
   + '.pv{border-bottom:1px dotted #8E897D;min-height:15px;font-weight:700;font-size:11px;padding:0 3px}'
@@ -414,13 +430,14 @@ function feuilleA4(c) {
   + '<div class="pti">Contrôles préalables à toute dépose</div>'
   + '<div class="phelp">Opérations à réaliser véhicule complet, avant toute dépose. Rubriques obligatoires.</div>'
   + '<div style="display:flex;gap:5px">'
-  + '<div class="pchk" style="flex:1">' + bx(c.videoDefaut) + 'Vidéo du défaut réalisée<span class="pss">n° de châssis visible, plaque d\'immatriculation masquée</span></div>'
-  + '<div class="pchk" style="flex:1">' + bx(c.protocole) + 'Protocole effectué</div></div>'
+  + pli(c.videoDefaut, 'Vidéo du défaut réalisée<span class="pss">n° de châssis visible, plaque masquée</span>', 'pchk', 'flex:1')
+  + pli(c.protocole, 'Protocole effectué', 'pchk', 'flex:1') + '</div>'
   + '<div style="display:flex;gap:5px">'
-  + '<div class="pchk" style="flex:0 0 30%">' + bx(c.td1) + 'Contrôle du TD1 via ODIS</div>'
-  + '<div class="pchk" style="flex:1;display:flex;align-items:flex-end;gap:4px"><span>' + bx(c.tpi) + 'Recherche TPI / action technique &nbsp;n°</span>'
+  + pli(c.td1, 'Contrôle du TD1 via ODIS', 'pchk', 'flex:1')
+  + pli(c.tpi, 'Recherche TPI / action technique', 'pchk', 'flex:1') + '</div>'
+  + '<div class="prow" style="border-bottom:none"><span class="pl5" style="width:auto;flex:none">N° TPI / ACTION TECHNIQUE</span>'
   + '<span class="pv" style="flex:1;min-height:17px">' + esc(c.tpiNum||'') + '</span></div>'
-  + '</div></div></div>'
+  + '</div></div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum">3</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Relevé du système de diagnostic</div>'
@@ -449,10 +466,10 @@ function feuilleA4(c) {
   + '<span class="pv" style="flex:1">' + esc(c.refPiece) + '</span></div>'
   + '<div class="prow"><span class="pl5">NATURE</span><span style="flex:1">'
   + psel(c.nature, ['Électrique','Mécanique','Liée à l\'entretien']) + '</span>'
-  + bx(c.videoPiece) + '<span class="pl">Vidéo de la pièce réalisée</span></div>'
+  + '<span class="pl" style="margin-right:4px">Vidéo de la pièce</span>' + ptri(c.videoPiece) + '</div>'
   + '<div class="prow"><span class="pl5">CONSTAT VISUEL</span><span style="flex:1">'
   + psel(c.constat, ['Fuite','Écoulement','Rupture','Usure','Néant']) + '</span></div>'
-  + '<div class="prow" style="border-bottom:none"><span class="pl5">CONTRÔLE DG IDEAL</span>' + bx(c.dgIdeal)
+  + '<div class="prow" style="border-bottom:none"><span class="pl5">CONTRÔLE DG IDEAL</span>' + ptri(c.dgIdeal)
   + '<span class="pf">N°</span><span class="pv" style="flex:1">' + esc(c.dgIdealNum||'') + '</span></div>'
   + '</div></div>'
   + '<div style="display:flex;align-items:center;padding-left:57px;font-size:9.5px;font-weight:700;color:#55503F">'
@@ -476,12 +493,12 @@ function feuilleA4(c) {
   + '<div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Contrôles consécutifs à la réparation</div>'
   + '<div class="phelp">Ces contrôles attestent de la résolution du défaut. Leur absence entraîne le rejet du dossier.</div><div>'
-  + '<div class="pchk">' + bx(c.ctrlDefaut) + 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1</div>'
-  + '<div class="pchk">' + bx(c.ctrlMemoire) + 'Mémoire de défauts effacée puis relue : aucun code présent</div>'
-  + '<div class="pchk">' + bx(c.ctrlEssai) + 'Essai routier effectué</div>'
-  + '<div class="pchk" style="border-width:2.5px">' + bx(c.ctrlAdas)
-  + 'Calibrage des assistants d\'aide à la conduite et/ou réglage de géométrie au banc : rapport joint au dossier, comportant le n° de châssis'
-  + '<span style="float:right;font-weight:400">' + bx(c.adasSO) + 'Sans objet</span></div></div></div></div>'
+  + pli(c.ctrlDefaut, 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1')
+  + pli(c.ctrlMemoire, 'Mémoire de défauts effacée puis relue : aucun code présent')
+  + pli(c.ctrlEssai, 'Essai routier effectué')
+  + pli(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas,
+      'Calibrage des aides à la conduite et/ou géométrie au banc : rapport joint au dossier, avec le n° de châssis <span style="font-weight:400">(N/A = sans objet)</span>', 'pchk', 'border-width:2.5px')
+  + '</div></div></div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum k">8</div></div><div class="pbod">'
   + '<div style="display:flex;align-items:center;gap:10px;background:#141413;color:#fff;padding:6px 10px">'
@@ -489,12 +506,10 @@ function feuilleA4(c) {
   + '<span style="margin-left:auto;font-size:9px;font-weight:700;text-align:right">La clôture de l\'OR est subordonnée<br>au visa du chef d\'atelier</span></div>'
   + '<div style="border:2px solid #141413;border-top:none;padding:7px 10px;display:flex;gap:14px"><div style="flex:1">'
   + '<div style="display:flex;gap:14px">'
-  + '<div style="flex:1;font-size:11.5px;line-height:2"><div>' + bx(c.cOr) + 'OR complet</div>'
-  + '<div>' + bx(c.cProto) + 'Protocole en statut « Terminé »</div>'
-  + '<div>' + bx(c.cTpi) + 'TPI imprimée et jointe au dossier</div></div>'
-  + '<div style="flex:1;font-size:11.5px;line-height:2"><div>' + bx(c.cVideoPiece) + 'Vidéo de la pièce</div>'
-  + '<div>' + bx(c.cServiceCam) + 'Vidéos et CàD sur ServiceCam</div>'
-  + '<div>' + bx(c.cMagasin) + 'Pièce restituée au magasin</div></div></div>'
+  + '<div style="flex:1;font-size:11px;font-weight:700">'
+  + pli(c.cOr, 'OR complet', 'pcl') + pli(c.cProto, 'Protocole « Terminé »', 'pcl') + pli(c.cTpi, 'TPI imprimée et jointe', 'pcl') + '</div>'
+  + '<div style="flex:1;font-size:11px;font-weight:700">'
+  + pli(c.cVideoPiece, 'Vidéo de la pièce', 'pcl') + pli(c.cServiceCam, 'Vidéos et CàD sur ServiceCam', 'pcl') + pli(c.cMagasin, 'Pièce restituée au magasin', 'pcl') + '</div></div>'
   + '<div style="border-top:1px solid #D5D1C8;padding-top:7px;margin-top:7px;display:flex;align-items:center;gap:9px">'
   + '<span class="pl5">CODE FABRICANT</span>' + bx(!!c.codeFab) + '<span class="pul" style="flex:1">' + esc(c.codeFab) + '</span></div></div>'
   + '<div style="width:108px;flex:none;border:1.5px dashed #141413;display:flex;align-items:center;'
