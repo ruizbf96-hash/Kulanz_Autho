@@ -77,7 +77,7 @@ function renderCommentaires() {
   }
   box.innerHTML = l.map(function(c, i) {
     var d = c.envoyeLe ? new Date(c.envoyeLe) : null;
-    return '<button class="ct-row" data-ct="' + i + '">'
+    return '<div class="ct-row" role="button" tabindex="0" data-ct="' + i + '">'
       + '<div class="ct-or">' + esc(c.or || c._cle) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
@@ -85,11 +85,19 @@ function renderCommentaires() {
       + '<div class="ct-cause">' + (typeFeuille(c) !== 'std' ? '<span class="ct-type ct-type-' + typeFeuille(c) + '">' + TYPE_NOM[typeFeuille(c)] + '</span> ' : '')
           + esc(ctCourt(ctResume(c), 90)) + partiesPastilles(c) + '</div>'
       + '<div class="ct-date">' + (d ? d.toLocaleDateString('fr-FR') + '<br><span>'
-          + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—') + '</div>'
-      + '</button>';
+          + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—')
+          + (ctPeutSupprimer() ? '<button type="button" class="ct-row-suppr" data-ctx="' + i + '" title="Supprimer ce dossier">🗑 Supprimer</button>' : '') + '</div>'
+      + '</div>';
   }).join('');
   [].forEach.call(box.querySelectorAll('[data-ct]'), function(b) {
-    b.onclick = function() { ouvrirCommentaire(l[+b.dataset.ct]); };
+    b.onclick = function(e) {
+      if (e.target.closest('.ct-row-suppr')) return;
+      ouvrirCommentaire(l[+b.dataset.ct]);
+    };
+    b.onkeydown = function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ouvrirCommentaire(l[+b.dataset.ct]); } };
+  });
+  [].forEach.call(box.querySelectorAll('[data-ctx]'), function(b) {
+    b.onclick = function(e) { e.stopPropagation(); ctSupprimerDossier(l[+b.dataset.ctx]); };
   });
 }
 
@@ -404,7 +412,7 @@ function ficheHTML(c) {
       + CT_ETAPES[T][P.k].map(function(e) { return etape(NUM[e], F[e][0], F[e][1]); }).join('')
       + '<div class="ct-etape ct-sigw">' + ctSignature(c, P) + '</div>';
   }).join('');
-  var peutSuppr = typeof G !== 'undefined' && G.role === 'team';
+  var peutSuppr = ctPeutSupprimer();
   return '<div class="ct-head-w" id="ct-haut"><div class="ct-head">'
       + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
@@ -421,15 +429,17 @@ function ficheHTML(c) {
 }
 
 // suppression d'un dossier : TeamGarantie, deux confirmations
-function ctSupprimerDossier() {
-  var c = CT.courant; if (!c) return;
+// TeamGarantie et postes atelier (Technicien) : suppression possible, toujours avec deux confirmations
+function ctPeutSupprimer() { return typeof G !== 'undefined' && (G.role === 'team' || G.role === 'tech'); }
+function ctSupprimerDossier(c) {
+  c = c || CT.courant; if (!c) return;
   var or = c.or || c._cle;
   if (!confirm('Supprimer le dossier OR ' + or + ' ?')) return;
   if (!confirm('Vous allez supprimer un dossier (OR ' + or + ').\nCette action est définitive.\n\nVoulez-vous continuer ?')) return;
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
   var cle = c._cle || String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
   db.ref(nomNoeudCommentaires() + '/' + cle).remove().then(function() {
-    fermerCommentaire();
+    if (CT.courant) fermerCommentaire();
     toast('🗑 Dossier OR ' + or + ' supprimé');
   }).catch(function(e) {
     console.error(e);
