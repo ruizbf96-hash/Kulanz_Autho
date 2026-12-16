@@ -1333,3 +1333,7 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .ct-pp{flex-direction:column;align-items:flex-start;gap:3px}
 .ct-pp span{font-weight:600;border-radius:6px;font-size:11px}
 .ct-pp span b{font-weight:800}
+
+/* TeamGarantie : modification d'une partie sur le site */
+.t-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;color:#7a4b00;font-size:14px}
+.t-edit-bar .t-btn{margin-left:auto}
