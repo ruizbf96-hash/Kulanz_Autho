@@ -325,10 +325,10 @@ function toast(msg, ms = 2600){
 /* ---------- stockage des dossiers --------------------------- */
 function loadAll(){ try { return (JSON.parse(localStorage.getItem(LS)) || []).map(normTri); } catch(e){ return []; } }
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
-const TRI = ['videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+const TRI = ['videoCad','videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
   'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
 // rubriques obligatoires : OUI ou NON seulement (pas de N/A)
-const OBLIG = ['videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
+const OBLIG = ['videoCad','videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
 const repondu = v => v === 'oui' || v === 'non' || v === true;
 function normTri(d){
   if (!d) return d;
@@ -353,7 +353,7 @@ function blank(){
     cause:'', refPiece:'', nature:[], constat:[], videoPiece:null,
     dgIdeal:null, dgIdealNum:'',
     deposes:'', adaptation:null, adaptationTxt:'', purge:null, purgeTxt:'',
-    codage:null, codageTxt:'', etalonnage:null, etalonnageTxt:'', travaux:'',
+    videoCad:null, codage:null, codageTxt:'', etalonnage:null, etalonnageTxt:'', travaux:'',
     ctrlDefaut:null, ctrlMemoire:null, ctrlEssai:null, ctrlAdas:null, adasSO:false,
     cOr:null, cProto:null, cTpi:null, cVideoPiece:null, cServiceCam:null,
     cMagasin:null, codeFab:'',
@@ -380,7 +380,7 @@ const CHAMPS = {
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','sigTechNom'],
   trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
-         'etalonnage','etalonnageTxt','travaux','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','sigMecaNom'],
+         'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','sigMecaNom'],
   ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom']
 };
 const partie = () => PARTIES[((D && D.partie) || 1) - 1];
@@ -572,7 +572,9 @@ const STEPS = [
       ${chk('etalonnage','Étalonnage')}
       <div data-dep="etalonnage" class="hide" style="margin:-4px 0 11px">${inp('etalonnageTxt','Lequel')}</div>
       <div class="lb">Description détaillée des travaux</div>
-      ${ta('travaux','',7,'travaux')}` },
+      ${ta('travaux','',7,'travaux')}
+      <div style="height:12px"></div>
+      ${chk('videoCad','Vidéo CàD de la pièce d\'origine','Pièce causant le défaut',1)}` },
 
   { n:7, t:'Contrôles consécutifs à la réparation',
     html: () => `
@@ -620,6 +622,7 @@ function manques(D, P){
   if (!D.cause.trim())      add(5,'Cause du défaut retenue');
   if (!D.nature.length)     add(5,'Nature du défaut');
   if (!D.travaux.trim())    add(6,'Description détaillée des travaux');
+  if (!repondu(D.videoCad)) add(6,'Vidéo CàD de la pièce d\'origine');
   if (!repondu(D.ctrlDefaut))  add(7,'Défaut non reproductible');
   if (!repondu(D.ctrlMemoire)) add(7,'Mémoire de défauts effacée puis relue');
   if (!repondu(D.ctrlEssai))   add(7,'Essai routier');
@@ -1581,6 +1584,7 @@ function buildPrint(){
       ${ops}
       <div class="plb">DESCRIPTION DÉTAILLÉE DES TRAVAUX</div>
       <div class="pw" style="flex:1">${nl(D.travaux)}</div>
+      ${pli(D.videoCad, 'Vidéo CàD de la pièce d\'origine (causant le défaut)', 'pchk', 'margin:5px 0 0', 1)}
     </div></div>
 
   <div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div>
@@ -1764,6 +1768,7 @@ function recapTexte(){
   put('Éléments déposés', D.deposes);
   ['adaptation','purge','codage','etalonnage'].forEach(k => { if (triV(D[k])) put(k, tx(D[k]) + (D[k+'Txt'] ? ' — ' + D[k+'Txt'] : '')); });
   L.push(D.travaux || '—');
+  put('Vidéo CàD pièce d\'origine', tx(D.videoCad));
   L.push(''); L.push('7. CONTRÔLES APRÈS RÉPARATION');
   put('Défaut non reproductible', tx(D.ctrlDefaut));
   put('Mémoire effacée et relue', tx(D.ctrlMemoire));
