@@ -110,6 +110,15 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .seg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
 .seg button.y[aria-pressed="true"]{background:var(--ok);border-color:var(--ok)}
 .seg button.n[aria-pressed="true"]{background:var(--acc);border-color:var(--acc)}
+.seg button.na[aria-pressed="true"]{background:#6B6658;border-color:#6B6658}
+.q.tri{border:1.5px solid var(--line2);border-radius:11px;padding:9px 9px 9px 12px;margin-bottom:9px;background:#fff}
+.q.tri.req{border-color:var(--ink2)}
+.q.tri .q-t{font-size:14.5px}
+.q.tri{flex-wrap:wrap;gap:8px}
+.q.tri .q-t{flex:1 1 100%}
+.q.tri .seg{gap:6px;width:100%}
+.q.tri .seg button{flex:1;height:44px;font-size:13px}
+.oblig{color:var(--acc)}
 
 /* case à cocher pleine largeur */
 .chk{display:flex;align-items:center;gap:13px;width:100%;min-height:58px;
@@ -314,7 +323,18 @@ function toast(msg, ms = 2600){
 }
 
 /* ---------- stockage des dossiers --------------------------- */
-function loadAll(){ try { return JSON.parse(localStorage.getItem(LS)) || []; } catch(e){ return []; } }
+function loadAll(){ try { return (JSON.parse(localStorage.getItem(LS)) || []).map(normTri); } catch(e){ return []; } }
+// cases OUI / NON / N/A (les anciens dossiers ont true / false)
+const TRI = ['videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+  'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
+function normTri(d){
+  if (!d) return d;
+  if (d.adasSO === true && d.ctrlAdas !== true && d.ctrlAdas !== 'oui') d.ctrlAdas = 'na';
+  TRI.forEach(k => { if (d[k] === true) d[k] = 'oui'; else if (d[k] === false || d[k] === undefined) d[k] = null; });
+  d.adasSO = d.ctrlAdas === 'na';
+  return d;
+}
+const triV = v => v === true ? 'oui' : ['oui','non','na'].includes(v) ? v : '';
 function saveAll(a){ localStorage.setItem(LS, JSON.stringify(a)); }
 
 /* ---------- modèle d'un dossier ----------------------------- */
@@ -323,16 +343,16 @@ function blank(){
     id: uid(), cree: Date.now(), maj: Date.now(), statut: 'brouillon',
     or:'', vin:'', technicien: localStorage.getItem(LSME) || '', site: localStorage.getItem(LSSITE) || '',
     plainte:'', reproduit:null, conditions:[], conditionsTxt:'',
-    videoDefaut:false, protocole:false, td1:false, tpi:false, tpiNum:'',
+    videoDefaut:null, protocole:null, td1:null, tpi:null, tpiNum:'',
     codes:[{c:'',l:''},{c:'',l:''},{c:'',l:''}], valeurs:'',
     planLance:null, planAbouti:null, tests:'', causes:'',
-    cause:'', refPiece:'', nature:[], constat:[], videoPiece:false,
-    dgIdeal:false, dgIdealNum:'',
-    deposes:'', adaptation:false, adaptationTxt:'', purge:false, purgeTxt:'',
-    codage:false, codageTxt:'', etalonnage:false, etalonnageTxt:'', travaux:'',
-    ctrlDefaut:false, ctrlMemoire:false, ctrlEssai:false, ctrlAdas:false, adasSO:false,
-    cOr:false, cProto:false, cTpi:false, cVideoPiece:false, cServiceCam:false,
-    cMagasin:false, codeFab:'',
+    cause:'', refPiece:'', nature:[], constat:[], videoPiece:null,
+    dgIdeal:null, dgIdealNum:'',
+    deposes:'', adaptation:null, adaptationTxt:'', purge:null, purgeTxt:'',
+    codage:null, codageTxt:'', etalonnage:null, etalonnageTxt:'', travaux:'',
+    ctrlDefaut:null, ctrlMemoire:null, ctrlEssai:null, ctrlAdas:null, adasSO:false,
+    cOr:null, cProto:null, cTpi:null, cVideoPiece:null, cServiceCam:null,
+    cMagasin:null, codeFab:'',
     sigTechNom:'', sigTechImg:'', sigMecaNom:'', sigMecaImg:'', sigChefNom:'', sigChefImg:'',
     envoye:null,
     partie: 1,            // partie en cours sur ce téléphone
@@ -439,9 +459,14 @@ function q(txt, k, sub){
       <button type="button" class="n" data-k="${k}" data-v="non" aria-pressed="false">NON</button>
     </div></div>`;
 }
+// case OUI / NON / N/A
 function chk(k, txt, sub, req){
-  return `<button type="button" class="chk${req?' req':''}" data-chk="${k}" aria-pressed="false">
-    <span class="bx">${CHECK}</span><span class="t">${txt}${sub?`<small>${sub}</small>`:''}</span></button>`;
+  return `<div class="q tri${req?' req':''}"><div class="q-t">${txt}${req?' <b class="oblig">*</b>':''}${sub?`<small>${sub}</small>`:''}</div>
+    <div class="seg" data-seg="${k}">
+      <button type="button" class="y" data-k="${k}" data-v="oui" aria-pressed="false">OUI</button>
+      <button type="button" class="n" data-k="${k}" data-v="non" aria-pressed="false">NON</button>
+      <button type="button" class="na" data-k="${k}" data-v="na" aria-pressed="false">N/A</button>
+    </div></div>`;
 }
 function chips(k, list){
   return `<div class="chips">${list.map(o =>
@@ -553,8 +578,7 @@ const STEPS = [
       ${chk('ctrlEssai','Essai routier effectué',null,1)}
       <div class="note warn"><b>Calibrage ADAS et/ou géométrie au banc</b>
         Si l'intervention en comporte un, le rapport comportant le n° de châssis est obligatoire et doit être joint au dossier.</div>
-      ${chk('ctrlAdas','Rapport de calibrage joint au dossier')}
-      ${chk('adasSO','Sans objet — aucun calibrage sur cette intervention')}
+      ${chk('ctrlAdas','Rapport de calibrage joint au dossier','N/A si aucun calibrage sur cette intervention',1)}
       ${sigBloc('Meca', 'Fin des travaux — nom et signature du mécanicien', 'Nom du mécanicien')}` },
 
   { n:8, t:'Clôture du dossier', last:1,
@@ -595,7 +619,7 @@ function manques(D, P){
   if (!D.ctrlDefaut)  add(7,'Défaut non reproductible');
   if (!D.ctrlMemoire) add(7,'Mémoire de défauts effacée puis relue');
   if (!D.ctrlEssai)   add(7,'Essai routier');
-  if (!D.ctrlAdas && !D.adasSO) add(7,'Calibrage ADAS : rapport joint ou sans objet');
+  if (!D.ctrlAdas) add(7,'Calibrage ADAS : OUI, NON ou N/A');
   if (!D.cOr)    add(8,'OR complet');
   if (!D.cProto) add(8,'Protocole en statut « Terminé »');
   if (!D.codeFab.trim())    add(8,'Code fabricant');
@@ -801,6 +825,7 @@ function bind(){
     b.setAttribute('aria-pressed', String(D[b.dataset.k] === b.dataset.v));
     b.onclick = () => {
       D[b.dataset.k] = D[b.dataset.k] === b.dataset.v ? null : b.dataset.v;
+      if (b.dataset.k === 'ctrlAdas') D.adasSO = D.ctrlAdas === 'na';
       persistSoon(); bind(); syncDeps(); $('#progb').style.width = pct()+'%';
     };
   });
@@ -837,7 +862,7 @@ function bind(){
 
 /* champs qui n'apparaissent que si la case parente est cochée */
 function syncDeps(){
-  $$('[data-dep]').forEach(w => w.classList.toggle('hide', !D[w.dataset.dep]));
+  $$('[data-dep]').forEach(w => w.classList.toggle('hide', triV(D[w.dataset.dep]) !== 'oui'));
   const aw = $('#abouti-w');
   if (aw) aw.classList.toggle('hide', D.planLance !== 'oui');
   const cw = $('#causes-w');
@@ -1411,6 +1436,8 @@ function lines(txt, n){
   return `<div class="pw" style="min-height:${n*24}px">${v}</div>`;
 }
 function pbx(on){ return `<span class="pbx">${on ? '✕' : ''}</span>`; }
+function ptri(v){ const t = triV(v); return `<span class="ptri">${pbx(t==='oui')}<i>OUI</i>${pbx(t==='non')}<i>NON</i>${pbx(t==='na')}<i>N/A</i></span>`; }
+function pli(v, txt, cls, st){ return `<div class="${cls||'pchk'} ptr"${st?` style="${st}"`:''}><span class="ptxt">${txt}</span>${ptri(v)}</div>`; }
 function pyn(v){ return `${pbx(v==='oui')}<span class="pl">OUI</span>${pbx(v==='non')}<span class="pl">NON</span>`; }
 function plist(sel, all){ return all.map(o => `${pbx((sel||[]).includes(o))}<span class="pl">${esc(o)}</span>`).join(''); }
 
@@ -1420,7 +1447,7 @@ function buildPrint(){
      <span class="pv" style="width:120px">${esc(c.c)}</span>
      <span class="pf">Description</span><span class="pv" style="flex:1">${esc(c.l)}</span></div>`).join('');
   const ops = [['Adaptation','adaptation'],['Purge','purge'],['Codage','codage'],['Étalonnage','etalonnage']]
-    .map(([t,k]) => `<div class="po">${pbx(D[k])}<b>${t}</b><span class="pv" style="flex:1">${esc(D[k+'Txt'])}</span></div>`).join('');
+    .map(([t,k]) => `<div class="po"><b style="width:68px;flex:none">${t}</b>${ptri(D[k])}<span class="pv" style="flex:1">${esc(D[k+'Txt'])}</span></div>`).join('');
 
   $('#print').innerHTML = `
 <style>
@@ -1447,6 +1474,11 @@ function buildPrint(){
 .pbx{display:inline-block;width:15px;height:15px;border:2px solid #141413;margin-right:4px;
   vertical-align:-3px;text-align:center;font-size:12px;line-height:12px;font-weight:800}
 .pl{font-size:10.5px;font-weight:700;margin-right:12px}
+.ptri{display:inline-flex;align-items:center;flex:none;white-space:nowrap}
+.ptri .pbx{width:13px;height:13px;margin-right:2px;font-size:10px;line-height:10px;vertical-align:0}
+.ptri i{font-style:normal;font-size:8.5px;font-weight:800;margin-right:7px}.ptri i:last-child{margin-right:0}
+.ptr{display:flex;align-items:center;gap:8px}.ptr .ptxt{flex:1;min-width:0}
+.pcl{min-height:22px;border-bottom:1px dotted #D5D1C8;font-size:11px;font-weight:700}
 .prow{display:flex;align-items:center;gap:8px;min-height:26px;border-bottom:1px solid #D5D1C8;font-size:11px}
 .pl5{font-size:10px;font-weight:800;letter-spacing:.05em;width:118px;flex:none}
 .pv{border-bottom:1px dotted #8E897D;min-height:15px;font-weight:700;font-size:11px;padding:0 3px}
@@ -1490,13 +1522,14 @@ function buildPrint(){
   <div class="pstp"><div class="prail"><div class="pnum">2</div><div class="ppipe"></div></div>
     <div class="pbod"><div class="pti">Contrôles préalables à toute dépose</div>
       <div style="display:flex;gap:5px;margin-top:4px">
-        <div class="pchk" style="flex:1">${pbx(D.videoDefaut)}Vidéo du défaut réalisée</div>
-        <div class="pchk" style="flex:1">${pbx(D.protocole)}Protocole effectué</div>
+        ${pli(D.videoDefaut, 'Vidéo du défaut réalisée', 'pchk', 'flex:1')}
+        ${pli(D.protocole, 'Protocole effectué', 'pchk', 'flex:1')}
       </div>
       <div style="display:flex;gap:5px">
-        <div class="pchk" style="flex:0 0 30%">${pbx(D.td1)}Contrôle du TD1 via ODIS</div>
-        <div class="pchk" style="flex:1;display:flex;align-items:flex-end;gap:4px"><span>${pbx(D.tpi)}Recherche TPI / action technique &nbsp;n°</span><span class="pv" style="flex:1;min-height:17px">${esc(D.tpiNum)}</span></div>
+        ${pli(D.td1, 'Contrôle du TD1 via ODIS', 'pchk', 'flex:1')}
+        ${pli(D.tpi, 'Recherche TPI / action technique', 'pchk', 'flex:1')}
       </div>
+      <div class="prow" style="border-bottom:none"><span class="pl5" style="width:auto;flex:none">N° TPI / ACTION TECHNIQUE</span><span class="pv" style="flex:1;min-height:17px">${esc(D.tpiNum)}</span></div>
     </div></div>
 
   <div class="pstp"><div class="prail"><div class="pnum">3</div><div class="ppipe"></div></div>
@@ -1521,9 +1554,9 @@ function buildPrint(){
     <div class="pbod"><div class="pti">Cause du défaut retenue</div>
       ${lines(D.cause, 3)}
       <div class="prow" style="margin-top:4px"><span class="pl5">RÉFÉRENCE PIÈCE</span><span class="pv" style="flex:1">${esc(D.refPiece)}</span></div>
-      <div class="prow"><span class="pl5">NATURE</span><span style="flex:1">${plist(D.nature,['Électrique','Mécanique','Liée à l\'entretien'])}</span>${pbx(D.videoPiece)}<span class="pl">Vidéo de la pièce</span></div>
+      <div class="prow"><span class="pl5">NATURE</span><span style="flex:1">${plist(D.nature,['Électrique','Mécanique','Liée à l\'entretien'])}</span><span class="pl" style="margin-right:4px">Vidéo de la pièce</span>${ptri(D.videoPiece)}</div>
       <div class="prow"><span class="pl5">CONSTAT VISUEL</span><span style="flex:1">${plist(D.constat,['Fuite','Écoulement','Rupture','Usure','Néant'])}</span></div>
-      <div class="prow" style="border-bottom:none"><span class="pl5">CONTRÔLE DG IDEAL</span>${pbx(D.dgIdeal)}<span class="pf">N°</span><span class="pv" style="flex:1">${esc(D.dgIdealNum)}</span></div>
+      <div class="prow" style="border-bottom:none"><span class="pl5">CONTRÔLE DG IDEAL</span>${ptri(D.dgIdeal)}<span class="pf">N°</span><span class="pv" style="flex:1">${esc(D.dgIdealNum)}</span></div>
     </div></div>
 </div>
 
@@ -1549,10 +1582,10 @@ function buildPrint(){
   <div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div>
     <div class="pbod"><div class="pti">Contrôles consécutifs à la réparation</div>
       <div style="margin-top:4px">
-        <div class="pchk">${pbx(D.ctrlDefaut)}Défaut non reproductible dans les conditions d'apparition relevées à l'étape 1</div>
-        <div class="pchk">${pbx(D.ctrlMemoire)}Mémoire de défauts effacée puis relue : aucun code présent</div>
-        <div class="pchk">${pbx(D.ctrlEssai)}Essai routier effectué</div>
-        <div class="pchk" style="border-width:2.5px">${pbx(D.ctrlAdas)}Calibrage ADAS et/ou géométrie au banc : rapport joint, comportant le n° de châssis &nbsp;&nbsp;${pbx(D.adasSO)}Sans objet</div>
+        ${pli(D.ctrlDefaut, 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1')}
+        ${pli(D.ctrlMemoire, 'Mémoire de défauts effacée puis relue : aucun code présent')}
+        ${pli(D.ctrlEssai, 'Essai routier effectué')}
+        ${pli(D.ctrlAdas, 'Calibrage ADAS et/ou géométrie au banc : rapport joint, avec le n° de châssis <span style="font-weight:400">(N/A = sans objet)</span>', 'pchk', 'border-width:2.5px')}
       </div>
     </div></div>
 
@@ -1565,15 +1598,11 @@ function buildPrint(){
       <div style="border:2px solid #141413;border-top:none;padding:7px 10px;display:flex;gap:14px">
         <div style="flex:1">
           <div style="display:flex;gap:14px">
-            <div style="flex:1;font-size:11.5px;line-height:2">
-              <div>${pbx(D.cOr)}OR complet</div>
-              <div>${pbx(D.cProto)}Protocole en statut « Terminé »</div>
-              <div>${pbx(D.cTpi)}TPI imprimée et jointe</div>
+            <div style="flex:1">
+              ${pli(D.cOr, 'OR complet', 'pcl')}${pli(D.cProto, 'Protocole « Terminé »', 'pcl')}${pli(D.cTpi, 'TPI imprimée et jointe', 'pcl')}
             </div>
-            <div style="flex:1;font-size:11.5px;line-height:2">
-              <div>${pbx(D.cVideoPiece)}Vidéo de la pièce</div>
-              <div>${pbx(D.cServiceCam)}Vidéos et CàD sur ServiceCam</div>
-              <div>${pbx(D.cMagasin)}Pièce restituée au magasin</div>
+            <div style="flex:1">
+              ${pli(D.cVideoPiece, 'Vidéo de la pièce', 'pcl')}${pli(D.cServiceCam, 'Vidéos et CàD sur ServiceCam', 'pcl')}${pli(D.cMagasin, 'Pièce restituée au magasin', 'pcl')}
             </div>
           </div>
           <div style="border-top:1px solid #D5D1C8;padding-top:7px;margin-top:7px;display:flex;align-items:center;gap:9px">
@@ -1703,6 +1732,7 @@ async function flushQueue(){
 function recapTexte(){
   const L = [];
   const put = (k,v) => L.push(k + ' : ' + (v || '—'));
+  const tx = v => ({ oui:'oui', non:'non', na:'N/A' })[triV(v)] || '—';
   L.push('COMMENTAIRE TECHNICIEN — ' + (D.or || 'sans OR'));
   L.push('Châssis : ' + (D.vin || '—') + '   Technicien : ' + (D.technicien || '—'));
   L.push('');
@@ -1710,10 +1740,10 @@ function recapTexte(){
   put('Défaut reproduit', D.reproduit);
   put('Conditions', [(D.conditions||[]).join(', '), D.conditionsTxt].filter(Boolean).join(' — '));
   L.push(''); L.push('2. CONTRÔLES PRÉALABLES');
-  put('Vidéo du défaut', D.videoDefaut ? 'oui' : 'non');
-  put('Protocole', D.protocole ? 'oui' : 'non');
-  put('TD1 via ODIS', D.td1 ? 'oui' : 'non');
-  put('TPI', D.tpi ? ('oui ' + D.tpiNum) : 'non');
+  put('Vidéo du défaut', tx(D.videoDefaut));
+  put('Protocole', tx(D.protocole));
+  put('TD1 via ODIS', tx(D.td1));
+  put('TPI', tx(D.tpi) + (D.tpiNum ? ' ' + D.tpiNum : ''));
   L.push(''); L.push('3. RELEVÉ DIAGNOSTIC');
   D.codes.filter(c => c.c || c.l).forEach(c => L.push('  ' + c.c + ' — ' + c.l));
   put('Valeurs', D.valeurs);
@@ -1725,16 +1755,16 @@ function recapTexte(){
   put('Référence pièce', D.refPiece);
   put('Nature', (D.nature||[]).join(', '));
   put('Constat visuel', (D.constat||[]).join(', '));
-  put('DG Ideal', D.dgIdeal ? ('oui ' + D.dgIdealNum) : 'non');
+  put('DG Ideal', tx(D.dgIdeal) + (D.dgIdealNum ? ' ' + D.dgIdealNum : ''));
   L.push(''); L.push('6. TRAVAUX');
   put('Éléments déposés', D.deposes);
-  ['adaptation','purge','codage','etalonnage'].forEach(k => { if (D[k]) put(k, D[k+'Txt'] || 'oui'); });
+  ['adaptation','purge','codage','etalonnage'].forEach(k => { if (triV(D[k])) put(k, tx(D[k]) + (D[k+'Txt'] ? ' — ' + D[k+'Txt'] : '')); });
   L.push(D.travaux || '—');
   L.push(''); L.push('7. CONTRÔLES APRÈS RÉPARATION');
-  put('Défaut non reproductible', D.ctrlDefaut ? 'oui' : 'non');
-  put('Mémoire effacée et relue', D.ctrlMemoire ? 'oui' : 'non');
-  put('Essai routier', D.ctrlEssai ? 'oui' : 'non');
-  put('Calibrage ADAS', D.adasSO ? 'sans objet' : (D.ctrlAdas ? 'rapport joint' : 'non'));
+  put('Défaut non reproductible', tx(D.ctrlDefaut));
+  put('Mémoire effacée et relue', tx(D.ctrlMemoire));
+  put('Essai routier', tx(D.ctrlEssai));
+  put('Calibrage ADAS', triV(D.ctrlAdas) === 'na' ? 'sans objet (N/A)' : triV(D.ctrlAdas) === 'oui' ? 'rapport joint' : tx(D.ctrlAdas));
   L.push(''); L.push('8. CLÔTURE');
   put('Code fabricant', D.codeFab);
   put('Technicien', D.sigTechNom); put('Mécanicien', D.sigMecaNom); put('Chef d\'atelier', D.sigChefNom);
@@ -1778,6 +1808,7 @@ function versLocal(doc){
   Object.keys(blank()).forEach(k => { if (doc[k] !== undefined && !['id','cree','maj','statut','partie','intervenant','parties','envoye'].includes(k)) d[k] = doc[k]; });
   if (!Array.isArray(d.codes)) d.codes = [];
   while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
+  normTri(d);
   ['conditions','nature','constat'].forEach(k => { if (!Array.isArray(d[k])) d[k] = []; });
   d.sigTechImg = (doc.signatures && doc.signatures.technicien) || d.sigTechImg || '';
   d.sigChefImg = (doc.signatures && doc.signatures.chefAtelier) || d.sigChefImg || '';
