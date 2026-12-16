@@ -1317,9 +1317,19 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .t-dgi-row .t-tri{flex:none;margin-bottom:0}
 .ct-na{font-weight:800;color:#6B6658}
 /* fiche : les 3 parties renvoient vers leur section */
-button.ct-partie{font:inherit;text-align:left;cursor:pointer;width:100%;color:inherit;transition:transform .12s,box-shadow .12s}
-button.ct-partie:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.08)}
 .ct-partie b{display:flex;align-items:center;gap:6px}
-.ct-aller{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--qc,#888);color:var(--qon,#fff);white-space:nowrap}
 .ct-zone{position:relative;scroll-margin-top:10px}
 .ct-haut{position:absolute;top:8px;right:10px;font:inherit;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid var(--qc);background:#fff;color:var(--qt);cursor:pointer}
+
+/* fiche : boutons Voir / Modifier sur chaque partie */
+.ct-partie{display:flex;flex-direction:column}
+.ct-p-btns{display:flex;gap:6px;margin-top:auto;padding-top:8px}
+.ct-p-btns button{flex:1;font:700 12px/1.2 system-ui,sans-serif;padding:7px 6px;border-radius:7px;cursor:pointer;border:1px solid var(--qc,#999)}
+.ct-p-btns .ct-aller{background:#fff;color:var(--qt,#333)}
+.ct-p-btns .ct-modif{background:var(--qc,#555);color:var(--qon,#fff)}
+.ct-p-btns button:hover{filter:brightness(.95)}
+
+/* liste : qui a fait chaque partie, et quand */
+.ct-pp{flex-direction:column;align-items:flex-start;gap:3px}
+.ct-pp span{font-weight:600;border-radius:6px;font-size:11px}
+.ct-pp span b{font-weight:800}

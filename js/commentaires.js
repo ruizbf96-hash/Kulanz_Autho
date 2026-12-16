@@ -143,26 +143,51 @@ function partieInfo(c, k) {
   if (!c.parties && c.envoyeLe) return { par: c.technicien || '', le: c.envoyeLe };
   return null;
 }
+// une ligne par partie : « Diagnostic effectué par X (XX) le 16/12/2026 à 08:16 »
+var CT_FAIT = { diag: 'Diagnostic effectué', trav: 'Travaux effectués', ctrl: 'Contrôle final effectué' };
 function partiesPastilles(c) {
   return '<div class="ct-pp">' + CT_PARTIES.map(function(P) {
-    var i = partieInfo(c, P.k);
-    return '<span class="ct-z-' + P.k + (i ? ' ok' : '') + '">' + (i ? '✔ ' : P.n + ' ') + P.t + '</span>';
+    var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
+    if (!i) return '<span class="ct-z-' + P.k + '">' + P.n + ' ' + P.t + ' — à faire</span>';
+    return '<span class="ct-z-' + P.k + ' ok">✔ ' + CT_FAIT[P.k] + ' par <b>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + '</b>'
+      + (isNaN(d) ? '' : ' le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})) + '</span>';
   }).join('') + '</div>';
 }
 function partiesBloc(c) {
   return '<div class="ct-parties">' + CT_PARTIES.map(function(P) {
     var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
-    return '<button type="button" class="ct-partie ct-z-' + P.k + (i ? ' ok' : '') + '" onclick="ctAllerPartie(\'' + P.k + '\')" title="Aller à la partie ' + P.t + '">'
-      + '<b>' + P.n + '. ' + P.t + '<span class="ct-aller">Voir ↓</span></b>'
+    return '<div class="ct-partie ct-z-' + P.k + (i ? ' ok' : '') + '">'
+      + '<b>' + P.n + '. ' + P.t + '</b>'
       + (i ? '<span>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
              + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + '</span>'
-           : '<span class="ct-vide">pas encore enregistrée</span>') + '</button>';
+           : '<span class="ct-vide">pas encore enregistrée</span>')
+      + '<div class="ct-p-btns">'
+      + '<button type="button" class="ct-aller" onclick="ctAllerPartie(\'' + P.k + '\')" title="Aller à la partie ' + P.t + ' dans la fiche">Voir ↓</button>'
+      + '<button type="button" class="ct-modif" data-ctmod="' + P.n + '" onclick="ctModifierPartie(' + P.n + ')" title="Ouvrir la partie ' + P.t + ' dans le formulaire">✏ ' + (i ? 'Modifier' : 'Remplir') + '</button>'
+      + '</div></div>';
   }).join('') + '</div>';
 }
 // fait défiler la fiche jusqu'à la partie choisie (et retour en haut)
 function ctAllerPartie(k) {
   var z = document.getElementById(k ? 'ct-zone-' + k : 'ct-haut');
   if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+// ouvre la partie n du dossier en modification
+//  - poste atelier (Technicien) : dans le formulaire du site
+//  - TeamGarantie : dans l'app atelier, sur la même partie
+function ctModifierPartie(n) {
+  var c = CT.courant; if (!c) return;
+  var or = c.or || c._cle;
+  if (typeof G !== 'undefined' && G.role === 'tech' && typeof techChargerDossier === 'function') {
+    if (typeof techFormEntame === 'function' && techFormEntame()
+        && !confirm('Le formulaire en cours sera remplacé par le dossier OR ' + or + '.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
+    fermerCommentaire();
+    techChargerDossier(or, n);
+    return;
+  }
+  var u = ctLienAtelier(c).replace(/&p=\d+/, '') + '&p=' + n;
+  var w = window.open(u, '_blank');
+  if (!w) toast('⚠ Autorisez les fenêtres pop-up pour ouvrir l\'app atelier');
 }
 
 /* ---------- extrait : 300 à 500 caractères -------------------
