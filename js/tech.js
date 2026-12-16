@@ -755,7 +755,7 @@ function techEnvoyesHTML() {
     + 'Cliquez une ligne pour relire la fiche ou l\'imprimer.</div>'
     + '<div class="ct-bar"><span class="ct-site-w"></span><input type="text" id="ct-search" oninput="filtreCommentaires()" '
     + 'placeholder="🔍 N° OR, châssis, technicien, code fabricant…"></div>'
-    + '<div class="ct-th"><div>N° OR</div><div>Véhicule et technicien</div><div>Cause retenue</div><div>Reçu le</div></div>'
+    + '<div class="ct-th"><div>N° OR</div><div>Véhicule et technicien</div><div>Réclamation client</div><div>Cause retenue</div><div>Reçu le</div></div>'
     + '<div id="ct-liste"></div>';
 }
 function brancherEnvoyes() { if (typeof renderCommentaires === 'function') renderCommentaires(); }
