@@ -292,7 +292,8 @@ function ficheHTML(c) {
     + etape(6, 'Travaux de réparation effectués',
         '<div class="ct-sl">Éléments déposés</div>' + bloc(c.deposes)
         + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '')
-        + '<div class="ct-sl">Description détaillée</div>' + bloc(c.travaux))
+        + '<div class="ct-sl">Description détaillée</div>' + bloc(c.travaux)
+        + ligne('Vidéo CàD de la pièce d\'origine (causant le défaut)', ouiNon(c.videoCad)))
 
     + etape(7, 'Contrôles consécutifs à la réparation',
         ligne('Défaut non reproductible', ouiNon(c.ctrlDefaut))
@@ -338,7 +339,7 @@ function ptri(v, oblig) {
     + (oblig ? '' : bx(t === 'na') + '<i>N/A</i>') + '</span>';
 }
 // rubriques obligatoires : OUI ou NON seulement
-var CT_OBLIG = ['videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
+var CT_OBLIG = ['videoCad','videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
 // une ligne : texte à gauche, OUI / NON / N/A à droite
 function pli(v, txt, cls, st, oblig) {
   return '<div class="' + (cls || 'pchk') + ' ptr"' + (st ? ' style="' + st + '"' : '') + '><span class="ptxt">' + txt + '</span>' + ptri(v, oblig) + '</div>';
@@ -491,7 +492,8 @@ function feuilleA4(c) {
   + '<div class="plb">OPÉRATIONS COMPLÉMENTAIRES <span class="pex">— cocher et préciser</span></div>'
   + '<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:5px">' + ops + '</div>'
   + '<div class="plb">DESCRIPTION DÉTAILLÉE DES TRAVAUX <span class="pex">— cheminement complet, dans l\'ordre des opérations</span></div>'
-  + '<div class="pw" style="flex:1">' + (c.travaux ? esc(c.travaux).replace(/\n/g,'<br>') : '') + '</div></div></div>'
+  + '<div class="pw" style="flex:1">' + (c.travaux ? esc(c.travaux).replace(/\n/g,'<br>') : '') + '</div>'
+  + pli(c.videoCad, 'Vidéo CàD de la pièce d\'origine (causant le défaut)', 'pchk', 'margin:5px 0 0', 1) + '</div></div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Contrôles consécutifs à la réparation</div>'

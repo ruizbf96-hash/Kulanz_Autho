@@ -11,10 +11,10 @@ var TECH_CONDITIONS = ['À froid','À chaud','Au démarrage','En roulant','À l\
   'Au freinage','En virage','Sur route dégradée','Sous la pluie','Intermittent','Permanent'];
 
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
-var TECH_TRI = ['videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+var TECH_TRI = ['videoCad','videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
   'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
 // rubriques obligatoires : OUI ou NON seulement (pas de N/A)
-var TECH_OBLIG = ['videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
+var TECH_OBLIG = ['videoCad','videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
 function techNormTri(d) {
   if (!d) return d;
   TECH_OBLIG.forEach(function(k) { if (d[k] === 'na') d[k] = null; });
@@ -33,7 +33,7 @@ function techVide() {
     cause:'', refPiece:'', nature:[], constat:[], videoPiece:false,
     dgIdeal:false, dgIdealNum:'', codeDommage:'',
     deposes:'', adaptation:false, adaptationTxt:'', purge:false, purgeTxt:'',
-    codage:false, codageTxt:'', etalonnage:false, etalonnageTxt:'', travaux:'',
+    codage:false, codageTxt:'', etalonnage:false, etalonnageTxt:'', travaux:'', videoCad:null,
     ctrlDefaut:false, ctrlMemoire:false, ctrlEssai:false, ctrlAdas:false, adasSO:false,
     cOr:false, cProto:false, cTpi:false, cVideoPiece:false, cServiceCam:false, cMagasin:false,
     codeFab:'', sigTechNom:'', sigTechIni:'', sigMecaNom:'', sigMecaIni:'', sigChefNom:'', sigChefIni:'',
@@ -56,7 +56,7 @@ var TECH_CHAMPS = {
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','codeDommage','sigTechNom','sigTechIni'],
   trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
-         'etalonnage','etalonnageTxt','travaux','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
+         'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
          'sigMecaNom','sigMecaIni'],
   ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom','sigChefIni']
 };
@@ -277,7 +277,8 @@ function techFormHTML() {
           return '<div class="t-op">' + tChk(o[0], o[1]) + tInp(o[0]+'Txt', o[2]) + '</div>'; }).join('')
       + '</div>'
       + tLb('Description détaillée des travaux','— cheminement complet, dans l\'ordre des opérations')
-      + tTa('travaux','',7));
+      + tTa('travaux','',7)
+      + tChk('videoCad','Vidéo CàD de la pièce d\'origine (causant le défaut)',1));
 
   E[7] = tEtape(7, 'Contrôles consécutifs à la réparation',
       tChk('ctrlDefaut','Défaut non reproductible, testé dans les conditions relevées à l\'étape 1',1)
@@ -499,6 +500,7 @@ function techManques() {
     if (!(d.nature || []).length) m.push('Nature du défaut');
   } else if (P.k === 'trav') {
     if (vide('travaux')) m.push('Description détaillée des travaux');
+    if (!rep('videoCad')) m.push('Vidéo CàD de la pièce d\'origine');
     if (!rep('ctrlDefaut'))  m.push('Défaut non reproductible');
     if (!rep('ctrlMemoire')) m.push('Mémoire effacée puis relue');
     if (!rep('ctrlEssai'))   m.push('Essai routier');
