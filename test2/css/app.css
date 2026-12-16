@@ -1344,3 +1344,21 @@ button.h-logo:hover{opacity:.75}
 
 /* liste : réclamation client à droite du véhicule */
 .ct-plainte{font-size:12.5px;color:var(--ink);line-height:1.35;font-style:italic}
+
+/* 3 types de feuille : TPI / Action rappel / standard */
+.t-c{padding:0 12px}
+.t-c.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
+.t-choix{flex-wrap:wrap}
+.t-drt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.t-drt .t-q{flex:1;min-width:260px;margin:0}
+.t-type{margin-top:12px;padding:8px 12px;border-radius:8px;font-size:13px;background:#F3F1EC;border:1px solid var(--line)}
+.t-type-tpi{background:#EEF3FF;border-color:#A9BDF5;color:#1D3E9E}
+.t-type-rappel{background:#FFF2E5;border-color:#F2BE8A;color:#8A4A0B}
+.t-km{margin:4px 0 10px}
+.ct-type{display:inline-block;font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:20px;background:#F3F1EC;color:#55503F;border:1px solid var(--line)}
+.ct-type-tpi{background:#EEF3FF;color:#1D3E9E;border-color:#A9BDF5}
+.ct-type-rappel{background:#FFF2E5;color:#8A4A0B;border-color:#F2BE8A}
+.ct-sigw{padding:6px 12px}
+.ct-suppr-w{display:flex;justify-content:flex-end;margin:18px 0 4px}
+.ct-suppr{font:700 13px/1 system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:1.5px solid #C0392B;background:#fff;color:#C0392B;cursor:pointer}
+.ct-suppr:hover{background:#C0392B;color:#fff}

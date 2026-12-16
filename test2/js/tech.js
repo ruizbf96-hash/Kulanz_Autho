@@ -11,7 +11,7 @@ var TECH_CONDITIONS = ['À froid','À chaud','Au démarrage','En roulant','À l\
   'Au freinage','En virage','Sur route dégradée','Sous la pluie','Intermittent','Permanent'];
 
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
-var TECH_TRI = ['videoCad','videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+var TECH_TRI = ['videoCad','videoDefaut','protocole','td1','tpi','rappel','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
   'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
 // rubriques obligatoires : OUI ou NON seulement (pas de N/A)
 var TECH_OBLIG = ['videoCad','videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
@@ -28,6 +28,9 @@ function techVide() {
     or:'', vin:'', technicien:'', site:'',
     plainte:'', reproduit:null, conditions:[], conditionsTxt:'',
     videoDefaut:false, protocole:false, td1:false, tpi:false, tpiNum:'',
+    rappel:null, drt:null, drtNum:'',
+    tpiConstate:null, tpiApplicable:null, tpiType:null, svm:'', versionAvant:'', versionApres:'',
+    rappelProbleme:'', kmInitial:'', kmFinal:'',
     codes:[{c:'',l:''},{c:'',l:''},{c:'',l:''}], valeurs:'',
     planLance:null, planAbouti:null, tests:'', causes:'',
     cause:'', refPiece:'', nature:[], constat:[], videoPiece:false,
@@ -53,12 +56,36 @@ var TECH_PARTIES = [
 ];
 var TECH_CHAMPS = {
   diag: ['plainte','reproduit','conditions','conditionsTxt','videoDefaut','protocole','td1','tpi','tpiNum',
+         'rappel','drt','drtNum','tpiConstate','tpiApplicable','tpiType','rappelProbleme',
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','codeDommage','sigTechNom','sigTechIni'],
-  trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
+  trav: ['tpiType','codes','svm','versionAvant','versionApres','kmInitial','kmFinal','deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
          'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
          'sigMecaNom','sigMecaIni'],
   ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom','sigChefIni']
+};
+/* ---------- 3 types de feuille ------------------------------
+   Le choix se fait à l'étape 2 :
+   - TPI cochée          → feuille TPI (évaluation, puis mise à jour ou réparation)
+   - Action rappel cochée → feuille Action rappel (problème constaté, travaux additionnels)
+   - sinon               → feuille standard (diagnostic complet, étapes 1 à 8)
+   Les étapes de chaque partie suivent le type ; la numérotation aussi. */
+var TECH_ETAPES = {
+  std:    { diag: [1, 2, 3, 4, 5],  trav: [6, 7],    ctrl: [8] },
+  tpi:    { diag: [1, 2, 'T'],      trav: ['TT', 7], ctrl: [8] },
+  rappel: { diag: [1, 2, 'A'],      trav: ['W', 7],  ctrl: [8] }
+};
+function techEtapes(k, d) { return TECH_ETAPES[typeFeuille(d || TQ.d || {})][k]; }
+// numéro affiché de chaque étape (1, 2, 3… dans l'ordre de la feuille)
+function techNumeros(d) {
+  var t = TECH_ETAPES[typeFeuille(d || TQ.d || {})], seq = t.diag.concat(t.trav, t.ctrl), n = {};
+  seq.forEach(function(e, i) { n[e] = i + 1; });
+  return n;
+}
+var TECH_SIG_TITRE = {
+  diag: 'Fin du diagnostic — nom et initiales du technicien',
+  trav: 'Fin des travaux — nom et initiales du mécanicien',
+  ctrl: 'Contrôle final — nom et initiales du chef d\'atelier'
 };
 function techPartie() { var d = TQ.d || {}; return TECH_PARTIES[Math.min(3, Math.max(1, +d.partie || 1)) - 1]; }
 function techPartieFaite(k) { var p = (TQ.d && TQ.d.parties) || {}; return !!(p[k] && p[k].le); }
@@ -157,6 +184,11 @@ function tChk(k, txt, req) {
     + '<span class="t-seg"><button type="button" class="t-y" data-tv="' + k + '" data-v="oui">OUI</button>'
     + '<button type="button" class="t-n" data-tv="' + k + '" data-v="non">NON</button>'
     + (req === 1 ? '' : '<button type="button" class="t-na" data-tv="' + k + '" data-v="na">N/A</button>') + '</span></div>';
+}
+function tChoix(k, txt, opts) {
+  return '<div class="t-q t-choix"><span class="t-qt">' + txt + ' <b class="t-oblig">*</b></span><span class="t-seg">'
+    + opts.map(function(o) { return '<button type="button" class="t-c" data-tv="' + k + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('')
+    + '</span></div>';
 }
 function tChips(k, list) {
   return '<div class="t-chips">' + list.map(function(o) {
@@ -292,19 +324,58 @@ function techFormHTML() {
       + tLb('Conditions d\'apparition') + tChips('conditions', TECH_CONDITIONS)
       + tTa('conditionsTxt','Précisions : vitesse, température, sollicitation…',2));
 
+  var TYPE = typeFeuille(d), NUM = techNumeros(d);
   E[2] = tEtape(2, 'Contrôles préalables à toute dépose',
       '<div class="t-grid2">'
       + tChk('videoDefaut','Vidéo du défaut réalisée',1) + tChk('protocole','Protocole effectué',1)
-      + tChk('td1','Contrôle du TD1 via ODIS',1) + tChk('tpi','Recherche TPI / action technique')
-      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px'));
+      + tChk('td1','Contrôle du TD1 via ODIS',1) + '<div></div>'
+      + tChk('tpi','TPI — recherche TPI / action technique')
+      + tChk('rappel','Action rappel — travaux additionnels suite à l\'action')
+      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px')
+      + '<div class="t-drt">' + tQ('DRT / IOAR nécessaire <b class="t-oblig">*</b>','drt')
+      + '<span id="t-drtnum" class="t-hide">' + tInp('drtNum','N° DRT / IOAR','260px') + '</span></div>'
+      + '<div class="t-type t-type-' + TYPE + '">Type de feuille : <b>'
+      + { std: 'Standard — diagnostic complet', tpi: 'TPI — évaluation, puis mise à jour ou réparation', rappel: 'Action rappel — travaux additionnels' }[TYPE]
+      + '</b></div>');
 
-  E[3] = tEtape(3, 'Relevé du système de diagnostic',
-      tLb('Codes défaut mémorisés','— laisser vide si aucun')
-      + [0,1,2].map(function(i) {
+  var CHOIX_TPI = tChoix('tpiType', 'La TPI est de type', [['maj', 'Mise à jour (MAJ)'], ['rep', 'Réparation']]);
+  var CODES = [0,1,2].map(function(i) {
           return '<div class="t-code"><span>' + (i+1) + '</span>'
             + '<input class="t-fld" data-tcode="' + i + '" data-f="c" placeholder="Code">'
             + '<input class="t-fld" data-tcode="' + i + '" data-f="l" placeholder="Description">'
-            + '</div>'; }).join('')
+            + '</div>'; }).join('');
+  var OPS = '<div class="t-ops">'
+      + [['adaptation','Adaptation','Laquelle'],['purge','Purge','Quel système'],
+         ['codage','Codage','Lequel'],['etalonnage','Étalonnage','Lequel']].map(function(o) {
+          return '<div class="t-op">' + tChk(o[0], o[1]) + tInp(o[0]+'Txt', o[2]) + '</div>'; }).join('')
+      + '</div>';
+  // feuille TPI
+  E.T = tEtape('§', 'Évaluation de la TPI',
+      tQ('La plainte client a été constatée','tpiConstate')
+      + tQ('La TPI est applicable selon sa description','tpiApplicable')
+      + CHOIX_TPI);
+  E.TT = tEtape('§', 'Travaux TPI' + (d.tpiType === 'maj' ? ' — mise à jour' : d.tpiType === 'rep' ? ' — réparation' : ''),
+      CHOIX_TPI
+      + (d.tpiType === 'maj'
+        ? '<div class="t-grid3">'
+          + '<div>' + tLb('Code SVM') + tInp('svm','') + '</div>'
+          + '<div>' + tLb('Version du calculateur concerné') + tInp('versionAvant','') + '</div>'
+          + '<div>' + tLb('Nouvelle version') + tInp('versionApres','') + '</div></div>'
+        : d.tpiType === 'rep'
+        ? tLb('Codes défaut','— si applicable') + CODES
+          + tLb('Éléments déposés','— ex. : filtre à air → tuyau d\'admission → boîtier papillon') + tTa('deposes','',2)
+          + tLb('Description des travaux','— cheminement complet, dans l\'ordre des opérations') + tTa('travaux','',6)
+          + tLb('Opérations complémentaires') + OPS
+        : '<div class="t-warn">Choisissez le type de TPI : mise à jour ou réparation.</div>'));
+  // feuille Action rappel
+  E.A = tEtape('§', 'Action rappel — problème constaté',
+      tLb('Problème constaté','— texte libre') + tTa('rappelProbleme','',5));
+  E.W = tEtape('§', 'Travaux additionnels suite à l\'action rappel',
+      tLb('Description des travaux','— texte libre') + tTa('travaux','',7));
+
+  E[3] = tEtape(3, 'Relevé du système de diagnostic',
+      tLb('Codes défaut mémorisés','— laisser vide si aucun')
+      + CODES
       + tLb('Valeurs mesurées et blocs de valeurs','— ex. : tension d\'alimentation, résistance mesurée, pression')
       + tTa('valeurs','',3));
 
@@ -339,18 +410,13 @@ function techFormHTML() {
           + '<input class="t-fld" data-tk="dgIdealNum" placeholder="N° de la DG IDEAL (ex. SKODA-2114-NS-DXDB)">'
           + '<button type="button" class="t-btn" onclick="techOuvrirFicheDGI()">📄 Ouvrir la fiche</button>'
         + '</div>'
-      + '</div>'
-      + tSig(TECH_PARTIES[0], 'Fin du diagnostic — nom et initiales du technicien'));
+      + '</div>');
 
   E[6] = tEtape(6, 'Travaux de réparation effectués',
       tLb('Éléments déposés','— ex. : filtre à air → tuyau d\'admission → boîtier papillon')
       + tTa('deposes','',2)
       + tLb('Opérations complémentaires')
-      + '<div class="t-ops">'
-      + [['adaptation','Adaptation','Laquelle'],['purge','Purge','Quel système'],
-         ['codage','Codage','Lequel'],['etalonnage','Étalonnage','Lequel']].map(function(o) {
-          return '<div class="t-op">' + tChk(o[0], o[1]) + tInp(o[0]+'Txt', o[2]) + '</div>'; }).join('')
-      + '</div>'
+      + OPS
       + tLb('Description détaillée des travaux','— cheminement complet, dans l\'ordre des opérations')
       + tTa('travaux','',7)
       + tChk('videoCad','Vidéo CàD de la pièce d\'origine (causant le défaut)',1));
@@ -359,9 +425,11 @@ function techFormHTML() {
       tChk('ctrlDefaut','Défaut non reproductible, testé dans les conditions relevées à l\'étape 1',1)
       + tChk('ctrlMemoire','Mémoire de défauts effacée puis relue : aucun code présent',1)
       + tChk('ctrlEssai','Essai routier effectué',1)
+      + '<div class="t-grid2 t-km">'
+      + '<div>' + tLb('Kilométrage initial') + tInp('kmInitial','km au départ de l\'essai') + '</div>'
+      + '<div>' + tLb('Kilométrage final') + tInp('kmFinal','km au retour') + '</div></div>'
       + '<div class="t-warn">Calibrage ADAS et/ou géométrie au banc : le rapport comportant le n° de châssis est obligatoire.</div>'
-      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',2)
-      + tSig(TECH_PARTIES[1], 'Fin des travaux — nom et initiales du mécanicien'));
+      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',2));
 
   E[8] = tEtape(8, 'Contrôle final — clôture du dossier',
       '<div class="t-grid2">'
@@ -369,8 +437,7 @@ function techFormHTML() {
       + tChk('cProto','Protocole en statut « Terminé »',1) + tChk('cServiceCam','Vidéos et CàD sur ServiceCam')
       + tChk('cTpi','TPI imprimée et jointe au dossier') + tChk('cMagasin','Pièce restituée au magasin')
       + '</div>'
-      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant') + tInp('codeFab','') + '</div>'
-      + tSig(TECH_PARTIES[2], 'Contrôle final — nom et initiales du chef d\'atelier'), 1);
+      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant') + tInp('codeFab','') + '</div>', 1);
 
   // bandeau des 3 parties : un clic n'ouvre que la partie choisie
   var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
@@ -396,7 +463,9 @@ function techFormHTML() {
         + '</select></div>'
     + '</div>'
     + (P.n > 1 ? '<div class="t-repris"><b>Dossier repris</b>'
-        + (d.cause ? '<div><span>Cause retenue :</span> ' + esc(d.cause) + '</div>' : '<div class="t-warn" style="margin:6px 0 0">Partie Diagnostic pas encore enregistrée.</div>')
+        + (techPartieFaite('diag') || d.cause || d.rappelProbleme || d.tpiNum
+            ? '<div><span>' + (TYPE === 'tpi' ? 'TPI' : TYPE === 'rappel' ? 'Action rappel' : 'Cause retenue') + ' :</span> ' + esc(ctResume(d)) + '</div>'
+            : '<div class="t-warn" style="margin:6px 0 0">Partie Diagnostic pas encore enregistrée.</div>')
         + (P.n > 2 && d.travaux ? '<div><span>Travaux :</span> ' + esc(String(d.travaux).slice(0, 220)) + (String(d.travaux).length > 220 ? '…' : '') + '</div>' : '')
         + '</div>' : '')
     + '</div></section>';
@@ -409,7 +478,9 @@ function techFormHTML() {
     + bandeau + (TQ.edition ? '' : reprise)
     + '<div class="t-zone t-z-' + P.k + '"><div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
     + ident
-    + P.etapes.map(function(n) { return E[n]; }).join('') + '</div>'
+    + techEtapes(P.k, d).map(function(n) {
+        return (E[n] || '').replace(/(<span class="t-en[^"]*">)[^<]*(<\/span>)/, '$1' + NUM[n] + '$2'); }).join('')
+    + tSig(P, TECH_SIG_TITRE[P.k]) + '</div>'
     + '<div class="t-actions">'
     + (faite ? '<div class="t-manque t-ok" style="margin-bottom:8px">✔ Partie déjà enregistrée par ' + esc(pp[P.k].par || '')
         + ' le ' + techDateCourte(pp[P.k].le) + ' — un nouvel enregistrement la met à jour.</div>' : '')
@@ -439,9 +510,14 @@ function brancherForm() {
   [].forEach.call(document.querySelectorAll('[data-tv]'), function(b) {
     b.classList.toggle('on', d[b.dataset.tv] === b.dataset.v);
     b.onclick = function() {
-      d[b.dataset.tv] = (d[b.dataset.tv] === b.dataset.v) ? null : b.dataset.v;
-      if (b.dataset.tv === 'ctrlAdas') d.adasSO = d.ctrlAdas === 'na';
-      techSauveBrouillon(); brancherForm();
+      var k = b.dataset.tv, avant = typeFeuille(d), tt = d.tpiType;
+      d[k] = (d[k] === b.dataset.v) ? null : b.dataset.v;
+      if (k === 'ctrlAdas') d.adasSO = d.ctrlAdas === 'na';
+      // TPI et Action rappel : un seul type de feuille à la fois
+      if (k === 'tpi' && d.tpi === 'oui' && triV(d.rappel) === 'oui') { d.rappel = 'non'; toast('Action rappel décochée : la feuille passe en type TPI'); }
+      if (k === 'rappel' && d.rappel === 'oui' && triV(d.tpi) === 'oui') { d.tpi = 'non'; toast('TPI décochée : la feuille passe en type Action rappel'); }
+      techSauveBrouillon();
+      if (typeFeuille(d) !== avant || d.tpiType !== tt) renderTechCorps(); else brancherForm();
     };
   });
   [].forEach.call(document.querySelectorAll('[data-tc]'), function(b) {
@@ -476,6 +552,7 @@ function brancherForm() {
     el.maxLength = 6; el.style.textTransform = 'uppercase';
     el.oninput = function() { d[el.dataset.tk] = el.value.toUpperCase(); techSauveBrouillon(); };
   });
+  var dn = ge('t-drtnum'); if (dn) dn.classList.toggle('t-hide', d.drt !== 'oui');
   var ab = ge('t-abouti'); if (ab) ab.classList.toggle('t-hide', d.planLance !== 'oui');
   var ca = ge('t-causes'); if (ca) ca.classList.toggle('t-hide', !(d.planLance === 'non' || d.planAbouti === 'non'));
   techMajManques();
@@ -558,7 +635,7 @@ function techReinit() {
 
 /* ---------- contrôle de complétude -------------------------- */
 function techManques() {
-  var d = TQ.d, P = techPartie(), m = [];
+  var d = TQ.d, P = techPartie(), m = [], T = typeFeuille(d);
   function vide(k) { return !String(d[k] == null ? '' : d[k]).trim(); }
   function rep(k) { return d[k] === 'oui' || d[k] === 'non' || d[k] === true; }
   if (vide('or'))  m.push('N° d\'OR');
@@ -569,17 +646,43 @@ function techManques() {
     if (!rep('videoDefaut')) m.push('Vidéo du défaut');
     if (!rep('protocole'))  m.push('Protocole effectué');
     if (!rep('td1'))        m.push('Contrôle du TD1 via ODIS');
-    if (vide('tests')) m.push('Description de la recherche de panne');
-    if ((d.planLance === 'non' || d.planAbouti === 'non') && vide('causes'))
-      m.push('Causes envisagées et motifs d\'exclusion');
-    if (vide('cause')) m.push('Cause du défaut retenue');
-    if (!(d.nature || []).length) m.push('Nature du défaut');
+    if (!rep('drt')) m.push('DRT / IOAR nécessaire : OUI ou NON');
+    else if (d.drt === 'oui' && vide('drtNum')) m.push('N° DRT / IOAR');
+    if (T === 'tpi') {
+      if (vide('tpiNum')) m.push('N° de TPI');
+      if (!rep('tpiConstate')) m.push('Plainte client constatée');
+      if (!rep('tpiApplicable')) m.push('TPI applicable selon sa description');
+      if (!d.tpiType) m.push('Type de TPI : mise à jour ou réparation');
+    } else if (T === 'rappel') {
+      if (vide('rappelProbleme')) m.push('Problème constaté');
+    } else {
+      if (vide('tests')) m.push('Description de la recherche de panne');
+      if ((d.planLance === 'non' || d.planAbouti === 'non') && vide('causes'))
+        m.push('Causes envisagées et motifs d\'exclusion');
+      if (vide('cause')) m.push('Cause du défaut retenue');
+      if (!(d.nature || []).length) m.push('Nature du défaut');
+    }
   } else if (P.k === 'trav') {
-    if (vide('travaux')) m.push('Description détaillée des travaux');
-    if (!rep('videoCad')) m.push('Vidéo CàD de la pièce d\'origine');
+    if (T === 'tpi') {
+      if (!d.tpiType) m.push('Type de TPI : mise à jour ou réparation');
+      else if (d.tpiType === 'maj') {
+        if (vide('svm')) m.push('Code SVM');
+        if (vide('versionAvant')) m.push('Version du calculateur concerné');
+        if (vide('versionApres')) m.push('Nouvelle version');
+      } else if (vide('travaux')) m.push('Description des travaux');
+    } else if (T === 'rappel') {
+      if (vide('travaux')) m.push('Description des travaux');
+    } else {
+      if (vide('travaux')) m.push('Description détaillée des travaux');
+      if (!rep('videoCad')) m.push('Vidéo CàD de la pièce d\'origine');
+    }
     if (!rep('ctrlDefaut'))  m.push('Défaut non reproductible');
     if (!rep('ctrlMemoire')) m.push('Mémoire effacée puis relue');
     if (!rep('ctrlEssai'))   m.push('Essai routier');
+    if (d.ctrlEssai === 'oui') {
+      if (vide('kmInitial')) m.push('Kilométrage initial');
+      if (vide('kmFinal'))   m.push('Kilométrage final');
+    }
     if (!d.ctrlAdas) m.push('Calibrage ADAS : OUI, NON ou N/A');
   } else {
     if (!rep('cOr'))    m.push('OR complet');
@@ -612,7 +715,7 @@ function techCle() {
 // Modèle officiel « Commentaire technicien — guide de diagnostic » (PDF recto-verso A4)
 var TECH_FEUILLE_VIERGE = 'img/feuille-commentaire-technicien.pdf';
 function techImprimerVierge() {
-  var w = window.open(TECH_FEUILLE_VIERGE + '?v=3', '_blank');
+  var w = window.open(TECH_FEUILLE_VIERGE + '?v=4', '_blank');
   if (!w) { toast('⚠ Autorisez les fenêtres pop-up pour ouvrir la feuille'); return; }
   toast('🖨 Feuille vierge ouverte : imprimez-la en recto-verso (Ctrl + P)');
 }

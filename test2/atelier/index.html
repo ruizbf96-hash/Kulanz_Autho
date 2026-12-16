@@ -29,6 +29,7 @@
 <meta name="apple-mobile-web-app-title" content="Commentaire">
 <link rel="manifest" href="./manifest.json">
 <script src="./lib/qrcode.js"></script>
+<script src="../js/feuille-a4.js"></script>
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Commentaire technicien — GEA</title>
 <style>
@@ -194,6 +195,10 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 
 /* ---------- vue impression A4 ---------- */
 #print{display:none}
+.seg button.c{flex:1;font-size:13px;padding:0 8px}
+.seg button.c[aria-pressed="true"]{background:#1D4ED8;border-color:#1D4ED8}
+.note.type-tpi{border-color:#A9BDF5;background:#EEF3FF}
+.note.type-rappel{border-color:#F2BE8A;background:#FFF2E5}
 @media print{
   @page{size:A4;margin:0}
   .app,.foot,.sheet,.toast{display:none!important}
@@ -325,7 +330,7 @@ function toast(msg, ms = 2600){
 /* ---------- stockage des dossiers --------------------------- */
 function loadAll(){ try { return (JSON.parse(localStorage.getItem(LS)) || []).map(normTri); } catch(e){ return []; } }
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
-const TRI = ['videoCad','videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
+const TRI = ['videoCad','videoDefaut','protocole','td1','tpi','rappel','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
   'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
 // rubriques obligatoires : OUI ou NON seulement (pas de N/A)
 const OBLIG = ['videoCad','videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
@@ -348,6 +353,9 @@ function blank(){
     or:'', vin:'', technicien: localStorage.getItem(LSME) || '', site: localStorage.getItem(LSSITE) || '',
     plainte:'', reproduit:null, conditions:[], conditionsTxt:'',
     videoDefaut:null, protocole:null, td1:null, tpi:null, tpiNum:'',
+    rappel:null, drt:null, drtNum:'',
+    tpiConstate:null, tpiApplicable:null, tpiType:null, svm:'', versionAvant:'', versionApres:'',
+    rappelProbleme:'', kmInitial:'', kmFinal:'',
     codes:[{c:'',l:''},{c:'',l:''},{c:'',l:''}], valeurs:'',
     planLance:null, planAbouti:null, tests:'', causes:'',
     cause:'', refPiece:'', nature:[], constat:[], videoPiece:null,
@@ -370,16 +378,29 @@ function blank(){
    enregistrée à part, sous le même n° d'OR : la TeamGarantie
    retrouve la feuille complète. Un QR code ouvre la partie
    suivante sur le téléphone de la personne suivante.        */
+/* 3 types de feuille, choisis à l'étape 2 :
+   TPI cochée → feuille TPI · Action rappel cochée → feuille Action rappel · sinon standard.
+   Étapes propres : 11 évaluation TPI, 12 travaux TPI, 13 problème constaté, 14 travaux additionnels. */
+const typeDe = d => { d = d || {}; return triV(d.tpi) === 'oui' ? 'tpi' : triV(d.rappel) === 'oui' ? 'rappel' : 'std'; };
+const TYPE_NOM = { std:'Standard — diagnostic complet', tpi:'TPI — évaluation, puis mise à jour ou réparation', rappel:'Action rappel — travaux additionnels' };
+const ETAPES = {
+  std:    { diag:[1,2,3,4,5], trav:[6,7],  ctrl:[8] },
+  tpi:    { diag:[1,2,11],    trav:[12,7], ctrl:[8] },
+  rappel: { diag:[1,2,13],    trav:[14,7], ctrl:[8] }
+};
+// numéro affiché d'une étape : sa place dans la feuille (1, 2, 3…)
+const numero = (s, d) => { const e = ETAPES[typeDe(d || D)]; return e.diag.concat(e.trav, e.ctrl).indexOf(s) + 1; };
 const PARTIES = [
-  { n:1, k:'diag', t:'Diagnostic',           qui:'Technicien diagnostic', steps:[1,2,3,4,5] },
-  { n:2, k:'trav', t:'Travaux / Réparation', qui:'Mécanicien',            steps:[6,7] },
-  { n:3, k:'ctrl', t:'Contrôle final',       qui:'Chef d\'atelier',       steps:[8] }
+  { n:1, k:'diag', t:'Diagnostic',           qui:'Technicien diagnostic', get steps(){ return ETAPES[typeDe(D)].diag; } },
+  { n:2, k:'trav', t:'Travaux / Réparation', qui:'Mécanicien',            get steps(){ return ETAPES[typeDe(D)].trav; } },
+  { n:3, k:'ctrl', t:'Contrôle final',       qui:'Chef d\'atelier',       get steps(){ return ETAPES[typeDe(D)].ctrl; } }
 ];
 const CHAMPS = {
   diag: ['plainte','reproduit','conditions','conditionsTxt','videoDefaut','protocole','td1','tpi','tpiNum',
+         'rappel','drt','drtNum','tpiConstate','tpiApplicable','tpiType','rappelProbleme',
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','sigTechNom'],
-  trav: ['deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
+  trav: ['tpiType','codes','svm','versionAvant','versionApres','kmInitial','kmFinal','deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
          'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','sigMecaNom'],
   ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom']
 };
@@ -472,6 +493,12 @@ function chk(k, txt, sub, req){
       ${req === 1 ? '' : `<button type="button" class="na" data-k="${k}" data-v="na" aria-pressed="false">N/A</button>`}
     </div></div>`;
 }
+// choix entre plusieurs valeurs (ex. : TPI de type mise à jour / réparation)
+function choix(k, txt, opts){
+  return `<div class="q tri req"><div class="q-t">${txt} <b class="oblig">*</b></div>
+    <div class="seg" data-seg="${k}">${opts.map(([v, l]) =>
+      `<button type="button" class="c" data-k="${k}" data-v="${v}" aria-pressed="false">${l}</button>`).join('')}</div></div>`;
+}
 function chips(k, list){
   return `<div class="chips">${list.map(o =>
     `<button type="button" class="chip" data-chip="${k}" data-v="${esc(o)}" aria-pressed="false">${esc(o)}</button>`
@@ -506,9 +533,14 @@ const STEPS = [
       ${chk('videoDefaut','Vidéo du défaut réalisée','N° de châssis visible, plaque d\'immatriculation masquée. Déposée sur ServiceCam, contrôlée par la garantie sur ELSA Pro.',1)}
       ${chk('protocole','Protocole effectué',null,1)}
       ${chk('td1','Contrôle du TD1 via ODIS',null,1)}
-      ${chk('tpi','Recherche TPI / action technique effectuée')}
+      ${chk('tpi','TPI — recherche TPI / action technique')}
+      ${chk('rappel','Action rappel','Travaux additionnels suite à l\'action')}
       <div class="lb">N° de TPI <span class="ex">— laisser vide si aucune</span></div>
-      ${inp('tpiNum','N° de la TPI ou de l\'action technique')}` },
+      ${inp('tpiNum','N° de la TPI ou de l\'action technique')}
+      <div style="height:12px"></div>
+      ${q('DRT / IOAR nécessaire <b class="oblig">*</b>','drt')}
+      <div data-dep="drt" class="hide" style="margin:-4px 0 11px">${inp('drtNum','N° DRT / IOAR')}</div>
+      <div class="note type-${typeDe(D)}" style="margin-top:12px"><b>Type de feuille</b>${TYPE_NOM[typeDe(D)]}</div>` },
 
   { n:3, t:'Relevé du système de diagnostic',
     html: () => `
@@ -582,10 +614,56 @@ const STEPS = [
       ${chk('ctrlDefaut','Défaut non reproductible','Testé dans les conditions d\'apparition relevées à l\'étape 1',1)}
       ${chk('ctrlMemoire','Mémoire de défauts effacée puis relue','Aucun code présent',1)}
       ${chk('ctrlEssai','Essai routier effectué',null,1)}
+      <div data-dep="ctrlEssai" class="hide" style="margin:-4px 0 11px"><div class="row">${inp('kmInitial','Km initial','number')}${inp('kmFinal','Km final','number')}</div></div>
       <div class="note warn"><b>Calibrage ADAS et/ou géométrie au banc</b>
         Si l'intervention en comporte un, le rapport comportant le n° de châssis est obligatoire et doit être joint au dossier.</div>
       ${chk('ctrlAdas','Rapport de calibrage joint au dossier','N/A si aucun calibrage sur cette intervention',2)}
       ${sigBloc('Meca', 'Fin des travaux — nom et signature du mécanicien', 'Nom du mécanicien')}` },
+
+  { n:11, t:'Évaluation de la TPI',
+    html: () => `
+      <div class="hint">La TPI doit correspondre à la plainte client et s'appliquer au véhicule selon sa description.</div>
+      ${q('La plainte client a été constatée','tpiConstate')}
+      ${q('La TPI est applicable selon sa description','tpiApplicable')}
+      ${choix('tpiType','La TPI est de type',[['maj','Mise à jour'],['rep','Réparation']])}
+      ${sigBloc('Tech', 'Fin du diagnostic — nom et signature du technicien', 'Nom du technicien')}` },
+
+  { n:12, t:'Travaux TPI',
+    html: () => `
+      ${choix('tpiType','La TPI est de type',[['maj','Mise à jour'],['rep','Réparation']])}
+      ${D.tpiType === 'maj' ? `
+      <div class="lb">Code SVM</div>${inp('svm','')}
+      <div class="lb">Version du calculateur concerné</div>${inp('versionAvant','')}
+      <div class="lb">Nouvelle version</div>${inp('versionApres','')}`
+      : D.tpiType === 'rep' ? `
+      <div class="lb">Codes défaut <span class="ex">— si applicable</span></div>
+      ${[0,1,2].map(i => `<div class="row" style="margin-bottom:9px">
+        <input class="fld" data-code="${i}" data-f="c" placeholder="Code" style="flex:0 0 38%" autocapitalize="characters" spellcheck="false">
+        <input class="fld" data-code="${i}" data-f="l" placeholder="Description" style="flex:1"></div>`).join('')}
+      <div class="lb">Éléments déposés</div>${ta('deposes','',3)}
+      <div class="lb">Description des travaux</div>${ta('travaux','',6,'travaux')}
+      <div class="lb">Opérations complémentaires</div>
+      ${chk('adaptation','Adaptation')}
+      <div data-dep="adaptation" class="hide" style="margin:-4px 0 11px">${inp('adaptationTxt','Laquelle')}</div>
+      ${chk('codage','Codage')}
+      <div data-dep="codage" class="hide" style="margin:-4px 0 11px">${inp('codageTxt','Lequel')}</div>
+      ${chk('purge','Purge')}
+      <div data-dep="purge" class="hide" style="margin:-4px 0 11px">${inp('purgeTxt','Quel système')}</div>
+      ${chk('etalonnage','Étalonnage')}
+      <div data-dep="etalonnage" class="hide" style="margin:-4px 0 11px">${inp('etalonnageTxt','Lequel')}</div>`
+      : `<div class="note warn"><b>Type de TPI</b>Choisissez : mise à jour ou réparation.</div>`}` },
+
+  { n:13, t:'Action rappel — problème constaté',
+    html: () => `
+      <div class="hint">Travaux additionnels suite à l'action rappel : décrire le problème constaté.</div>
+      <div class="lb">Problème constaté</div>
+      ${ta('rappelProbleme','',5)}
+      ${sigBloc('Tech', 'Fin du diagnostic — nom et signature du technicien', 'Nom du technicien')}` },
+
+  { n:14, t:'Travaux additionnels suite à l\'action rappel',
+    html: () => `
+      <div class="lb">Description des travaux</div>
+      ${ta('travaux','',8,'travaux')}` },
 
   { n:8, t:'Clôture du dossier', last:1,
     html: () => `
@@ -604,10 +682,11 @@ const STEPS = [
 /* ---------- contrôles de complétude ------------------------- */
 function missing(){ return manques(D, partie()); }
 function manques(D, P){
-  const m = [];
-  const add = (s, txt) => { if (P.steps.includes(s)) m.push({ s, txt }); };
+  const m = [], T = typeDe(D), E = ETAPES[T];
+  const add = (s, txt) => { if (E[P.k].includes(s)) m.push({ s, txt }); };
+  const fin = k => E[k][E[k].length - 1];
   // identification : sur la 1re étape de chaque partie
-  const s0 = P.steps[0];
+  const s0 = E[P.k][0];
   if (!D.or.trim()) m.push({ s:s0, txt:'N° d\'OR' });
   if (!D.vin.trim()) m.push({ s:s0, txt:'N° de châssis' });
   if (!(D.technicien || '').trim()) add(1,'Nom du technicien');
@@ -617,26 +696,48 @@ function manques(D, P){
   if (!repondu(D.videoDefaut)) add(2,'Vidéo du défaut');
   if (!repondu(D.protocole))   add(2,'Protocole effectué');
   if (!repondu(D.td1))         add(2,'Contrôle du TD1 via ODIS');
-  if (!D.tests.trim())      add(4,'Description de la recherche de panne');
-  if ((D.planLance === 'non' || D.planAbouti === 'non') && !D.causes.trim()) add(4,'Causes envisagées et motifs d\'exclusion');
-  if (!D.cause.trim())      add(5,'Cause du défaut retenue');
-  if (!D.nature.length)     add(5,'Nature du défaut');
-  if (!D.travaux.trim())    add(6,'Description détaillée des travaux');
-  if (!repondu(D.videoCad)) add(6,'Vidéo CàD de la pièce d\'origine');
+  if (!repondu(D.drt))         add(2,'DRT / IOAR nécessaire : OUI ou NON');
+  else if (D.drt === 'oui' && !(D.drtNum || '').trim()) add(2,'N° DRT / IOAR');
+  if (T === 'tpi') {
+    if (!(D.tpiNum || '').trim()) add(2,'N° de TPI');
+    if (!repondu(D.tpiConstate))   add(11,'Plainte client constatée');
+    if (!repondu(D.tpiApplicable)) add(11,'TPI applicable selon sa description');
+    if (!D.tpiType) { add(11,'Type de TPI : mise à jour ou réparation'); add(12,'Type de TPI : mise à jour ou réparation'); }
+    else if (D.tpiType === 'maj') {
+      if (!(D.svm || '').trim())          add(12,'Code SVM');
+      if (!(D.versionAvant || '').trim()) add(12,'Version du calculateur concerné');
+      if (!(D.versionApres || '').trim()) add(12,'Nouvelle version');
+    } else if (!D.travaux.trim()) add(12,'Description des travaux');
+  } else if (T === 'rappel') {
+    if (!(D.rappelProbleme || '').trim()) add(13,'Problème constaté');
+    if (!D.travaux.trim()) add(14,'Description des travaux');
+  } else {
+    if (!D.tests.trim())      add(4,'Description de la recherche de panne');
+    if ((D.planLance === 'non' || D.planAbouti === 'non') && !D.causes.trim()) add(4,'Causes envisagées et motifs d\'exclusion');
+    if (!D.cause.trim())      add(5,'Cause du défaut retenue');
+    if (!D.nature.length)     add(5,'Nature du défaut');
+    if (!D.travaux.trim())    add(6,'Description détaillée des travaux');
+    if (!repondu(D.videoCad)) add(6,'Vidéo CàD de la pièce d\'origine');
+  }
   if (!repondu(D.ctrlDefaut))  add(7,'Défaut non reproductible');
   if (!repondu(D.ctrlMemoire)) add(7,'Mémoire de défauts effacée puis relue');
   if (!repondu(D.ctrlEssai))   add(7,'Essai routier');
+  if (D.ctrlEssai === 'oui') {
+    if (!String(D.kmInitial || '').trim()) add(7,'Kilométrage initial');
+    if (!String(D.kmFinal || '').trim())   add(7,'Kilométrage final');
+  }
   if (!D.ctrlAdas) add(7,'Calibrage ADAS : OUI, NON ou N/A');
   if (!repondu(D.cOr))    add(8,'OR complet');
   if (!repondu(D.cProto)) add(8,'Protocole en statut « Terminé »');
   if (!D.codeFab.trim())    add(8,'Code fabricant');
-  if (!(D.sigTechNom || '').trim() || !D.sigTechImg) add(5,'Nom et signature du technicien');
-  if (!(D.sigMecaNom || '').trim() || !D.sigMecaImg) add(7,'Nom et signature du mécanicien');
+  if (!(D.sigTechNom || '').trim() || !D.sigTechImg) add(fin('diag'),'Nom et signature du technicien');
+  if (!(D.sigMecaNom || '').trim() || !D.sigMecaImg) add(fin('trav'),'Nom et signature du mécanicien');
   if (!(D.sigChefNom || '').trim() || !D.sigChefImg) add(8,'Nom et signature du chef d\'atelier');
   return m;
 }
 function pct(){
   const P = partie(), vide = blank(); vide.technicien = ''; vide.intervenant = ''; vide.partie = P.n;
+  vide.tpi = D.tpi; vide.rappel = D.rappel; vide.tpiType = D.tpiType; vide.ctrlEssai = D.ctrlEssai; vide.drt = D.drt;
   const tot = manques(vide, P).length || 1;
   return Math.round(100 * Math.max(0, tot - missing().length) / tot);
 }
@@ -654,7 +755,7 @@ function render(){
   if (step === 0){ renderList(scr, foot); return; }
   if (step === 9){ renderRecap(scr, foot); return; }
 
-  const S = STEPS[step - 1];
+  const S = STEPS.find(x => x.n === step) || STEPS[0];
   const P = partie(), iS = P.steps.indexOf(step);
   $('#title').textContent = `${P.n}. ${P.t}` + (P.steps.length > 1 ? ` · ${iS + 1}/${P.steps.length}` : '');
   const bandeau = `<div class="partie-b">${PARTIES.map(Q => `<button type="button" data-partie="${Q.n}" class="${Q.n === P.n ? 'on' : partieFaite(D, Q.k) ? 'ok' : ''}">${partieFaite(D, Q.k) && Q.n !== P.n ? '✔' : Q.n} ${Q.t}</button>`).join('')}</div>`;
@@ -664,7 +765,9 @@ function render(){
       <div style="font-size:15px;line-height:1.7"><b>OR</b> ${esc(D.or || '—')}<br><b>Châssis</b> ${esc(D.vin || '—')}
         ${D.technicien ? `<br><b>Diagnostic</b> ${esc(D.technicien)}` : ''}</div>
       ${!D.or || !D.vin ? `<div class="row" style="margin-top:9px">${inp('or','N° OR')}${inp('vin','N° de châssis (VIN)')}</div>` : ''}
-      ${D.cause ? `<div class="note" style="margin-top:10px"><b>Cause retenue au diagnostic</b>${nl(D.cause)}${D.refPiece ? '<br>Pièce : ' + esc(D.refPiece) : ''}</div>` : ''}
+      ${typeDe(D) === 'tpi' ? `<div class="note" style="margin-top:10px"><b>TPI ${esc(D.tpiNum || '')}</b>${D.tpiType === 'maj' ? 'Mise à jour' : D.tpiType === 'rep' ? 'Réparation' : 'Type à choisir'}</div>`
+        : typeDe(D) === 'rappel' ? `<div class="note" style="margin-top:10px"><b>Action rappel — problème constaté</b>${nl(D.rappelProbleme)}</div>`
+        : D.cause ? `<div class="note" style="margin-top:10px"><b>Cause retenue au diagnostic</b>${nl(D.cause)}${D.refPiece ? '<br>Pièce : ' + esc(D.refPiece) : ''}</div>` : ''}
       ${P.n === 3 && D.travaux ? `<div class="note" style="margin-top:10px"><b>Travaux effectués</b>${nl(D.travaux)}</div>` : ''}
     </div>` : step === 1 ? `
     <div class="stp">
@@ -681,7 +784,7 @@ function render(){
     </div>` : '';
 
   scr.innerHTML = bandeau + head + `<div class="stp">
-      <div class="stp-h"><div class="num${S.last?' k':''}">${S.n}</div><div class="stp-t">${S.t}</div></div>
+      <div class="stp-h"><div class="num${S.last?' k':''}">${numero(S.n)}</div><div class="stp-t">${S.t}</div></div>
       ${S.html()}
     </div>`;
   scr.scrollTop = 0; window.scrollTo(0,0);
@@ -763,7 +866,7 @@ function renderRecap(scr, foot){
             <b>Partie « ${esc(P.t)} » complète</b>Toutes les rubriques obligatoires de la partie sont renseignées.</div>`
         : `<div class="miss"><b>${m.length} rubrique${m.length>1?'s':''} à compléter</b>
             ${m.map((x,i) => `<button type="button" data-jump="${x.s}"><span>${esc(x.txt)}
-              <span style="color:var(--mut);font-size:12px"> — étape ${x.s}</span></span></button>`).join('')}
+              <span style="color:var(--mut);font-size:12px"> — étape ${numero(x.s)}</span></span></button>`).join('')}
            </div>`) +
     `<div class="stp">
       <div class="lb">Dossier</div>
@@ -809,9 +912,8 @@ function ouvrirPartieN(n){
 }
 function go(n){
   if (n < 0) n = 0;
-  if (n > 9) n = 9;
-  // on reste dans les étapes de la partie en cours
-  if (D && n >= 1 && n <= 8 && !partie().steps.includes(n)) n = partie().steps[0];
+  // on reste dans les étapes de la partie en cours (9 = récapitulatif)
+  if (D && n >= 1 && n !== 9 && !partie().steps.includes(n)) n = partie().steps[0];
   persist();
   step = n;
   render();
@@ -831,8 +933,13 @@ function bind(){
   $$('.seg button').forEach(b => {
     b.setAttribute('aria-pressed', String(D[b.dataset.k] === b.dataset.v));
     b.onclick = () => {
-      D[b.dataset.k] = D[b.dataset.k] === b.dataset.v ? null : b.dataset.v;
-      if (b.dataset.k === 'ctrlAdas') D.adasSO = D.ctrlAdas === 'na';
+      const k = b.dataset.k, avant = typeDe(D), tt = D.tpiType;
+      D[k] = D[k] === b.dataset.v ? null : b.dataset.v;
+      if (k === 'ctrlAdas') D.adasSO = D.ctrlAdas === 'na';
+      // TPI et Action rappel : un seul type de feuille à la fois
+      if (k === 'tpi' && D.tpi === 'oui' && triV(D.rappel) === 'oui') { D.rappel = 'non'; toast('Action rappel décochée : feuille TPI'); }
+      if (k === 'rappel' && D.rappel === 'oui' && triV(D.tpi) === 'oui') { D.tpi = 'non'; toast('TPI décochée : feuille Action rappel'); }
+      if (typeDe(D) !== avant || D.tpiType !== tt) { persist(); const y = window.scrollY; render(); window.scrollTo(0, y); return; }
       persistSoon(); bind(); syncDeps(); $('#progb').style.width = pct()+'%';
     };
   });
@@ -1449,191 +1556,20 @@ function pyn(v){ return `${pbx(v==='oui')}<span class="pl">OUI</span>${pbx(v==='
 function plist(sel, all){ return all.map(o => `${pbx((sel||[]).includes(o))}<span class="pl">${esc(o)}</span>`).join(''); }
 
 function buildPrint(){
-  const codes = D.codes.map((c,i) =>
-    `<div class="pr"><span class="pn">${i+1}</span><span class="pf">Code</span>
-     <span class="pv" style="width:120px">${esc(c.c)}</span>
-     <span class="pf">Description</span><span class="pv" style="flex:1">${esc(c.l)}</span></div>`).join('');
-  const ops = [['Adaptation','adaptation'],['Purge','purge'],['Codage','codage'],['Étalonnage','etalonnage']]
-    .map(([t,k]) => `<div class="po"><b style="width:68px;flex:none">${t}</b>${ptri(D[k])}<span class="pv" style="flex:1">${esc(D[k+'Txt'])}</span></div>`).join('');
-
-  $('#print').innerHTML = `
-<style>
-#print{font:12px/1.35 Inter,system-ui,-apple-system,sans-serif;color:#141413}
-.pg{width:794px;height:1123px;padding:28px 40px 32px;background:#fff;display:flex;
-  flex-direction:column;gap:8px;page-break-after:always;overflow:hidden}
-.pg:last-child{page-break-after:auto}
-.ph1{display:flex;align-items:flex-end;gap:12px;border-bottom:3px solid #141413;padding-bottom:6px}
-.psub{font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#6B6558}
-.pg h1{margin:1px 0;font-size:22px;font-weight:800;letter-spacing:-.015em}
-.pul{border-bottom:1.5px solid #141413;min-height:16px;padding:0 3px;font-weight:700}
-.pband{background:#141413;color:#fff;padding:4px 10px;font-size:10.5px;font-weight:700}
-.pstp{display:flex;gap:11px}
-.prail{width:46px;display:flex;flex-direction:column;align-items:center;flex:none}
-.pnum{width:34px;height:34px;border-radius:50%;background:#C2410C;color:#fff;display:flex;
-  align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none}
-.pnum.k{background:#141413}
-.ppipe{flex:1;width:3px;background:#C2410C;margin-top:4px}
-.pbod{flex:1;min-width:0;display:flex;flex-direction:column}
-.pti{font-size:14.5px;font-weight:800}
-.plb{font-size:10px;font-weight:800;letter-spacing:.05em;margin:6px 0 2px}
-.pw{border:1.5px solid #141413;padding:3px 7px;font-size:11.5px;line-height:24px;
-  background-image:repeating-linear-gradient(#fff 0 23px,#C4BFB4 23px 24px);white-space:pre-wrap;word-break:break-word}
-.pbx{display:inline-block;width:15px;height:15px;border:2px solid #141413;margin-right:4px;
-  vertical-align:-3px;text-align:center;font-size:12px;line-height:12px;font-weight:800}
-.pl{font-size:10.5px;font-weight:700;margin-right:12px}
-.ptri{display:inline-flex;align-items:center;flex:none;white-space:nowrap}
-.ptri .pbx{width:13px;height:13px;margin-right:2px;font-size:10px;line-height:10px;vertical-align:0}
-.ptri i{font-style:normal;font-size:8.5px;font-weight:800;margin-right:7px}.ptri i:last-child{margin-right:0}
-.ptr{display:flex;align-items:center;gap:8px}.ptr .ptxt{flex:1;min-width:0}
-.pcl{min-height:22px;border-bottom:1px dotted #D5D1C8;font-size:11px;font-weight:700}
-.prow{display:flex;align-items:center;gap:8px;min-height:26px;border-bottom:1px solid #D5D1C8;font-size:11px}
-.pl5{font-size:10px;font-weight:800;letter-spacing:.05em;width:118px;flex:none}
-.pv{border-bottom:1px dotted #8E897D;min-height:15px;font-weight:700;font-size:11px;padding:0 3px}
-.pr{display:flex;align-items:center;gap:7px;height:26px;border-bottom:1px solid #C4BFB4}
-.pn{width:14px;font-size:10px;font-weight:800;color:#55503F}
-.pf{font-size:9.5px;font-weight:700;color:#55503F}
-.po{display:flex;align-items:center;gap:8px;border:1.5px solid #141413;padding:4px 8px;margin-bottom:5px;font-size:11.5px}
-.pchk{border:1.5px solid #141413;padding:5px 8px;margin-bottom:5px;font-size:11.5px;font-weight:700}
-.psig{border:1.5px solid #141413;padding:5px 9px;flex:1}
-.psig.k{border-width:2.5px}
-.psig img{height:38px;display:block}
-</style>
-
-<div class="pg">
-  <div class="ph1">
-    <div style="flex:1">
-      <div class="psub">Grand Est Automobiles</div>
-      <h1>COMMENTAIRE TECHNICIEN</h1>
-      <div style="font-size:9.5px;color:#55503F">Document à joindre à tout dossier Garantie · Kulanz · CCR</div>
-    </div>
-    <div style="width:372px;display:flex;flex-direction:column;gap:7px">
-      <div style="display:flex;align-items:flex-end;gap:8px">
-        <span class="psub">N° OR</span><span class="pul" style="width:92px">${esc(D.or)}</span>
-        <span class="psub">Technicien</span><span class="pul" style="flex:1">${esc(D.technicien)}</span>
-      </div>
-      <div style="display:flex;align-items:flex-end;gap:8px">
-        <span class="psub">N° de châssis</span><span class="pul" style="flex:1;min-height:20px;font-size:13px;letter-spacing:.12em">${esc(D.vin)}</span>
-      </div>
-    </div>
-  </div>
-  <div class="pband">Document à renseigner au fur et à mesure de l'intervention. Toute rubrique non renseignée rend le dossier irrecevable.</div>
-
-  <div class="pstp"><div class="prail"><div class="pnum">1</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Plainte client</div>
-      ${lines(D.plainte, 2)}
-      <div class="prow" style="margin-top:4px"><span style="flex:1;font-weight:700">Défaut constaté et reproduit</span>${pyn(D.reproduit)}</div>
-      <div class="plb">CONDITIONS D'APPARITION</div>
-      ${lines([(D.conditions||[]).join(' · '), D.conditionsTxt].filter(Boolean).join(' — '), 1)}
-    </div></div>
-
-  <div class="pstp"><div class="prail"><div class="pnum">2</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Contrôles préalables à toute dépose</div>
-      <div style="display:flex;gap:5px;margin-top:4px">
-        ${pli(D.videoDefaut, 'Vidéo du défaut réalisée', 'pchk', 'flex:1', 1)}
-        ${pli(D.protocole, 'Protocole effectué', 'pchk', 'flex:1', 1)}
-      </div>
-      <div style="display:flex;gap:5px">
-        ${pli(D.td1, 'Contrôle du TD1 via ODIS', 'pchk', 'flex:1', 1)}
-        ${pli(D.tpi, 'Recherche TPI / action technique', 'pchk', 'flex:1')}
-      </div>
-      <div class="prow" style="border-bottom:none"><span class="pl5" style="width:auto;flex:none">N° TPI / ACTION TECHNIQUE</span><span class="pv" style="flex:1;min-height:17px">${esc(D.tpiNum)}</span></div>
-    </div></div>
-
-  <div class="pstp"><div class="prail"><div class="pnum">3</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Relevé du système de diagnostic</div>
-      <div class="plb">CODES DÉFAUT MÉMORISÉS</div>
-      <div style="border:1.5px solid #141413;padding:0 8px">${codes}</div>
-      <div class="plb">VALEURS MESURÉES ET BLOCS DE VALEURS</div>
-      ${lines(D.valeurs, 2)}
-    </div></div>
-
-  <div class="pstp" style="flex:1"><div class="prail"><div class="pnum">4</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Recherche de panne et contrôles effectués</div>
-      <div class="prow" style="margin:3px 0"><span style="flex:none;font-weight:700;width:152px">Plan de contrôle lancé</span>${pyn(D.planLance)}
-        <span style="flex:none;font-weight:700;width:152px">Plan de contrôle abouti</span>${pyn(D.planAbouti)}</div>
-      <div class="plb">SI LE PLAN DE CONTRÔLE N'ABOUTIT PAS — CAUSES ENVISAGÉES ET MOTIFS D'EXCLUSION</div>
-      ${lines(D.causes, 2)}
-      <div class="plb">DESCRIPTION DE LA RECHERCHE DE PANNE — UN CONTRÔLE PAR LIGNE : ÉLÉMENT, VALEUR RELEVÉE, CONSIGNE</div>
-      ${lines(D.tests, 4)}
-    </div></div>
-
-  <div class="pstp"><div class="prail"><div class="pnum">5</div></div>
-    <div class="pbod"><div class="pti">Cause du défaut retenue</div>
-      ${lines(D.cause, 3)}
-      <div class="prow" style="margin-top:4px"><span class="pl5">RÉFÉRENCE PIÈCE</span><span class="pv" style="flex:1">${esc(D.refPiece)}</span></div>
-      <div class="prow"><span class="pl5">NATURE</span><span style="flex:1">${plist(D.nature,['Électrique','Mécanique','Liée à l\'entretien'])}</span><span class="pl" style="margin-right:4px">Vidéo de la pièce</span>${ptri(D.videoPiece)}</div>
-      <div class="prow"><span class="pl5">CONSTAT VISUEL</span><span style="flex:1">${plist(D.constat,['Fuite','Écoulement','Rupture','Usure','Néant'])}</span></div>
-      <div class="prow" style="border-bottom:none"><span class="pl5">CONTRÔLE DG IDEAL</span>${ptri(D.dgIdeal)}<span class="pf">N°</span><span class="pv" style="flex:1">${esc(D.dgIdealNum)}</span></div>
-    </div></div>
-</div>
-
-<div class="pg">
-  <div style="display:flex;align-items:center;gap:10px;border-bottom:3px solid #141413;padding-bottom:6px">
-    <h1 style="font-size:14px;letter-spacing:.04em">COMMENTAIRE TECHNICIEN — VERSO</h1>
-    <div style="margin-left:auto;display:flex;gap:7px;align-items:flex-end">
-      <span class="psub">N° OR</span><span class="pul" style="width:88px">${esc(D.or)}</span>
-      <span class="psub">Châssis</span><span class="pul" style="width:200px;letter-spacing:.08em">${esc(D.vin)}</span>
-    </div>
-  </div>
-
-  <div class="pstp" style="flex:1"><div class="prail"><div class="pnum">6</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Travaux de réparation effectués</div>
-      <div class="plb">ÉLÉMENTS DÉPOSÉS</div>
-      ${lines(D.deposes, 2)}
-      <div class="plb">OPÉRATIONS COMPLÉMENTAIRES</div>
-      ${ops}
-      <div class="plb">DESCRIPTION DÉTAILLÉE DES TRAVAUX</div>
-      <div class="pw" style="flex:1">${nl(D.travaux)}</div>
-      ${pli(D.videoCad, 'Vidéo CàD de la pièce d\'origine (causant le défaut)', 'pchk', 'margin:5px 0 0', 1)}
-    </div></div>
-
-  <div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div>
-    <div class="pbod"><div class="pti">Contrôles consécutifs à la réparation</div>
-      <div style="margin-top:4px">
-        ${pli(D.ctrlDefaut, 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1', 0, 0, 1)}
-        ${pli(D.ctrlMemoire, 'Mémoire de défauts effacée puis relue : aucun code présent', 0, 0, 1)}
-        ${pli(D.ctrlEssai, 'Essai routier effectué', 0, 0, 1)}
-        ${pli(D.ctrlAdas, 'Calibrage ADAS et/ou géométrie au banc : rapport joint, avec le n° de châssis <span style="font-weight:400">(N/A = sans objet)</span>', 'pchk', 'border-width:2.5px')}
-      </div>
-    </div></div>
-
-  <div class="pstp"><div class="prail"><div class="pnum k">8</div></div>
-    <div class="pbod">
-      <div style="display:flex;align-items:center;gap:10px;background:#141413;color:#fff;padding:6px 10px">
-        <span style="font-size:13px;font-weight:800;letter-spacing:.08em">CLÔTURE DU DOSSIER</span>
-        <span style="margin-left:auto;font-size:9px;font-weight:700">La clôture de l'OR est subordonnée au visa du chef d'atelier</span>
-      </div>
-      <div style="border:2px solid #141413;border-top:none;padding:7px 10px;display:flex;gap:14px">
-        <div style="flex:1">
-          <div style="display:flex;gap:14px">
-            <div style="flex:1">
-              ${pli(D.cOr, 'OR complet', 'pcl', 0, 1)}${pli(D.cProto, 'Protocole « Terminé »', 'pcl', 0, 1)}${pli(D.cTpi, 'TPI imprimée et jointe', 'pcl')}
-            </div>
-            <div style="flex:1">
-              ${pli(D.cVideoPiece, 'Vidéo de la pièce', 'pcl')}${pli(D.cServiceCam, 'Vidéos et CàD sur ServiceCam', 'pcl')}${pli(D.cMagasin, 'Pièce restituée au magasin', 'pcl')}
-            </div>
-          </div>
-          <div style="border-top:1px solid #D5D1C8;padding-top:7px;margin-top:7px;display:flex;align-items:center;gap:9px">
-            <span class="pl5">CODE FABRICANT</span><span class="pul" style="flex:1">${esc(D.codeFab)}</span>
-          </div>
-        </div>
-        <div style="width:108px;flex:none;border:1.5px dashed #141413;display:flex;align-items:center;
-          justify-content:center;text-align:center;font-size:8.5px;font-weight:700;color:#55503F">TAMPON<br>MAGASIN</div>
-      </div>
-    </div></div>
-
-  <div style="display:flex;gap:7px;padding-left:57px">
-    <div class="psig"><div class="psub">Technicien</div>
-      <div style="font-size:11.5px;font-weight:700;margin:2px 0">${esc(D.sigTechNom)} <span style="font-weight:400;color:#55503F">· ${todayFR()}</span></div>
-      ${D.sigTechImg ? `<img src="${D.sigTechImg}" alt="">` : '<div style="height:38px"></div>'}</div>
-    <div class="psig"><div class="psub">Mécanicien</div>
-      <div style="font-size:11.5px;font-weight:700;margin:2px 0">${esc(D.sigMecaNom)} <span style="font-weight:400;color:#55503F">· ${todayFR()}</span></div>
-      ${D.sigMecaImg ? `<img src="${D.sigMecaImg}" alt="">` : '<div style="height:38px"></div>'}</div>
-    <div class="psig k"><div class="psub" style="color:#141413">Contrôle final — chef d'atelier</div>
-      <div style="font-size:11.5px;font-weight:700;margin:2px 0">${esc(D.sigChefNom)} <span style="font-weight:400;color:#55503F">· ${todayFR()}</span></div>
-      ${D.sigChefImg ? `<img src="${D.sigChefImg}" alt="">` : '<div style="height:38px"></div>'}</div>
-  </div>
-</div>`;
+  // même feuille A4 que le site (../js/feuille-a4.js), selon le type de dossier
+  const c = Object.assign({}, D, {
+    signatures: { technicien: D.sigTechImg || '', mecanicien: D.sigMecaImg || '', chefAtelier: D.sigChefImg || '' },
+    envoyeLe: new Date(D.maj || Date.now()).toISOString()
+  });
+  if (typeof feuilleA4 !== 'function') {
+    $('#print').innerHTML = '<p style="padding:30px;font:16px system-ui">Feuille indisponible : ouvrez l\'application une fois avec du réseau.</p>';
+    return;
+  }
+  const doc = new DOMParser().parseFromString(feuilleA4(c), 'text/html');
+  const css = [...doc.querySelectorAll('style')].map(x => x.textContent).join('\n')
+    .replace(/(^|})\s*body\s*\{[^}]*\}/g, '$1')                 // pas de style sur la page de l'application
+    .replace(/@media print\s*\{\s*body\s*\{[^}]*\}/g, '@media print{');
+  $('#print').innerHTML = `<style>${css}\n#print{font:12px/1.35 Inter,system-ui,-apple-system,sans-serif;color:#141413}</style>` + doc.body.innerHTML;
 }
 
 /* ---------- envoi vers le site Kulanz_Autho ------------------
@@ -1741,40 +1677,58 @@ function recapTexte(){
   const L = [];
   const put = (k,v) => L.push(k + ' : ' + (v || '—'));
   const tx = v => ({ oui:'oui', non:'non', na:'N/A' })[triV(v)] || '—';
-  L.push('COMMENTAIRE TECHNICIEN — ' + (D.or || 'sans OR'));
+  const T = typeDe(D), titre = (s, t) => { L.push(''); L.push(numero(s) + '. ' + t); };
+  L.push('COMMENTAIRE TECHNICIEN — ' + (D.or || 'sans OR') + (T !== 'std' ? ' — ' + (T === 'tpi' ? 'TPI' : 'ACTION RAPPEL') : ''));
   L.push('Châssis : ' + (D.vin || '—') + '   Technicien : ' + (D.technicien || '—'));
-  L.push('');
-  L.push('1. PLAINTE CLIENT'); L.push(D.plainte || '—');
+  titre(1, 'PLAINTE CLIENT'); L.push(D.plainte || '—');
   put('Défaut reproduit', D.reproduit);
   put('Conditions', [(D.conditions||[]).join(', '), D.conditionsTxt].filter(Boolean).join(' — '));
-  L.push(''); L.push('2. CONTRÔLES PRÉALABLES');
+  titre(2, 'CONTRÔLES PRÉALABLES');
   put('Vidéo du défaut', tx(D.videoDefaut));
   put('Protocole', tx(D.protocole));
   put('TD1 via ODIS', tx(D.td1));
   put('TPI', tx(D.tpi) + (D.tpiNum ? ' ' + D.tpiNum : ''));
-  L.push(''); L.push('3. RELEVÉ DIAGNOSTIC');
-  D.codes.filter(c => c.c || c.l).forEach(c => L.push('  ' + c.c + ' — ' + c.l));
-  put('Valeurs', D.valeurs);
-  L.push(''); L.push('4. RECHERCHE DE PANNE');
-  put('Plan de contrôle lancé', D.planLance); put('Plan abouti', D.planAbouti);
-  L.push(D.tests || '—');
-  if (D.causes) { L.push('Causes écartées : ' + D.causes); }
-  L.push(''); L.push('5. CAUSE RETENUE'); L.push(D.cause || '—');
-  put('Référence pièce', D.refPiece);
-  put('Nature', (D.nature||[]).join(', '));
-  put('Constat visuel', (D.constat||[]).join(', '));
-  put('DG Ideal', tx(D.dgIdeal) + (D.dgIdealNum ? ' ' + D.dgIdealNum : ''));
-  L.push(''); L.push('6. TRAVAUX');
-  put('Éléments déposés', D.deposes);
-  ['adaptation','purge','codage','etalonnage'].forEach(k => { if (triV(D[k])) put(k, tx(D[k]) + (D[k+'Txt'] ? ' — ' + D[k+'Txt'] : '')); });
-  L.push(D.travaux || '—');
-  put('Vidéo CàD pièce d\'origine', tx(D.videoCad));
-  L.push(''); L.push('7. CONTRÔLES APRÈS RÉPARATION');
+  put('Action rappel', tx(D.rappel));
+  put('DRT / IOAR', tx(D.drt) + (D.drtNum ? ' n° ' + D.drtNum : ''));
+  const ops = () => ['adaptation','purge','codage','etalonnage'].forEach(k => { if (triV(D[k])) put(k, tx(D[k]) + (D[k+'Txt'] ? ' — ' + D[k+'Txt'] : '')); });
+  if (T === 'tpi') {
+    titre(11, 'ÉVALUATION DE LA TPI');
+    put('Plainte client constatée', tx(D.tpiConstate));
+    put('TPI applicable selon sa description', tx(D.tpiApplicable));
+    put('Type', D.tpiType === 'maj' ? 'mise à jour' : D.tpiType === 'rep' ? 'réparation' : '');
+    titre(12, 'TRAVAUX TPI' + (D.tpiType === 'maj' ? ' — MISE À JOUR' : D.tpiType === 'rep' ? ' — RÉPARATION' : ''));
+    if (D.tpiType === 'maj') { put('Code SVM', D.svm); put('Version du calculateur', D.versionAvant); put('Nouvelle version', D.versionApres); }
+    else {
+      D.codes.filter(c => c.c || c.l).forEach(c => L.push('  ' + c.c + ' — ' + c.l));
+      put('Éléments déposés', D.deposes); L.push(D.travaux || '—'); ops();
+    }
+  } else if (T === 'rappel') {
+    titre(13, 'ACTION RAPPEL — PROBLÈME CONSTATÉ'); L.push(D.rappelProbleme || '—');
+    titre(14, 'TRAVAUX ADDITIONNELS'); L.push(D.travaux || '—');
+  } else {
+    titre(3, 'RELEVÉ DIAGNOSTIC');
+    D.codes.filter(c => c.c || c.l).forEach(c => L.push('  ' + c.c + ' — ' + c.l));
+    put('Valeurs', D.valeurs);
+    titre(4, 'RECHERCHE DE PANNE');
+    put('Plan de contrôle lancé', D.planLance); put('Plan abouti', D.planAbouti);
+    L.push(D.tests || '—');
+    if (D.causes) { L.push('Causes écartées : ' + D.causes); }
+    titre(5, 'CAUSE RETENUE'); L.push(D.cause || '—');
+    put('Référence pièce', D.refPiece);
+    put('Nature', (D.nature||[]).join(', '));
+    put('Constat visuel', (D.constat||[]).join(', '));
+    put('DG Ideal', tx(D.dgIdeal) + (D.dgIdealNum ? ' ' + D.dgIdealNum : ''));
+    titre(6, 'TRAVAUX');
+    put('Éléments déposés', D.deposes); ops();
+    L.push(D.travaux || '—');
+    put('Vidéo CàD pièce d\'origine', tx(D.videoCad));
+  }
+  titre(7, 'CONTRÔLES APRÈS RÉPARATION');
   put('Défaut non reproductible', tx(D.ctrlDefaut));
   put('Mémoire effacée et relue', tx(D.ctrlMemoire));
-  put('Essai routier', tx(D.ctrlEssai));
+  put('Essai routier', tx(D.ctrlEssai) + (D.kmInitial || D.kmFinal ? ' — ' + (D.kmInitial || '?') + ' km → ' + (D.kmFinal || '?') + ' km' : ''));
   put('Calibrage ADAS', triV(D.ctrlAdas) === 'na' ? 'sans objet (N/A)' : triV(D.ctrlAdas) === 'oui' ? 'rapport joint' : tx(D.ctrlAdas));
-  L.push(''); L.push('8. CLÔTURE');
+  titre(8, 'CLÔTURE');
   put('Code fabricant', D.codeFab);
   put('Technicien', D.sigTechNom); put('Mécanicien', D.sigMecaNom); put('Chef d\'atelier', D.sigChefNom);
   return L.join('\n');
@@ -1890,15 +1844,32 @@ function extrait(c){
   const codes = (c.codes || []).filter(x => x && (x.c || x.l)).map(x => net(x.c) + (x.l ? ' (' + net(x.l) + ')' : '')).join(', ');
   const plan = c.planLance === 'oui' ? 'lancé' + (c.planAbouti === 'oui' ? ', abouti' : c.planAbouti === 'non' ? ', non abouti' : '')
              : c.planLance === 'non' ? 'non lancé' : '';
-  const parts = [
+  const T = typeDe(c), drt = c.drt === 'oui' ? 'nécessaire' + (c.drtNum ? ', n° ' + net(c.drtNum) : '') : '';
+  const parts = (T === 'tpi' ? [
+    ['Plainte client', net(c.plainte)],
+    ['TPI', (net(c.tpiNum) || 'n° non renseigné')
+      + (c.tpiConstate === 'oui' ? ', plainte constatée' : c.tpiConstate === 'non' ? ', plainte non constatée' : '')
+      + (c.tpiApplicable === 'oui' ? ', applicable' : c.tpiApplicable === 'non' ? ', non applicable' : '')],
+    ['Mise à jour', c.tpiType === 'maj' ? [net(c.svm) ? 'SVM ' + net(c.svm) : '', net(c.versionAvant) && net(c.versionApres) ? 'version ' + net(c.versionAvant) + ' → ' + net(c.versionApres) : ''].filter(Boolean).join(', ') : ''],
+    ['Codes défaut', c.tpiType === 'rep' ? codes : ''],
+    ['Éléments déposés', c.tpiType === 'rep' ? net(c.deposes) : ''],
+    ['Travaux', c.tpiType === 'rep' ? net(c.travaux) : ''],
+    ['DRT / IOAR', drt]
+  ] : T === 'rappel' ? [
+    ['Plainte client', net(c.plainte)],
+    ['Action rappel — problème constaté', net(c.rappelProbleme)],
+    ['Travaux additionnels', net(c.travaux)],
+    ['DRT / IOAR', drt]
+  ] : [
     ['Plainte client', net(c.plainte)],
     ['Codes défaut', codes || 'aucun défaut mémorisé'],
     ['Valeurs', net(c.valeurs)],
     ['Plan de contrôle', plan],
     ['Cause', net(c.cause) + (c.refPiece ? ' (réf. ' + net(c.refPiece) + ')' : '')],
     ['Éléments déposés', net(c.deposes)],
-    ['Travaux', net(c.travaux)]
-  ].filter(x => x[1]);
+    ['Travaux', net(c.travaux)],
+    ['DRT / IOAR', drt]
+  ]).filter(x => x[1]);
   const texte = () => { const t = parts.map(x => x[0] + ' : ' + x[1]).join('. '); return /…$/.test(t) ? t : t + '.'; };
   // au-delà de 500 caractères, on raccourcit la rubrique la plus longue, mot par mot
   let t = texte(), garde = 0;
@@ -1918,6 +1889,7 @@ $('#back').onclick = () => {
 };
 $('#del').onclick = () => {
   if (!confirm('Supprimer définitivement ce dossier ?')) return;
+  if (!confirm('Vous allez supprimer un dossier' + (D && D.or ? ' (OR ' + D.or + ')' : '') + '.\nVoulez-vous continuer ?')) return;
   saveAll(loadAll().filter(x => x.id !== D.id));
   D = null; go(0);
 };
