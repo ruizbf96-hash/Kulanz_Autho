@@ -13,8 +13,11 @@ var TECH_CONDITIONS = ['À froid','À chaud','Au démarrage','En roulant','À l\
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
 var TECH_TRI = ['videoDefaut','protocole','td1','tpi','videoPiece','dgIdeal','adaptation','purge','codage','etalonnage',
   'ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin'];
+// rubriques obligatoires : OUI ou NON seulement (pas de N/A)
+var TECH_OBLIG = ['videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
 function techNormTri(d) {
   if (!d) return d;
+  TECH_OBLIG.forEach(function(k) { if (d[k] === 'na') d[k] = null; });
   if (d.adasSO === true && d.ctrlAdas !== true && d.ctrlAdas !== 'oui') d.ctrlAdas = 'na';
   TECH_TRI.forEach(function(k) { if (d[k] === true) d[k] = 'oui'; else if (d[k] === false || d[k] === undefined) d[k] = null; });
   d.adasSO = d.ctrlAdas === 'na';
@@ -135,7 +138,7 @@ function tChk(k, txt, req) {
   return '<div class="t-q t-tri' + (req ? ' t-req' : '') + '"><span class="t-qt">' + txt + (req ? ' <b class="t-oblig">*</b>' : '') + '</span>'
     + '<span class="t-seg"><button type="button" class="t-y" data-tv="' + k + '" data-v="oui">OUI</button>'
     + '<button type="button" class="t-n" data-tv="' + k + '" data-v="non">NON</button>'
-    + '<button type="button" class="t-na" data-tv="' + k + '" data-v="na">N/A</button></span></div>';
+    + (req === 1 ? '' : '<button type="button" class="t-na" data-tv="' + k + '" data-v="na">N/A</button>') + '</span></div>';
 }
 function tChips(k, list) {
   return '<div class="t-chips">' + list.map(function(o) {
@@ -281,7 +284,7 @@ function techFormHTML() {
       + tChk('ctrlMemoire','Mémoire de défauts effacée puis relue : aucun code présent',1)
       + tChk('ctrlEssai','Essai routier effectué',1)
       + '<div class="t-warn">Calibrage ADAS et/ou géométrie au banc : le rapport comportant le n° de châssis est obligatoire.</div>'
-      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',1)
+      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',2)
       + tSig(TECH_PARTIES[1], 'Fin des travaux — nom et initiales du mécanicien'));
 
   E[8] = tEtape(8, 'Contrôle final — clôture du dossier',
@@ -480,14 +483,15 @@ function techReinit() {
 function techManques() {
   var d = TQ.d, P = techPartie(), m = [];
   function vide(k) { return !String(d[k] == null ? '' : d[k]).trim(); }
+  function rep(k) { return d[k] === 'oui' || d[k] === 'non' || d[k] === true; }
   if (vide('or'))  m.push('N° d\'OR');
   if (vide('vin')) m.push('N° de châssis');
   if (P.k === 'diag') {
     if (vide('plainte')) m.push('Plainte client');
     if (!d.reproduit) m.push('Défaut constaté et reproduit');
-    if (!d.videoDefaut) m.push('Vidéo du défaut');
-    if (!d.protocole)  m.push('Protocole effectué');
-    if (!d.td1)        m.push('Contrôle du TD1 via ODIS');
+    if (!rep('videoDefaut')) m.push('Vidéo du défaut');
+    if (!rep('protocole'))  m.push('Protocole effectué');
+    if (!rep('td1'))        m.push('Contrôle du TD1 via ODIS');
     if (vide('tests')) m.push('Description de la recherche de panne');
     if ((d.planLance === 'non' || d.planAbouti === 'non') && vide('causes'))
       m.push('Causes envisagées et motifs d\'exclusion');
@@ -495,13 +499,13 @@ function techManques() {
     if (!(d.nature || []).length) m.push('Nature du défaut');
   } else if (P.k === 'trav') {
     if (vide('travaux')) m.push('Description détaillée des travaux');
-    if (!d.ctrlDefaut)  m.push('Défaut non reproductible');
-    if (!d.ctrlMemoire) m.push('Mémoire effacée puis relue');
-    if (!d.ctrlEssai)   m.push('Essai routier');
+    if (!rep('ctrlDefaut'))  m.push('Défaut non reproductible');
+    if (!rep('ctrlMemoire')) m.push('Mémoire effacée puis relue');
+    if (!rep('ctrlEssai'))   m.push('Essai routier');
     if (!d.ctrlAdas) m.push('Calibrage ADAS : OUI, NON ou N/A');
   } else {
-    if (!d.cOr)    m.push('OR complet');
-    if (!d.cProto) m.push('Protocole en statut « Terminé »');
+    if (!rep('cOr'))    m.push('OR complet');
+    if (!rep('cProto')) m.push('Protocole en statut « Terminé »');
     if (vide('codeFab')) m.push('Code fabricant');
   }
   if (vide('sig' + P.sig + 'Nom')) m.push('Nom du ' + P.qui);
