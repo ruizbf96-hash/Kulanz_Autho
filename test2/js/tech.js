@@ -193,6 +193,16 @@ function techSitesHTML() {
 function renderTech() {
   var box = ge('page-tech');
   if (!box) return;
+  if (TQ.edition) {
+    // TeamGarantie corrige une partie d'un dossier, directement sur le site
+    box.innerHTML = '<div class="t-edit-bar">✏ <b>Modification TeamGarantie</b> — dossier OR ' + esc(TQ.edition.or)
+      + (TQ.d && TQ.d.site ? ' · ' + esc(TQ.d.site) : '')
+      + '<button type="button" class="t-btn t-btn-gho" onclick="techFinEdition(true)">← Retour aux commentaires</button></div>'
+      + '<div id="t-corps"></div>';
+    TQ.vue = 'saisie';
+    renderTechCorps();
+    return;
+  }
   if (!TQ.site) {
     box.innerHTML = techSitesHTML();
     [].forEach.call(box.querySelectorAll('[data-tsite]'), function(b) {
@@ -214,6 +224,38 @@ function renderTech() {
   renderTechCorps();
 }
 function techVue(v) { TQ.vue = v; renderTech(); }
+
+/* ---------- modification par la TeamGarantie ----------------
+   Depuis la fiche d'un dossier (onglet Commentaires tech), le bouton
+   « Modifier » ouvre la partie dans ce même formulaire. À
+   l'enregistrement, seule cette partie est mise à jour, puis on
+   revient à la fiche du dossier.                                 */
+function techEditionTeam(or, n) {
+  if (TQ.edition && techFormEntame()
+      && !confirm('Une modification est en cours sur l\'OR ' + TQ.edition.or + '.\nLa remplacer par l\'OR ' + or + ' ?')) return;
+  TQ.edition = { or: String(or) };
+  TQ.d = techVide();
+  var t = ge('tab-tech');
+  if (t) { t.style.display = ''; t.textContent = '✏ Modification OR ' + or; }
+  var dw = ge('dash-wrap'); if (dw) dw.classList.remove('on');   // tableau des sites masqué pendant la modification
+  showPage('tech', t);
+  techChargerDossier(or, n);
+}
+function techFinEdition(demander, rouvrir) {
+  if (!TQ.edition) return;
+  if (demander && techFormEntame() && !confirm('Les modifications non enregistrées seront perdues.\nRevenir aux commentaires ?')) return;
+  var or = TQ.edition.or;
+  TQ.edition = null; TQ.d = techVide(); G._dgiVeh = null;
+  var t = ge('tab-tech');
+  if (t) { t.style.display = 'none'; t.textContent = '🔧 Commentaire technicien'; }
+  var dw = ge('dash-wrap'); if (dw && G.role === 'team') dw.classList.add('on');
+  showPage('commentaires', ge('tab-commentaires'));
+  if (rouvrir && db) {
+    db.ref(nomNoeudCommentaires() + '/' + String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-')).once('value').then(function(snap) {
+      var v = snap.val(); if (v) ouvrirCommentaire(Object.assign({ _cle: snap.key || or }, v));
+    });
+  }
+}
 
 function renderTechCorps() {
   var c = ge('t-corps');
@@ -348,7 +390,7 @@ function techFormHTML() {
     + 'signe avec son nom et ses initiales, puis l\'enregistre. Les 3 parties se rejoignent sous le même n° d\'OR '
     + 'et partent vers la TeamGarantie.</div>'
     + techBrouillonsHTML()
-    + bandeau + reprise
+    + bandeau + (TQ.edition ? '' : reprise)
     + '<div class="t-zone t-z-' + P.k + '"><div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
     + ident
     + P.etapes.map(function(n) { return E[n]; }).join('') + '</div>'
@@ -357,8 +399,10 @@ function techFormHTML() {
         + ' le ' + techDateCourte(pp[P.k].le) + ' — un nouvel enregistrement la met à jour.</div>' : '')
     + '<div id="t-manque" class="t-manque"></div>'
     + '<div class="t-actions-b">'
-      + '<button type="button" class="t-btn t-btn-gho" onclick="techReinit()">Nouveau dossier</button>'
-      + '<button type="button" class="t-btn t-btn-sec" id="t-brouillon" onclick="techEnregistrerBrouillon()">💾 Enregistrer le brouillon</button>'
+      + (TQ.edition
+          ? '<button type="button" class="t-btn t-btn-gho" onclick="techFinEdition(true)">Annuler la modification</button>'
+          : '<button type="button" class="t-btn t-btn-gho" onclick="techReinit()">Nouveau dossier</button>'
+            + '<button type="button" class="t-btn t-btn-sec" id="t-brouillon" onclick="techEnregistrerBrouillon()">💾 Enregistrer le brouillon</button>')
       + '<button type="button" class="t-btn t-btn-pri" id="t-save" onclick="techEnregistrer()">✔ Enregistrer la partie « ' + P.t + ' »</button>'
       + (P.n === 3 ? '<button type="button" class="t-btn t-btn-pri t-btn-print" id="t-save-print" onclick="techEnregistrer(true)">🖨 Enregistrer et imprimer la feuille</button>' : '')
     + '</div></div>';
@@ -583,7 +627,8 @@ function techChargerDossier(or, n) {
     }
     d._orig = techEmpreinte(d);   // pour savoir si la personne a modifié quelque chose
     TQ.d = d; G._dgiVeh = null;
-    if (TQ.vue !== 'saisie') { TQ.vue = 'saisie'; renderTech(); }
+    if (TQ.edition) { renderTech(); }
+    else if (TQ.vue !== 'saisie') { TQ.vue = 'saisie'; renderTech(); }
     else { techSauveBrouillon(); renderTechCorps(); }
     window.scrollTo(0, 0);
     var P = techPartie();
@@ -614,6 +659,16 @@ function techEnregistrer(imprimer) {
   TECH_CHAMPS[P.k].forEach(function(f) { doc[f] = d[f] === undefined ? null : JSON.parse(JSON.stringify(d[f])); });
   doc['sig' + P.sig + 'Ini'] = ini;
   doc['parties/' + P.k] = { par: nom, ini: ini, le: maintenant, depuis: 'site' };
+  if (TQ.edition) {
+    var dej = (d.parties || {})[P.k];
+    if (dej && dej.le) {   // la partie a été faite par l'atelier : on garde sa date, on note la correction
+      doc['parties/' + P.k].le = dej.le;
+      doc['parties/' + P.k].modifLe = maintenant;
+    }
+    doc['parties/' + P.k].depuis = 'teamgarantie';
+    doc['parties/' + P.k].modifPar = (typeof monPrenom === 'function' && monPrenom()) || (typeof emailConnecte === 'function' && emailConnecte()) || 'TeamGarantie';
+    doc.source = 'site-teamgarantie';
+  }
   // partie signée sur le mobile par quelqu'un d'autre : sa signature manuscrite ne vaut plus
   var avant = (d.parties || {})[P.k];
   if (avant && avant.par && String(avant.par).trim().toLowerCase() !== nom.toLowerCase())
@@ -621,7 +676,7 @@ function techEnregistrer(imprimer) {
   db.ref(nomNoeudCommentaires() + '/' + doc.orKey).update(doc)
     .then(function() {
       if (!d.parties) d.parties = {};
-      d.parties[P.k] = { par: nom, ini: ini, le: maintenant };
+      d.parties[P.k] = doc['parties/' + P.k];
       if (doc.technicien) d.technicien = doc.technicien;
       d._orig = techEmpreinte(d);   // ce qui est en base = ce qui est à l'écran
       var tout = TECH_PARTIES.every(function(Q) { return techPartieFaite(Q.k); });
@@ -633,6 +688,11 @@ function techEnregistrer(imprimer) {
         if (tout) delete bb[bk];
         else bb[bk] = { d: JSON.parse(JSON.stringify(d)), le: new Date().toISOString(), site: d.site || TQ.site || '' };
         techEcrireBrouillons(bb);
+      }
+      if (TQ.edition) {
+        toast('✓ Partie « ' + P.t + ' » modifiée — OR ' + doc.or);
+        techFinEdition(false, true);
+        return;
       }
       if (tout) {
         toast('✓ Feuille complète (3 parties) — OR ' + doc.or);
@@ -737,5 +797,5 @@ function dessinerQR() {
 
 // fermeture / rechargement de la page : prévenir si une feuille commencée n'est pas en brouillon
 window.addEventListener('beforeunload', function(e) {
-  if (typeof G !== 'undefined' && G.role === 'tech' && techFormEntame()) { e.preventDefault(); e.returnValue = ''; }
+  if (typeof G !== 'undefined' && (G.role === 'tech' || TQ.edition) && techFormEntame()) { e.preventDefault(); e.returnValue = ''; }
 });

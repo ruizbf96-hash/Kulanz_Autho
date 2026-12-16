@@ -463,6 +463,10 @@ function deconnecter() {
   deconnecterUsager();
   if (typeof setOffline === 'function') setOffline(false);
   G.role = ''; G.site = ''; G.fbListening = false;
+  if (typeof TQ !== 'undefined' && TQ.edition) {
+    TQ.edition = null;
+    var tt = ge('tab-tech'); if (tt) { tt.style.display = 'none'; tt.textContent = '🔧 Commentaire technicien'; }
+  }
   var mh2 = ge('main-header') || document.querySelector('header');
   if (mh2) mh2.style.display = 'none';
   // Recréer l'anti-flash pour la prochaine connexion
@@ -500,6 +504,8 @@ function showPage(page, tabEl) {
   [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
   // 'demandes' et 'histo' partagent la même page (page-histo) avec un mode différent
   var realPage = (page === 'demandes') ? 'histo' : page;
+  // TeamGarantie : tableau des sites masqué pendant la modification d'un commentaire tech
+  var dwx = ge('dash-wrap'); if (dwx && G.role === 'team') dwx.classList.toggle('on', page !== 'tech');
   if (page === 'tech') {
     ge('page-tech').classList.add('active');
     if (tabEl) tabEl.classList.add('active');

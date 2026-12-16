@@ -110,7 +110,7 @@ function ctTitrePartie(c, P) {
     + '<button type="button" class="ct-haut" onclick="ctAllerPartie()" title="Revenir en haut de la fiche">↑ Haut</button>'
     + '<div class="ct-ph">Partie ' + P.n + ' — ' + P.t
     + (i ? '<span class="ct-ph-par">généré par ' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '')
-           + ' le ' + ctDate(i.le) + '</span>'
+           + ' le ' + ctDate(i.le) + (i.modifPar ? ' · modifié par ' + esc(i.modifPar) + ' (TeamGarantie)' + (i.modifLe ? ' le ' + ctDate(i.modifLe) : '') : '') + '</span>'
          : '<span class="ct-ph-par ct-vide">pas encore enregistrée</span>') + '</div>';
 }
 // nom + initiales (site) ou signature manuscrite (application)
@@ -150,7 +150,8 @@ function partiesPastilles(c) {
     var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
     if (!i) return '<span class="ct-z-' + P.k + '">' + P.n + ' ' + P.t + ' — à faire</span>';
     return '<span class="ct-z-' + P.k + ' ok">✔ ' + CT_FAIT[P.k] + ' par <b>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + '</b>'
-      + (isNaN(d) ? '' : ' le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})) + '</span>';
+      + (isNaN(d) ? '' : ' le ' + d.toLocaleDateString('fr-FR') + ' à ' + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}))
+      + (i.modifPar ? ' · modifié par ' + esc(i.modifPar) + ' (TeamGarantie)' + (i.modifLe ? ' le ' + ctDate(i.modifLe) : '') : '') + '</span>';
   }).join('') + '</div>';
 }
 function partiesBloc(c) {
@@ -174,7 +175,7 @@ function ctAllerPartie(k) {
 }
 // ouvre la partie n du dossier en modification
 //  - poste atelier (Technicien) : dans le formulaire du site
-//  - TeamGarantie : dans l'app atelier, sur la même partie
+//  - TeamGarantie : dans le même formulaire, en mode « modification »
 function ctModifierPartie(n) {
   var c = CT.courant; if (!c) return;
   var or = c.or || c._cle;
@@ -183,6 +184,11 @@ function ctModifierPartie(n) {
         && !confirm('Le formulaire en cours sera remplacé par le dossier OR ' + or + '.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
     fermerCommentaire();
     techChargerDossier(or, n);
+    return;
+  }
+  if (typeof G !== 'undefined' && G.role === 'team' && typeof techEditionTeam === 'function') {
+    fermerCommentaire();
+    techEditionTeam(or, n);
     return;
   }
   var u = ctLienAtelier(c).replace(/&p=\d+/, '') + '&p=' + n;
