@@ -99,7 +99,9 @@ function loginTech() {
   var nf = ge('nav-filtres'); if (nf) nf.style.display = 'none';
   var t = ge('tab-tech'); if (t) t.style.display = 'block';
   if (!TQ.d) TQ.d = techVide();
-  techChargerBrouillon();
+  // à chaque connexion : formulaire vide (les brouillons enregistrés restent dans la liste)
+  TQ.d = techVide(); TQ.vue = 'saisie'; G._dgiVeh = null;
+  try { localStorage.removeItem('gea_tech_brouillon'); } catch (e) {}
   TQ.site = techSiteMemo();
   if (typeof CT !== 'undefined') CT.site = TQ.site;
   if (TQ.site && !TQ.d.site) TQ.d.site = TQ.site;
@@ -158,12 +160,22 @@ function techSiteMemo() { try { return localStorage.getItem('gea_tech_site') || 
 function techChoisirSite(site) {
   TQ.site = site;
   try { localStorage.setItem('gea_tech_site', site); } catch (e) {}
-  if (TQ.d && !TQ.d.or && !techPartieFaite('diag')) TQ.d.site = site;
+  // nouveau site : formulaire vide
+  TQ.d = techVide(); TQ.d.site = site; TQ.vue = 'saisie'; G._dgiVeh = null;
   if (typeof CT !== 'undefined') CT.site = site;
   renderTech();
   toast('📍 Site : ' + site);
 }
-function techChangerSite() { TQ.site = ''; renderTech(); }
+// une feuille commencée et pas enregistrée en brouillon serait perdue
+function techFormEntame() {
+  var d = TQ.d; if (!d) return false;
+  var enBr = d._bcle && techBrouillons()[d._bcle];
+  return !enBr && !!(String(d.or || '').trim() || String(d.vin || '').trim() || String(d.plainte || '').trim() || String(d.travaux || '').trim());
+}
+function techChangerSite() {
+  if (techFormEntame() && !confirm('Le formulaire en cours sera vidé.\nPour le garder, annulez puis cliquez « Enregistrer le brouillon ».')) return;
+  TQ.site = ''; renderTech();
+}
 function techSitesHTML() {
   return '<div class="t-sites"><h3>📍 Choisissez votre site</h3>'
     + '<p>La feuille commentaire sera rattachée à ce site, et vous ne verrez que les dossiers de ce site. '
@@ -458,7 +470,6 @@ function techBrouillonsHTML() {
 }
 
 function techSauveBrouillon() {
-  try { localStorage.setItem('gea_tech_brouillon', JSON.stringify(TQ.d)); } catch (e) {}
   techMajManques();
 }
 function techChargerBrouillon() {
@@ -701,3 +712,8 @@ function dessinerQR() {
   };
   document.head.appendChild(s);
 }
+
+// fermeture / rechargement de la page : prévenir si une feuille commencée n'est pas en brouillon
+window.addEventListener('beforeunload', function(e) {
+  if (typeof G !== 'undefined' && G.role === 'tech' && techFormEntame()) { e.preventDefault(); e.returnValue = ''; }
+});
