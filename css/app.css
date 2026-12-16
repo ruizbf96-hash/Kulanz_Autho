@@ -1282,3 +1282,26 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .t-brouillon.on{background:#FDF2EC;margin:0 -12px;padding:6px 12px}
 .ct-site{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;background:#fff}
 .t-vin{font-size:16px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
+/* ---- une couleur par partie : diagnostic jaune, réparation vert, contrôle final bleu ---- */
+.t-z-diag,.ct-z-diag{--qc:#D9A400;--qbg:#FFF7D6;--qt:#6E5300;--qon:#2B2100}
+.t-z-trav,.ct-z-trav{--qc:#2E8B57;--qbg:#E6F4EB;--qt:#1E6B41;--qon:#fff}
+.t-z-ctrl,.ct-z-ctrl{--qc:#2563EB;--qbg:#E7EEFC;--qt:#1D4ED8;--qon:#fff}
+/* onglet Technicien */
+.t-part[class*="t-z-"]{border-color:var(--qc);background:var(--qbg);color:var(--qt)}
+.t-part[class*="t-z-"] small{color:var(--qt);opacity:.85}
+.t-part[class*="t-z-"].on{background:var(--qc);color:var(--qon);box-shadow:none}
+.t-part[class*="t-z-"].on small{color:var(--qon)}
+.t-part[class*="t-z-"].ok{border-width:2px}
+.t-zone{border-left:7px solid var(--qc);background:var(--qbg);border-radius:14px;padding:12px 12px 2px;margin-bottom:14px}
+.t-zone .t-ph{color:var(--qt);margin-top:0}
+.t-zone .t-etape{border-color:var(--qc)}
+.t-zone .t-en{background:var(--qc);color:var(--qon)}
+/* fiche TeamGarantie */
+.ct-zone{border-left:6px solid var(--qc);background:var(--qbg);border-radius:12px;padding:10px 12px 4px;margin:14px 0}
+.ct-zone .ct-ph{color:var(--qt);margin-top:0}
+.ct-zone .ct-etape{border-color:var(--qc)}
+.ct-zone .ct-en{background:var(--qc);color:var(--qon)}
+.ct-partie[class*="ct-z-"]{border-color:var(--qc);background:var(--qbg);border-left-width:5px}
+.ct-partie[class*="ct-z-"] b{color:var(--qt)}
+.ct-pp span[class*="ct-z-"]{border-color:var(--qc);background:var(--qbg);color:var(--qt)}
+.ct-pp span[class*="ct-z-"].ok{background:var(--qc);color:var(--qon)}

@@ -285,7 +285,7 @@ function techFormHTML() {
   // bandeau des 3 parties : un clic n'ouvre que la partie choisie
   var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
       var ok = techPartieFaite(Q.k), i = pp[Q.k] || {};
-      return '<button type="button" class="t-part' + (Q.n === P.n ? ' on' : ok ? ' ok' : '') + '" data-tpart="' + Q.n + '">'
+      return '<button type="button" class="t-part t-z-' + Q.k + (Q.n === P.n ? ' on' : ok ? ' ok' : '') + '" data-tpart="' + Q.n + '">'
         + '<b>' + (ok ? '✔' : Q.n) + ' ' + Q.t + '</b>'
         + '<small>' + (ok ? 'par ' + esc(i.par || '') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' — ' + techDateCourte(i.le) : 'à remplir par le ' + Q.qui) + '</small>'
         + '</button>';
@@ -317,9 +317,9 @@ function techFormHTML() {
     + 'et partent vers la TeamGarantie.</div>'
     + techBrouillonsHTML()
     + bandeau + reprise
-    + '<div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
+    + '<div class="t-zone t-z-' + P.k + '"><div class="t-ph">Partie ' + P.n + ' — ' + P.t + '</div>'
     + ident
-    + P.etapes.map(function(n) { return E[n]; }).join('')
+    + P.etapes.map(function(n) { return E[n]; }).join('') + '</div>'
     + '<div class="t-actions">'
     + (faite ? '<div class="t-manque t-ok" style="margin-bottom:8px">✔ Partie déjà enregistrée par ' + esc(pp[P.k].par || '')
         + ' le ' + techDateCourte(pp[P.k].le) + ' — un nouvel enregistrement la met à jour.</div>' : '')

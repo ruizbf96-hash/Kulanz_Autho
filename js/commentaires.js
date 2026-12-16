@@ -106,7 +106,7 @@ function ctDate(iso) {
 // « Partie 1 — Diagnostic · généré par … le … »
 function ctTitrePartie(c, P) {
   var i = partieInfo(c, P.k);
-  return '<div class="ct-ph">Partie ' + P.n + ' — ' + P.t
+  return (P.n > 1 ? '</div>' : '') + '<div class="ct-zone ct-z-' + P.k + '"><div class="ct-ph">Partie ' + P.n + ' — ' + P.t
     + (i ? '<span class="ct-ph-par">généré par ' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '')
            + ' le ' + ctDate(i.le) + '</span>'
          : '<span class="ct-ph-par ct-vide">pas encore enregistrée</span>') + '</div>';
@@ -144,13 +144,13 @@ function partieInfo(c, k) {
 function partiesPastilles(c) {
   return '<div class="ct-pp">' + CT_PARTIES.map(function(P) {
     var i = partieInfo(c, P.k);
-    return '<span class="' + (i ? 'ok' : '') + '">' + (i ? '✔ ' : P.n + ' ') + P.t + '</span>';
+    return '<span class="ct-z-' + P.k + (i ? ' ok' : '') + '">' + (i ? '✔ ' : P.n + ' ') + P.t + '</span>';
   }).join('') + '</div>';
 }
 function partiesBloc(c) {
   return '<div class="ct-parties">' + CT_PARTIES.map(function(P) {
     var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
-    return '<div class="ct-partie' + (i ? ' ok' : '') + '"><b>' + P.n + '. ' + P.t + '</b>'
+    return '<div class="ct-partie ct-z-' + P.k + (i ? ' ok' : '') + '"><b>' + P.n + '. ' + P.t + '</b>'
       + (i ? '<span>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
              + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + '</span>'
            : '<span class="ct-vide">pas encore enregistrée</span>') + '</div>';
@@ -307,7 +307,8 @@ function ficheHTML(c) {
         + ligne('Vidéos et CàD sur ServiceCam', ouiNon(c.cServiceCam))
         + ligne('Pièce restituée au magasin', ouiNon(c.cMagasin))
         + ligne('<b>Code fabricant</b>', '<b>' + esc(c.codeFab) + '</b>')
-        + ctSignature(c, CT_PARTIES[2]));
+        + ctSignature(c, CT_PARTIES[2]))
+    + '</div>';
 }
 
 /* ---------- impression au format de la feuille papier -------- */
