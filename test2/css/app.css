@@ -1349,8 +1349,9 @@ button.h-logo:hover{opacity:.75}
 .t-c{padding:0 12px}
 .t-c.on{background:#1D4ED8;border-color:#1D4ED8;color:#fff}
 .t-choix{flex-wrap:wrap}
-.t-drt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
-.t-drt .t-q{flex:1;min-width:260px;margin:0}
+.t-drt{margin-top:12px;align-items:center}
+.t-drt > .t-tri{margin:0}
+#t-drtnum .t-fld{margin:0}
 .t-type{margin-top:12px;padding:8px 12px;border-radius:8px;font-size:13px;background:#F3F1EC;border:1px solid var(--line)}
 .t-type-tpi{background:#EEF3FF;border-color:#A9BDF5;color:#1D3E9E}
 .t-type-rappel{background:#FFF2E5;border-color:#F2BE8A;color:#8A4A0B}

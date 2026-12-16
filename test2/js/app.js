@@ -522,6 +522,7 @@ function showPage(page, tabEl) {
     ge('type-bar').style.display = 'none';
     var nft = ge('nav-filtres'); if (nft) nft.style.display = 'none';
     renderTech();
+    if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
     return;
   }
   if (page === 'commentaires') {
@@ -530,8 +531,10 @@ function showPage(page, tabEl) {
     ge('type-bar').style.display = 'none';
     var nf = ge('nav-filtres'); if (nf) nf.style.display = 'none';
     renderCommentaires();
+    if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
     return;
   }
+  if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
   var nf2 = ge('nav-filtres'); if (nf2) nf2.style.display = '';
   if (page === 'demandes') G.histoMode = 'pending';
   else if (page === 'histo') G.histoMode = 'treated';

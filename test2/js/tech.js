@@ -332,8 +332,8 @@ function techFormHTML() {
       + tChk('tpi','TPI — recherche TPI / action technique')
       + tChk('rappel','Action rappel — travaux additionnels suite à l\'action')
       + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px')
-      + '<div class="t-drt">' + tQ('DRT / IOAR nécessaire <b class="t-oblig">*</b>','drt')
-      + '<span id="t-drtnum" class="t-hide">' + tInp('drtNum','N° DRT / IOAR','260px') + '</span></div>'
+      + '<div class="t-grid2 t-drt">' + tChk('drt','DRT / IOAR nécessaire',1)
+      + '<div id="t-drtnum" class="t-hide">' + tInp('drtNum','N° DRT / IOAR') + '</div></div>'
       + '<div class="t-type t-type-' + TYPE + '">Type de feuille : <b>'
       + { std: 'Standard — diagnostic complet', tpi: 'TPI — évaluation, puis mise à jour ou réparation', rappel: 'Action rappel — travaux additionnels' }[TYPE]
       + '</b></div>');
