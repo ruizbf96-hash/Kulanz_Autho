@@ -520,9 +520,8 @@ function inp(k, ph, type){
 }
 function ta(k, ph, lines, phr){
   return `<textarea class="fld" data-k="${k}" rows="${lines||4}" placeholder="${esc(ph||'')}"></textarea>
-    ${phr?`<div style="margin-top:8px"><button type="button" class="btn gho sm" data-phr="${phr}" data-into="${k}">
-      + Phrase type</button>
-      <button type="button" class="btn gho sm" data-dict="${k}" style="margin-left:7px">🎤 Dicter</button></div>`:''}`;
+    <div style="margin-top:8px">${phr?`<button type="button" class="btn gho sm" data-phr="${phr}" data-into="${k}" style="margin-right:7px">
+      + Phrase type</button>`:''}<button type="button" class="btn gho sm" data-dict="${k}">🎤 Dicter</button></div>`;
 }
 
 /* ---------- les huit étapes --------------------------------- */
