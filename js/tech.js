@@ -439,7 +439,8 @@ function techFormHTML() {
       + tChk('cProto','Protocole en statut « Terminé »',1) + tChk('cServiceCam','Vidéos et CàD sur ServiceCam')
       + tChk('cTpi','TPI imprimée et jointe au dossier') + tChk('cMagasin','Pièce restituée au magasin')
       + '</div>'
-      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant') + tInp('codeFab','') + '</div>', 1);
+      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant', '— 3 caractères max., lettres et chiffres')
+      + tInp('codeFab','Ex. : A1B').replace('class="t-fld"', 'class="t-fld t-codefab" maxlength="3"') + '</div>', 1);
 
   // bandeau des 3 parties : un clic n'ouvre que la partie choisie
   var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
@@ -555,6 +556,14 @@ function brancherForm() {
   });
   [].forEach.call(document.querySelectorAll('[data-tpart]'), function(b) {
     b.onclick = function() { techChoisirPartie(+b.dataset.tpart); };
+  });
+  // code fabricant : 3 caractères alphanumériques au maximum, en majuscules
+  [].forEach.call(document.querySelectorAll('[data-tk="codeFab"]'), function(el) {
+    el.oninput = function() {
+      var v = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+      if (el.value !== v) el.value = v;
+      d.codeFab = v; techSauveBrouillon();
+    };
   });
   [].forEach.call(document.querySelectorAll('[data-tk$="Ini"]'), function(el) {
     el.maxLength = 6; el.style.textTransform = 'uppercase';
