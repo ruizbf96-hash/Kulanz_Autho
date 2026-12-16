@@ -106,7 +106,9 @@ function ctDate(iso) {
 // « Partie 1 — Diagnostic · généré par … le … »
 function ctTitrePartie(c, P) {
   var i = partieInfo(c, P.k);
-  return (P.n > 1 ? '</div>' : '') + '<div class="ct-zone ct-z-' + P.k + '"><div class="ct-ph">Partie ' + P.n + ' — ' + P.t
+  return (P.n > 1 ? '</div>' : '') + '<div class="ct-zone ct-z-' + P.k + '" id="ct-zone-' + P.k + '">'
+    + '<button type="button" class="ct-haut" onclick="ctAllerPartie()" title="Revenir en haut de la fiche">↑ Haut</button>'
+    + '<div class="ct-ph">Partie ' + P.n + ' — ' + P.t
     + (i ? '<span class="ct-ph-par">généré par ' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '')
            + ' le ' + ctDate(i.le) + '</span>'
          : '<span class="ct-ph-par ct-vide">pas encore enregistrée</span>') + '</div>';
@@ -150,11 +152,17 @@ function partiesPastilles(c) {
 function partiesBloc(c) {
   return '<div class="ct-parties">' + CT_PARTIES.map(function(P) {
     var i = partieInfo(c, P.k), d = i ? new Date(i.le) : null;
-    return '<div class="ct-partie ct-z-' + P.k + (i ? ' ok' : '') + '"><b>' + P.n + '. ' + P.t + '</b>'
+    return '<button type="button" class="ct-partie ct-z-' + P.k + (i ? ' ok' : '') + '" onclick="ctAllerPartie(\'' + P.k + '\')" title="Aller à la partie ' + P.t + '">'
+      + '<b>' + P.n + '. ' + P.t + '<span class="ct-aller">Voir ↓</span></b>'
       + (i ? '<span>' + esc(i.par || '—') + (i.ini ? ' (' + esc(i.ini) + ')' : '') + ' · ' + d.toLocaleDateString('fr-FR') + ' '
              + d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) + '</span>'
-           : '<span class="ct-vide">pas encore enregistrée</span>') + '</div>';
+           : '<span class="ct-vide">pas encore enregistrée</span>') + '</button>';
   }).join('') + '</div>';
+}
+// fait défiler la fiche jusqu'à la partie choisie (et retour en haut)
+function ctAllerPartie(k) {
+  var z = document.getElementById(k ? 'ct-zone-' + k : 'ct-haut');
+  if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 /* ---------- extrait : 300 à 500 caractères -------------------
@@ -241,7 +249,7 @@ function ficheHTML(c) {
     .map(function(k) { return k.charAt(0).toUpperCase() + k.slice(1) + (c[k+'Txt'] ? ' : ' + esc(c[k+'Txt']) : ''); });
 
   var qr = ctQR(c), suiv = CT_PARTIES.filter(function(P) { return !partieInfo(c, P.k); })[0];
-  return '<div class="ct-head-w"><div class="ct-head">'
+  return '<div class="ct-head-w" id="ct-haut"><div class="ct-head">'
       + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
     + '</div>'

@@ -1316,3 +1316,10 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .t-op .t-tri{margin-bottom:0}
 .t-dgi-row .t-tri{flex:none;margin-bottom:0}
 .ct-na{font-weight:800;color:#6B6658}
+/* fiche : les 3 parties renvoient vers leur section */
+button.ct-partie{font:inherit;text-align:left;cursor:pointer;width:100%;color:inherit;transition:transform .12s,box-shadow .12s}
+button.ct-partie:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.ct-partie b{display:flex;align-items:center;gap:6px}
+.ct-aller{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--qc,#888);color:var(--qon,#fff);white-space:nowrap}
+.ct-zone{position:relative;scroll-margin-top:10px}
+.ct-haut{position:absolute;top:8px;right:10px;font:inherit;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;border:1px solid var(--qc);background:#fff;color:var(--qt);cursor:pointer}
