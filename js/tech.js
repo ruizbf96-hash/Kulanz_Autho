@@ -439,8 +439,8 @@ function techFormHTML() {
       + tChk('cProto','Protocole en statut « Terminé »',1) + tChk('cServiceCam','Vidéos et CàD sur ServiceCam')
       + tChk('cTpi','TPI imprimée et jointe au dossier') + tChk('cMagasin','Pièce restituée au magasin')
       + '</div>'
-      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant', '— 3 caractères max., lettres et chiffres')
-      + tInp('codeFab','Ex. : A1B').replace('class="t-fld"', 'class="t-fld t-codefab" maxlength="3"') + '</div>', 1);
+      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant', '— 3 caractères, lettres et chiffres')
+      + tInp('codeFab','HV4, SBZ, TK6…').replace('class="t-fld"', 'class="t-fld t-codefab" maxlength="3"') + '</div>', 1);
 
   // bandeau des 3 parties : un clic n'ouvre que la partie choisie
   var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
@@ -787,6 +787,7 @@ function techManques() {
     if (!rep('cOr'))    m.push('OR complet');
     if (!rep('cProto')) m.push('Protocole en statut « Terminé »');
     if (vide('codeFab')) m.push('Code fabricant');
+    else if (!/^[A-Z0-9]{3}$/.test(String(d.codeFab).trim().toUpperCase())) m.push('Code fabricant : 3 caractères (lettres et chiffres)');
   }
   if (vide('sig' + P.sig + 'Nom')) m.push('Nom du ' + P.qui);
   if (vide('sig' + P.sig + 'Ini')) m.push('Initiales du ' + P.qui);
