@@ -1362,3 +1362,8 @@ button.h-logo:hover{opacity:.75}
 .ct-suppr-w{display:flex;justify-content:flex-end;margin:18px 0 4px}
 .ct-suppr{font:700 13px/1 system-ui,sans-serif;padding:10px 16px;border-radius:8px;border:1.5px solid #C0392B;background:#fff;color:#C0392B;cursor:pointer}
 .ct-suppr:hover{background:#C0392B;color:#fff}
+
+/* liste : supprimer un dossier depuis sa ligne */
+.ct-row{cursor:pointer}
+.ct-row-suppr{display:inline-block;margin-top:8px;font:700 11.5px/1 system-ui,sans-serif;padding:6px 9px;border-radius:7px;border:1.5px solid #C0392B;background:#fff;color:#C0392B;cursor:pointer;white-space:nowrap}
+.ct-row-suppr:hover{background:#C0392B;color:#fff}
