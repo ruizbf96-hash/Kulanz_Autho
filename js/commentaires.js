@@ -332,13 +332,16 @@ function imprimerFeuille(c, w) {
 }
 
 function bx(on) { return '<span class="pbx">' + (on ? '✕' : '') + '</span>'; }
-function ptri(v) {
+function ptri(v, oblig) {
   var t = triV(v);
-  return '<span class="ptri">' + bx(t === 'oui') + '<i>OUI</i>' + bx(t === 'non') + '<i>NON</i>' + bx(t === 'na') + '<i>N/A</i></span>';
+  return '<span class="ptri">' + bx(t === 'oui') + '<i>OUI</i>' + bx(t === 'non') + '<i>NON</i>'
+    + (oblig ? '' : bx(t === 'na') + '<i>N/A</i>') + '</span>';
 }
+// rubriques obligatoires : OUI ou NON seulement
+var CT_OBLIG = ['videoDefaut','protocole','td1','ctrlDefaut','ctrlMemoire','ctrlEssai','cOr','cProto'];
 // une ligne : texte à gauche, OUI / NON / N/A à droite
-function pli(v, txt, cls, st) {
-  return '<div class="' + (cls || 'pchk') + ' ptr"' + (st ? ' style="' + st + '"' : '') + '><span class="ptxt">' + txt + '</span>' + ptri(v) + '</div>';
+function pli(v, txt, cls, st, oblig) {
+  return '<div class="' + (cls || 'pchk') + ' ptr"' + (st ? ' style="' + st + '"' : '') + '><span class="ptxt">' + txt + '</span>' + ptri(v, oblig) + '</div>';
 }
 function pyn(v) { return bx(v === 'oui' || v === true) + '<span class="pl">OUI</span>'
                        + bx(v === 'non' || v === false) + '<span class="pl">NON</span>'; }
@@ -430,10 +433,10 @@ function feuilleA4(c) {
   + '<div class="pti">Contrôles préalables à toute dépose</div>'
   + '<div class="phelp">Opérations à réaliser véhicule complet, avant toute dépose. Rubriques obligatoires.</div>'
   + '<div style="display:flex;gap:5px">'
-  + pli(c.videoDefaut, 'Vidéo du défaut réalisée<span class="pss">n° de châssis visible, plaque masquée</span>', 'pchk', 'flex:1')
-  + pli(c.protocole, 'Protocole effectué', 'pchk', 'flex:1') + '</div>'
+  + pli(c.videoDefaut, 'Vidéo du défaut réalisée<span class="pss">n° de châssis visible, plaque masquée</span>', 'pchk', 'flex:1', 1)
+  + pli(c.protocole, 'Protocole effectué', 'pchk', 'flex:1', 1) + '</div>'
   + '<div style="display:flex;gap:5px">'
-  + pli(c.td1, 'Contrôle du TD1 via ODIS', 'pchk', 'flex:1')
+  + pli(c.td1, 'Contrôle du TD1 via ODIS', 'pchk', 'flex:1', 1)
   + pli(c.tpi, 'Recherche TPI / action technique', 'pchk', 'flex:1') + '</div>'
   + '<div class="prow" style="border-bottom:none"><span class="pl5" style="width:auto;flex:none">N° TPI / ACTION TECHNIQUE</span>'
   + '<span class="pv" style="flex:1;min-height:17px">' + esc(c.tpiNum||'') + '</span></div>'
@@ -493,9 +496,9 @@ function feuilleA4(c) {
   + '<div class="pstp"><div class="prail"><div class="pnum">7</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Contrôles consécutifs à la réparation</div>'
   + '<div class="phelp">Ces contrôles attestent de la résolution du défaut. Leur absence entraîne le rejet du dossier.</div><div>'
-  + pli(c.ctrlDefaut, 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1')
-  + pli(c.ctrlMemoire, 'Mémoire de défauts effacée puis relue : aucun code présent')
-  + pli(c.ctrlEssai, 'Essai routier effectué')
+  + pli(c.ctrlDefaut, 'Défaut non reproductible dans les conditions d\'apparition relevées à l\'étape 1', 0, 0, 1)
+  + pli(c.ctrlMemoire, 'Mémoire de défauts effacée puis relue : aucun code présent', 0, 0, 1)
+  + pli(c.ctrlEssai, 'Essai routier effectué', 0, 0, 1)
   + pli(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas,
       'Calibrage des aides à la conduite et/ou géométrie au banc : rapport joint au dossier, avec le n° de châssis <span style="font-weight:400">(N/A = sans objet)</span>', 'pchk', 'border-width:2.5px')
   + '</div></div></div>'
@@ -507,7 +510,7 @@ function feuilleA4(c) {
   + '<div style="border:2px solid #141413;border-top:none;padding:7px 10px;display:flex;gap:14px"><div style="flex:1">'
   + '<div style="display:flex;gap:14px">'
   + '<div style="flex:1;font-size:11px;font-weight:700">'
-  + pli(c.cOr, 'OR complet', 'pcl') + pli(c.cProto, 'Protocole « Terminé »', 'pcl') + pli(c.cTpi, 'TPI imprimée et jointe', 'pcl') + '</div>'
+  + pli(c.cOr, 'OR complet', 'pcl', 0, 1) + pli(c.cProto, 'Protocole « Terminé »', 'pcl', 0, 1) + pli(c.cTpi, 'TPI imprimée et jointe', 'pcl') + '</div>'
   + '<div style="flex:1;font-size:11px;font-weight:700">'
   + pli(c.cVideoPiece, 'Vidéo de la pièce', 'pcl') + pli(c.cServiceCam, 'Vidéos et CàD sur ServiceCam', 'pcl') + pli(c.cMagasin, 'Pièce restituée au magasin', 'pcl') + '</div></div>'
   + '<div style="border-top:1px solid #D5D1C8;padding-top:7px;margin-top:7px;display:flex;align-items:center;gap:9px">'
