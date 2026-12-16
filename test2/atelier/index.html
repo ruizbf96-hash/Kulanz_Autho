@@ -683,8 +683,8 @@ const STEPS = [
       ${chk('cVideoPiece','Vidéo de la pièce')}
       ${chk('cServiceCam','Vidéos et CàD déposées sur ServiceCam')}
       ${chk('cMagasin','Pièce restituée au magasin')}
-      <div class="lb">Code fabricant <span style="font-weight:400;text-transform:none;letter-spacing:0">— 3 caractères max., lettres et chiffres</span></div>
-      ${inp('codeFab','Ex. : A1B').replace('class="fld"', 'class="fld" maxlength="3" style="max-width:130px;letter-spacing:.2em;font-weight:700"')}
+      <div class="lb">Code fabricant <span style="font-weight:400;text-transform:none;letter-spacing:0">— 3 caractères, lettres et chiffres</span></div>
+      ${inp('codeFab','HV4, SBZ, TK6…').replace('class="fld"', 'class="fld" maxlength="3" style="max-width:170px;letter-spacing:.2em;font-weight:700"')}
       ${sigBloc('Chef', 'Contrôle final — nom et signature du chef d\'atelier', 'Nom du chef d\'atelier')}` }
 ];
 
@@ -739,6 +739,7 @@ function manques(D, P){
   if (!repondu(D.cOr))    add(8,'OR complet');
   if (!repondu(D.cProto)) add(8,'Protocole en statut « Terminé »');
   if (!D.codeFab.trim())    add(8,'Code fabricant');
+  else if (!/^[A-Z0-9]{3}$/.test(D.codeFab.trim().toUpperCase())) add(8,'Code fabricant : 3 caractères (lettres et chiffres)');
   if (!(D.sigTechNom || '').trim() || !D.sigTechImg) add(fin('diag'),'Nom et signature du technicien');
   if (!(D.sigMecaNom || '').trim() || !D.sigMecaImg) add(fin('trav'),'Nom et signature du mécanicien');
   if (!(D.sigChefNom || '').trim() || !D.sigChefImg) add(8,'Nom et signature du chef d\'atelier');
