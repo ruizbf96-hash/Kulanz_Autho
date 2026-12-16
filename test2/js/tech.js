@@ -167,8 +167,13 @@ function techChoisirSite(site) {
   toast('📍 Site : ' + site);
 }
 // une feuille commencée et pas enregistrée en brouillon serait perdue
+function techEmpreinte(d) {
+  var o = {}; Object.keys(d || {}).sort().forEach(function(k) { if (k.charAt(0) !== '_' && k !== 'partie') o[k] = d[k]; });
+  return JSON.stringify(o);
+}
 function techFormEntame() {
   var d = TQ.d; if (!d) return false;
+  if (d._orig && d._orig === techEmpreinte(d)) return false;   // dossier rechargé, pas modifié
   var enBr = d._bcle && techBrouillons()[d._bcle];
   return !enBr && !!(String(d.or || '').trim() || String(d.vin || '').trim() || String(d.plainte || '').trim() || String(d.travaux || '').trim());
 }
@@ -554,8 +559,13 @@ function techImprimerVierge() {
 function techReprendre() {
   var or = (ge('t-rep-or') ? ge('t-rep-or').value : '').trim();
   if (!or) { toast('⚠ Saisissez le n° d\'OR'); return; }
+  techChargerDossier(or, 0);
+}
+// Charge un dossier enregistré dans le formulaire, sur la partie n
+// (0 = la première partie qui reste à faire)
+function techChargerDossier(or, n) {
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
-  var cle = or.toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
+  var cle = String(or).toUpperCase().replace(/[^A-Z0-9_-]/g, '-');
   db.ref(nomNoeudCommentaires() + '/' + cle).once('value').then(function(snap) {
     var v = snap.val();
     if (!v) { toast('Aucun dossier enregistré pour l\'OR ' + or); return; }
@@ -565,12 +575,19 @@ function techReprendre() {
     while (d.codes.length < 3) d.codes.push({ c:'', l:'' });
     d.parties = v.parties || {};
     techNormTri(d);
-    // la première partie qui reste à faire
-    d.partie = 1;
-    for (var i = 0; i < TECH_PARTIES.length; i++) { if (!(d.parties[TECH_PARTIES[i].k] || {}).le) { d.partie = i + 1; break; } if (i === 2) d.partie = 3; }
+    if (n >= 1 && n <= 3) d.partie = n;
+    else {
+      // la première partie qui reste à faire
+      d.partie = 1;
+      for (var i = 0; i < TECH_PARTIES.length; i++) { if (!(d.parties[TECH_PARTIES[i].k] || {}).le) { d.partie = i + 1; break; } if (i === 2) d.partie = 3; }
+    }
+    d._orig = techEmpreinte(d);   // pour savoir si la personne a modifié quelque chose
     TQ.d = d; G._dgiVeh = null;
-    techSauveBrouillon(); renderTechCorps();
-    toast('↻ Dossier OR ' + v.or + ' chargé — partie « ' + techPartie().t + ' »');
+    if (TQ.vue !== 'saisie') { TQ.vue = 'saisie'; renderTech(); }
+    else { techSauveBrouillon(); renderTechCorps(); }
+    window.scrollTo(0, 0);
+    var P = techPartie();
+    toast((techPartieFaite(P.k) ? '✏ Modification' : '↻ Dossier OR ' + v.or + ' chargé') + ' — partie « ' + P.t + ' »');
   }).catch(function(e) { console.error(e); toast('⚠ Lecture refusée : vérifiez la connexion'); });
 }
 function techEnregistrer(imprimer) {
@@ -597,11 +614,16 @@ function techEnregistrer(imprimer) {
   TECH_CHAMPS[P.k].forEach(function(f) { doc[f] = d[f] === undefined ? null : JSON.parse(JSON.stringify(d[f])); });
   doc['sig' + P.sig + 'Ini'] = ini;
   doc['parties/' + P.k] = { par: nom, ini: ini, le: maintenant, depuis: 'site' };
+  // partie signée sur le mobile par quelqu'un d'autre : sa signature manuscrite ne vaut plus
+  var avant = (d.parties || {})[P.k];
+  if (avant && avant.par && String(avant.par).trim().toLowerCase() !== nom.toLowerCase())
+    doc['signatures/' + P.role] = null;
   db.ref(nomNoeudCommentaires() + '/' + doc.orKey).update(doc)
     .then(function() {
       if (!d.parties) d.parties = {};
       d.parties[P.k] = { par: nom, ini: ini, le: maintenant };
       if (doc.technicien) d.technicien = doc.technicien;
+      d._orig = techEmpreinte(d);   // ce qui est en base = ce qui est à l'écran
       var tout = TECH_PARTIES.every(function(Q) { return techPartieFaite(Q.k); });
       if (wp) db.ref(nomNoeudCommentaires() + '/' + doc.orKey).once('value').then(function(s2) { imprimerFeuille(s2.val() || d, wp); });
       var bb = techBrouillons();

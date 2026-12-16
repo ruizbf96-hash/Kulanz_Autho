@@ -1844,10 +1844,14 @@ async function reprendre(or, n){
 }
 function ouvrirPartie(d, n){
   D = d;
-  if (!n) n = (PARTIES.find(Q => !partieFaite(D, Q.k)) || PARTIES[2]).n;
+  const direct = +n >= 1 && +n <= 3;   // partie demandée (lien / QR du site) : on l'ouvre tout de suite
+  if (!direct) n = (PARTIES.find(Q => !partieFaite(D, Q.k)) || PARTIES[2]).n;
   D.partie = Math.min(3, Math.max(1, +n || 1));
   persist();
-  choisirPartie();
+  if (!direct) { choisirPartie(); return; }
+  const P = partie();
+  go(P.steps[0]);
+  toast((partieFaite(D, P.k) ? '✏ Modification' : 'OR ' + (D.or || '')) + ' — partie « ' + P.t + ' »');
 }
 /* choix de la partie à remplir : la suivante est proposée en premier */
 function choisirPartie(){
