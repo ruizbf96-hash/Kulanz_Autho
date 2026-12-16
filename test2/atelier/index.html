@@ -221,6 +221,19 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .vs-declic{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid rgba(255,255,255,.45);
   background-clip:padding-box;cursor:pointer;flex:none}
 .vs-declic:active{transform:scale(.94)}
+
+/* ---- une couleur par partie : diagnostic jaune, réparation vert, contrôle final bleu ---- */
+body[data-pk="diag"],.partie-b button[data-partie="1"],.parts-l button[data-n="1"],.ph[data-p="1"]{--qc:#D9A400;--qbg:#FFF7D6;--qt:#6E5300;--qon:#2B2100}
+body[data-pk="trav"],.partie-b button[data-partie="2"],.parts-l button[data-n="2"],.ph[data-p="2"]{--qc:#2E8B57;--qbg:#E6F4EB;--qt:#1E6B41;--qon:#fff}
+body[data-pk="ctrl"],.partie-b button[data-partie="3"],.parts-l button[data-n="3"],.ph[data-p="3"]{--qc:#2563EB;--qbg:#E7EEFC;--qt:#1D4ED8;--qon:#fff}
+.partie-b button[data-partie],.parts-l button[data-n],.ph[data-p]{border-color:var(--qc);color:var(--qt);background:var(--qbg)}
+.partie-b button[data-partie].on{background:var(--qc);border-color:var(--qc);color:var(--qon)}
+.parts-l button[data-n].cours{box-shadow:0 0 0 1.5px var(--qc) inset}
+.ph[data-p].ph-on{border:2.5px solid var(--qc)}
+body[data-pk] #scr .stp{border-color:var(--qc);border-left-width:7px;background:var(--qbg)}
+body[data-pk] #scr .num{background:var(--qc);color:var(--qon)}
+body[data-pk] #progb{background:var(--qc)}
+body[data-pk] header,body[data-pk] .top{box-shadow:inset 0 -4px 0 var(--qc)}
 </style>
 </head>
 <body>
@@ -604,6 +617,8 @@ function render(){
   $('#del').classList.toggle('hide', step === 0);
   $('#progw').classList.toggle('hide', step === 0);
   if (D) $('#progb').style.width = pct() + '%';
+  // couleur de la partie : diagnostic jaune, réparation vert, contrôle bleu
+  document.body.dataset.pk = step === 0 || !D ? '' : partie().k;
 
   if (step === 0){ renderList(scr, foot); return; }
   if (step === 9){ renderRecap(scr, foot); return; }

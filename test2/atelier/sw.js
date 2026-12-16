@@ -1,6 +1,6 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-v17';
+const CACHE = 'commentaire-tech-v18';
 // outil de lecture du châssis : cache à part, gardé d'une version à l'autre
 const OCR_CACHE = 'ocr-tesseract-5.1.1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './lib/qrcode.js'];
