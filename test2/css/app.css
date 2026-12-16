@@ -1337,3 +1337,7 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 /* TeamGarantie : modification d'une partie sur le site */
 .t-edit-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin:0 0 12px;border-radius:10px;background:#fff4e0;border:1px solid #f0c27a;color:#7a4b00;font-size:14px}
 .t-edit-bar .t-btn{margin-left:auto}
+
+/* en-tête : le titre ramène à l'accueil */
+button.h-logo{background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;text-align:left}
+button.h-logo:hover{opacity:.75}
