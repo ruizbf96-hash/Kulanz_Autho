@@ -206,7 +206,7 @@ function techFormHTML() {
       '<div class="t-grid2">'
       + tChk('videoDefaut','Vidéo du défaut réalisée',1) + tChk('protocole','Protocole effectué',1)
       + tChk('td1','Contrôle du TD1 via ODIS',1) + tChk('tpi','Recherche TPI / action technique')
-      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','','220px'));
+      + '</div>' + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px'));
 
   E[3] = tEtape(3, 'Relevé du système de diagnostic',
       tLb('Codes défaut mémorisés','— laisser vide si aucun')
@@ -221,11 +221,11 @@ function techFormHTML() {
   E[4] = tEtape(4, 'Recherche de panne et contrôles effectués',
       '<div class="t-grid2">' + tQ('Plan de contrôle lancé','planLance')
       + '<span id="t-abouti" class="t-hide">' + tQ('Plan de contrôle abouti','planAbouti') + '</span></div>'
-      + tLb('Contrôles effectués','— un par ligne : élément contrôlé, valeur relevée, valeur de consigne')
-      + tTa('tests','',5)
       + '<div id="t-causes" class="t-hide">'
       + tLb('Si le plan de contrôle n\'aboutit pas','— causes envisagées et motifs de leur exclusion')
-      + tTa('causes','',3) + '</div>');
+      + tTa('causes','',3) + '</div>'
+      + tLb('Description de la recherche de panne','— un contrôle par ligne : élément contrôlé, valeur relevée, valeur de consigne')
+      + tTa('tests','',6));
 
   E[5] = tEtape(5, 'Cause du défaut retenue',
       tLb('Cause retenue') + tTa('cause','Ex. : compresseur de climatisation grippé, jeu axial en bout d\'arbre',3)
@@ -297,9 +297,9 @@ function techFormHTML() {
     + '<button type="button" class="t-btn t-btn-gho" onclick="techReprendre()">Charger</button></div>';
 
   var ident = '<section class="t-etape"><div class="t-ec">'
-    + '<div class="t-grid3">'
+    + '<div class="t-grid3" style="grid-template-columns:1fr 1.7fr 1fr">'
     + '<div>' + tLb('N° OR') + tInp('or','') + '</div>'
-    + '<div>' + tLb('N° de châssis') + tInp('vin','17 caractères') + '</div>'
+    + '<div>' + tLb('N° de châssis') + tInp('vin','17 caractères').replace('class="t-fld"', 'class="t-fld t-vin" maxlength="17"') + '</div>'
     + '<div>' + tLb('Site') + '<select class="t-fld" data-tk="site">'
         + (d.site && SITES.indexOf(d.site) < 0 ? '<option>' + esc(d.site) + '</option>' : '')
         + SITES.map(function(st) { return '<option' + ((d.site || TQ.site) === st ? ' selected' : '') + '>' + esc(st) + '</option>'; }).join('')
@@ -476,7 +476,7 @@ function techManques() {
     if (!d.videoDefaut) m.push('Vidéo du défaut');
     if (!d.protocole)  m.push('Protocole effectué');
     if (!d.td1)        m.push('Contrôle du TD1 via ODIS');
-    if (vide('tests')) m.push('Contrôles effectués');
+    if (vide('tests')) m.push('Description de la recherche de panne');
     if ((d.planLance === 'non' || d.planAbouti === 'non') && vide('causes'))
       m.push('Causes envisagées et motifs d\'exclusion');
     if (vide('cause')) m.push('Cause du défaut retenue');

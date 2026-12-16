@@ -273,8 +273,8 @@ function ficheHTML(c) {
     + etape(4, 'Recherche de panne et contrôles effectués',
         ligne('Plan de contrôle lancé', ouiNon(c.planLance))
         + ligne('Plan de contrôle abouti', ouiNon(c.planAbouti))
-        + '<div class="ct-sl">Contrôles effectués</div>' + bloc(c.tests)
-        + (c.causes ? '<div class="ct-sl">Causes écartées et motifs</div>' + bloc(c.causes) : ''))
+        + (c.causes ? '<div class="ct-sl">Si le plan de contrôle n\'aboutit pas — causes écartées et motifs</div>' + bloc(c.causes) : '')
+        + '<div class="ct-sl">Description de la recherche de panne</div>' + bloc(c.tests))
 
     + etape(5, 'Cause du défaut retenue',
         bloc(c.cause)
@@ -392,12 +392,12 @@ function feuilleA4(c) {
   + '<div class="pg"><div class="ph1"><div style="flex:1">'
   + '<div class="psub">Grand Est Automobiles</div><h1>COMMENTAIRE TECHNICIEN</h1>'
   + '<div style="font-size:9.5px;color:#55503F">Document à joindre à tout dossier Garantie · Kulanz · CCR</div></div>'
-  + '<div style="width:372px;display:flex;flex-direction:column;gap:7px">'
+  + '<div style="width:410px;display:flex;flex-direction:column;gap:7px">'
   + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">N° OR</span>'
-  + '<span class="pul" style="width:70px">' + esc(c.or) + '</span><span class="psub">N° de châssis</span>'
-  + '<span class="pul" style="flex:1">' + esc(c.vin) + '</span></div>'
-  + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">Technicien</span>'
-  + '<span class="pul" style="flex:1">' + esc(c.technicien) + '</span></div></div></div>'
+  + '<span class="pul" style="width:110px">' + esc(c.or) + '</span><span class="psub">Technicien</span>'
+  + '<span class="pul" style="flex:1">' + esc(c.technicien) + '</span></div>'
+  + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">N° de châssis</span>'
+  + '<span class="pul" style="flex:1;min-height:20px;font-size:13px;letter-spacing:.12em">' + esc(c.vin) + '</span></div></div></div>'
   + '<div class="pband" style="display:flex;gap:10px"><span style="flex:1">Document à renseigner au fur et à mesure de l\'intervention. Toute rubrique non renseignée rend le dossier irrecevable.</span>'
   + (dt ? '<span style="font-weight:400;opacity:.8">Saisi le ' + dt + '</span>' : '') + '</div>'
 
@@ -416,8 +416,9 @@ function feuilleA4(c) {
   + '<div class="pchk" style="flex:1">' + bx(c.videoDefaut) + 'Vidéo du défaut réalisée<span class="pss">n° de châssis visible, plaque d\'immatriculation masquée</span></div>'
   + '<div class="pchk" style="flex:1">' + bx(c.protocole) + 'Protocole effectué</div></div>'
   + '<div style="display:flex;gap:5px">'
-  + '<div class="pchk" style="flex:1">' + bx(c.td1) + 'Contrôle du TD1 via ODIS</div>'
-  + '<div class="pchk" style="flex:1">' + bx(c.tpi) + 'Recherche TPI / action technique &nbsp;n° <span class="pv">' + esc(c.tpiNum||'') + '</span></div>'
+  + '<div class="pchk" style="flex:0 0 30%">' + bx(c.td1) + 'Contrôle du TD1 via ODIS</div>'
+  + '<div class="pchk" style="flex:1;display:flex;align-items:flex-end;gap:4px"><span>' + bx(c.tpi) + 'Recherche TPI / action technique &nbsp;n°</span>'
+  + '<span class="pv" style="flex:1;min-height:17px">' + esc(c.tpiNum||'') + '</span></div>'
   + '</div></div></div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum">3</div><div class="ppipe"></div></div><div class="pbod">'
@@ -433,12 +434,12 @@ function feuilleA4(c) {
 
   + '<div class="pstp" style="flex:1"><div class="prail"><div class="pnum">4</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Recherche de panne et contrôles effectués</div>'
-  + '<div class="phelp">Un contrôle par ligne : <b>élément contrôlé, valeur relevée, valeur de consigne</b>.</div>'
   + '<div class="prow" style="margin:3px 0"><span style="flex:none;font-weight:700;width:152px">Plan de contrôle lancé</span>'
   + pyn(c.planLance) + '<span style="flex:none;font-weight:700;width:152px">Plan de contrôle abouti</span>' + pyn(c.planAbouti) + '</div>'
-  + pw(c.tests, 3)
   + '<div class="plb">SI LE PLAN DE CONTRÔLE N\'ABOUTIT PAS <span class="pex">— causes envisagées et motifs de leur exclusion</span></div>'
-  + pw(c.causes, 2) + '</div></div>'
+  + pw(c.causes, 2)
+  + '<div class="plb">DESCRIPTION DE LA RECHERCHE DE PANNE <span class="pex">— un contrôle par ligne : élément contrôlé, valeur relevée, valeur de consigne</span></div>'
+  + pw(c.tests, 4) + '</div></div>'
 
   + '<div class="pstp"><div class="prail"><div class="pnum">5</div></div><div class="pbod">'
   + '<div class="pti">Cause du défaut retenue</div>'
@@ -460,7 +461,7 @@ function feuilleA4(c) {
   + '<h1 style="font-size:14px;letter-spacing:.04em">COMMENTAIRE TECHNICIEN — VERSO</h1>'
   + '<div style="margin-left:auto;display:flex;gap:7px;align-items:flex-end">'
   + '<span class="psub">N° OR</span><span class="pul" style="width:88px">' + esc(c.or) + '</span>'
-  + '<span class="psub">Châssis</span><span class="pul" style="width:146px">' + esc(c.vin) + '</span></div></div>'
+  + '<span class="psub">Châssis</span><span class="pul" style="width:200px;letter-spacing:.08em">' + esc(c.vin) + '</span></div></div>'
 
   + '<div class="pstp" style="flex:1"><div class="prail"><div class="pnum">6</div><div class="ppipe"></div></div><div class="pbod">'
   + '<div class="pti">Travaux de réparation effectués</div>'

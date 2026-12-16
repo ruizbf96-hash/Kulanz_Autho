@@ -466,7 +466,7 @@ const STEPS = [
       ${chk('td1','Contrôle du TD1 via ODIS',null,1)}
       ${chk('tpi','Recherche TPI / action technique effectuée')}
       <div class="lb">N° de TPI <span class="ex">— laisser vide si aucune</span></div>
-      ${inp('tpiNum','Ex. : 2061234')}` },
+      ${inp('tpiNum','N° de la TPI ou de l\'action technique')}` },
 
   { n:3, t:'Relevé du système de diagnostic',
     html: () => `
@@ -487,13 +487,13 @@ const STEPS = [
         Rubrique examinée en priorité par le constructeur.</div>
       ${q('Plan de contrôle lancé','planLance')}
       <div id="abouti-w" class="hide">${q('Plan de contrôle abouti','planAbouti')}</div>
-      <div class="lb">Contrôles effectués</div>
-      ${ta('tests','Un contrôle par ligne',6,'tests')}
       <div id="causes-w" class="hide">
         <div class="lb">Si le plan de contrôle n'aboutit pas
           <span class="ex">— causes envisagées et motifs de leur exclusion</span></div>
         ${ta('causes','',3)}
-      </div>` },
+      </div>
+      <div class="lb">Description de la recherche de panne</div>
+      ${ta('tests','Un contrôle par ligne',6,'tests')}` },
 
   { n:5, t:'Cause du défaut retenue',
     html: () => `
@@ -574,7 +574,7 @@ function manques(D, P){
   if (!D.videoDefaut) add(2,'Vidéo du défaut');
   if (!D.protocole)   add(2,'Protocole effectué');
   if (!D.td1)         add(2,'Contrôle du TD1 via ODIS');
-  if (!D.tests.trim())      add(4,'Contrôles effectués');
+  if (!D.tests.trim())      add(4,'Description de la recherche de panne');
   if ((D.planLance === 'non' || D.planAbouti === 'non') && !D.causes.trim()) add(4,'Causes envisagées et motifs d\'exclusion');
   if (!D.cause.trim())      add(5,'Cause du défaut retenue');
   if (!D.nature.length)     add(5,'Nature du défaut');
@@ -1452,13 +1452,13 @@ function buildPrint(){
       <h1>COMMENTAIRE TECHNICIEN</h1>
       <div style="font-size:9.5px;color:#55503F">Document à joindre à tout dossier Garantie · Kulanz · CCR</div>
     </div>
-    <div style="width:338px;display:flex;flex-direction:column;gap:7px">
+    <div style="width:372px;display:flex;flex-direction:column;gap:7px">
       <div style="display:flex;align-items:flex-end;gap:8px">
-        <span class="psub">N° OR</span><span class="pul" style="width:70px">${esc(D.or)}</span>
-        <span class="psub">N° de châssis</span><span class="pul" style="flex:1">${esc(D.vin)}</span>
+        <span class="psub">N° OR</span><span class="pul" style="width:92px">${esc(D.or)}</span>
+        <span class="psub">Technicien</span><span class="pul" style="flex:1">${esc(D.technicien)}</span>
       </div>
       <div style="display:flex;align-items:flex-end;gap:8px">
-        <span class="psub">Technicien</span><span class="pul" style="flex:1">${esc(D.technicien)}</span>
+        <span class="psub">N° de châssis</span><span class="pul" style="flex:1;min-height:20px;font-size:13px;letter-spacing:.12em">${esc(D.vin)}</span>
       </div>
     </div>
   </div>
@@ -1479,8 +1479,8 @@ function buildPrint(){
         <div class="pchk" style="flex:1">${pbx(D.protocole)}Protocole effectué</div>
       </div>
       <div style="display:flex;gap:5px">
-        <div class="pchk" style="flex:1">${pbx(D.td1)}Contrôle du TD1 via ODIS</div>
-        <div class="pchk" style="flex:1">${pbx(D.tpi)}Recherche TPI &nbsp;n° <span class="pv">${esc(D.tpiNum)}</span></div>
+        <div class="pchk" style="flex:0 0 30%">${pbx(D.td1)}Contrôle du TD1 via ODIS</div>
+        <div class="pchk" style="flex:1;display:flex;align-items:flex-end;gap:4px"><span>${pbx(D.tpi)}Recherche TPI / action technique &nbsp;n°</span><span class="pv" style="flex:1;min-height:17px">${esc(D.tpiNum)}</span></div>
       </div>
     </div></div>
 
@@ -1496,9 +1496,10 @@ function buildPrint(){
     <div class="pbod"><div class="pti">Recherche de panne et contrôles effectués</div>
       <div class="prow" style="margin:3px 0"><span style="flex:none;font-weight:700;width:152px">Plan de contrôle lancé</span>${pyn(D.planLance)}
         <span style="flex:none;font-weight:700;width:152px">Plan de contrôle abouti</span>${pyn(D.planAbouti)}</div>
-      ${lines(D.tests, 3)}
       <div class="plb">SI LE PLAN DE CONTRÔLE N'ABOUTIT PAS — CAUSES ENVISAGÉES ET MOTIFS D'EXCLUSION</div>
       ${lines(D.causes, 2)}
+      <div class="plb">DESCRIPTION DE LA RECHERCHE DE PANNE — UN CONTRÔLE PAR LIGNE : ÉLÉMENT, VALEUR RELEVÉE, CONSIGNE</div>
+      ${lines(D.tests, 4)}
     </div></div>
 
   <div class="pstp"><div class="prail"><div class="pnum">5</div></div>
@@ -1516,7 +1517,7 @@ function buildPrint(){
     <h1 style="font-size:14px;letter-spacing:.04em">COMMENTAIRE TECHNICIEN — VERSO</h1>
     <div style="margin-left:auto;display:flex;gap:7px;align-items:flex-end">
       <span class="psub">N° OR</span><span class="pul" style="width:88px">${esc(D.or)}</span>
-      <span class="psub">Châssis</span><span class="pul" style="width:146px">${esc(D.vin)}</span>
+      <span class="psub">Châssis</span><span class="pul" style="width:200px;letter-spacing:.08em">${esc(D.vin)}</span>
     </div>
   </div>
 
