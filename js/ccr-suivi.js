@@ -128,10 +128,16 @@ function majFiltreStatuts(type) {
 }
 
 // ── Bandeau d'alerte TeamGarantie ────────────────────────────────────
+// Les bandeaux Kulanz/CCR ne concernent pas l'espace Commentaire technicien
+function espaceCommentaireTech() {
+  if (G.role === 'tech') return true;
+  var t = ge('page-tech'), c = ge('page-commentaires');
+  return !!((t && t.classList.contains('active')) || (c && c.classList.contains('active')));
+}
 function renderAlertesCCR() {
   if (typeof renderAlerteArchives === 'function') renderAlerteArchives();
   var b = ge('ccr-alert-banner'); if (!b) return;
-  if (G.role !== 'team') { b.style.display = 'none'; return; }
+  if (G.role !== 'team' || espaceCommentaireTech()) { b.style.display = 'none'; return; }
   var retard = (G.demandes || []).filter(ccrEnRetard);
   if (!retard.length) { b.style.display = 'none'; return; }
   var rouges = retard.filter(function (d) { return joursDepuis(derniereMaj(d)) >= ALERTE_ROUGE_JOURS; }).length;

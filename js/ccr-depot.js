@@ -609,7 +609,7 @@ function archiverTout() {
 // Bandeau : documents encore dans le cloud
 function renderAlerteArchives() {
   var b = ge('ccr-archive-banner'); if (!b) return;
-  if (G.role !== 'team' || !depotActif()) { b.style.display = 'none'; return; }
+  if (G.role !== 'team' || !depotActif() || (typeof espaceCommentaireTech === 'function' && espaceCommentaireTech())) { b.style.display = 'none'; return; }
   var dem = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
   if (!dem.length) { b.style.display = 'none'; return; }
   var nDocs = 0, vieux = 0, taille = 0;
