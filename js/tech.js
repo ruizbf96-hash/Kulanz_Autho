@@ -547,7 +547,7 @@ function techCle() {
 // Modèle officiel « Commentaire technicien — guide de diagnostic » (PDF recto-verso A4)
 var TECH_FEUILLE_VIERGE = 'img/feuille-commentaire-technicien.pdf';
 function techImprimerVierge() {
-  var w = window.open(TECH_FEUILLE_VIERGE + '?v=2', '_blank');
+  var w = window.open(TECH_FEUILLE_VIERGE + '?v=3', '_blank');
   if (!w) { toast('⚠ Autorisez les fenêtres pop-up pour ouvrir la feuille'); return; }
   toast('🖨 Feuille vierge ouverte : imprimez-la en recto-verso (Ctrl + P)');
 }
