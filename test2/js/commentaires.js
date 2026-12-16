@@ -81,6 +81,7 @@ function renderCommentaires() {
       + '<div class="ct-or">' + esc(c.or || c._cle) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
+      + '<div class="ct-plainte">' + (c.plainte ? esc(ctCourt(c.plainte, 140)) : '<span class="ct-vide">—</span>') + '</div>'
       + '<div class="ct-cause">' + esc((c.cause || '').slice(0, 90)) + partiesPastilles(c) + '</div>'
       + '<div class="ct-date">' + (d ? d.toLocaleDateString('fr-FR') + '<br><span>'
           + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—') + '</div>'
@@ -135,6 +136,12 @@ function ctQR(c) {
     var q = qrcode(0, 'M'); q.addData(ctLienAtelier(c)); q.make();
     return q.createSvgTag({ cellSize: 3, margin: 2, scalable: true });
   } catch (e) { return ''; }
+}
+// texte raccourci au mot près
+function ctCourt(t, n) {
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  return t.slice(0, n).replace(/\s+\S*$/, '') + '…';
 }
 function partieInfo(c, k) {
   var p = c.parties && c.parties[k];

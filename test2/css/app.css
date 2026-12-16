@@ -1043,7 +1043,7 @@ header.header-hidden .h-top{cursor:pointer}
 .ct-bar input{padding:9px 13px;border:1px solid var(--line);border-radius:10px;
   font-size:13px;min-width:260px;flex:1;max-width:420px}
 .ct-info{font-size:12.5px;color:var(--muted)}
-.ct-th,.ct-row{display:grid;grid-template-columns:110px 1.3fr 1.6fr 92px;gap:14px;align-items:center}
+.ct-th,.ct-row{display:grid;grid-template-columns:110px 1.1fr 1.3fr 1.6fr 92px;gap:14px;align-items:center}
 .ct-th{padding:0 14px 8px;font-size:11px;font-weight:800;letter-spacing:.06em;
   text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
 .ct-row{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);
@@ -1341,3 +1341,6 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 /* en-tête : le titre ramène à l'accueil */
 button.h-logo{background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;text-align:left}
 button.h-logo:hover{opacity:.75}
+
+/* liste : réclamation client à droite du véhicule */
+.ct-plainte{font-size:12.5px;color:var(--ink);line-height:1.35;font-style:italic}
