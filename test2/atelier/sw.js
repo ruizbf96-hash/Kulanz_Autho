@@ -1,9 +1,9 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-v29';
+const CACHE = 'commentaire-tech-v30';
 // outil de lecture du châssis : cache à part, gardé d'une version à l'autre
 const OCR_CACHE = 'ocr-tesseract-5.1.1';
-const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './lib/qrcode.js', '../js/feuille-a4.js'];
+const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './lib/qrcode.js', '../js/feuille-a4.js', '../js/ccr-cle.js', '../js/ccr-crypto.js', '../js/pj-tech.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

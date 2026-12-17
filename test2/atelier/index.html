@@ -30,6 +30,9 @@
 <link rel="manifest" href="./manifest.json">
 <script src="./lib/qrcode.js"></script>
 <script src="../js/feuille-a4.js"></script>
+<script src="../js/ccr-cle.js"></script>
+<script src="../js/ccr-crypto.js"></script>
+<script src="../js/pj-tech.js"></script>
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Commentaire technicien — GEA</title>
 <style>
@@ -184,12 +187,14 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
   align-items:flex-end}
 .sheet-in{background:#fff;width:100%;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;
   padding:18px var(--pad) calc(18px + var(--safe-b));max-height:80vh;overflow:auto}
-.sc-note{margin:-2px 0 8px;padding:8px 10px;border-left:4px solid #B26A00;background:#FDF3E4;border-radius:6px;font-size:13px;line-height:1.45;color:#5A3A00}
+.sc-note{margin:-4px 0 10px;padding:6px 10px;font-size:12.5px!important;border-left:4px solid #B26A00;background:#FDF3E4;border-radius:6px;font-size:13px;line-height:1.45;color:#5A3A00}
 .sc-nom{white-space:nowrap;background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #F0D5A8}
 .vid{margin:-2px 0 12px}
 .vid-ok{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
 .vid-ok video{width:100%;max-height:260px;border-radius:8px;background:#000}
 .vid-i{font-size:13px;line-height:1.5;margin-top:6px}
+.vid-nm{font-size:12.5px;color:var(--mut);word-break:break-word}
+.vid-env{margin:4px 0 8px;padding:8px 10px;border-radius:9px;background:#E8F5EC;border:1px solid #9CCDAA;color:#1D5A31;font-size:13px;line-height:1.45}
 .vid-okt{color:#1E6B34}.vid-ko{color:#B3261E;font-weight:700}
 .vid-live{width:100%;max-height:52vh;border-radius:10px;background:#000;margin:10px 0 6px}
 .vid-t{text-align:center;font:800 20px system-ui,sans-serif;margin-bottom:8px}
@@ -556,7 +561,7 @@ const STEPS = [
   { n:2, t:'Contrôles préalables à toute dépose',
     html: () => `
       <div class="hint">Opérations à réaliser véhicule complet, avant toute dépose. Rubriques obligatoires.</div>
-      ${chk('videoDefaut','Vidéo du défaut réalisée','N° de châssis visible, plaque d\'immatriculation masquée. Déposée sur ServiceCam, contrôlée par la garantie sur ELSA Pro.',1)}
+      ${chk('videoDefaut','Vidéo plainte client réalisée','N° de châssis visible, plaque d\'immatriculation masquée. Déposée sur ServiceCam, contrôlée par la garantie sur ELSA Pro.',1)}
       ${vidBloc('defaut')}
       ${chk('protocole','Protocole effectué',null,1)}
       ${chk('td1','Contrôle du TD1 via ODIS',null,1)}
@@ -608,7 +613,7 @@ const STEPS = [
       <div class="lb">Constat visuel</div>
       ${chips('constat',['Fuite','Écoulement','Rupture','Usure','Néant'])}
       <div style="height:16px"></div>
-      ${chk('videoPiece','Vidéo de la pièce réalisée','Déposée sur ServiceCam')}
+      ${chk('videoPiece','Vidéo pièce réalisée','Déposée sur ServiceCam')}
       ${vidBloc('piece')}
       <div style="height:16px"></div>
       ${chk('dgIdeal','Contrôle DG Ideal effectué')}
@@ -722,7 +727,7 @@ function manques(D, P){
   if (!(D.site || '').trim()) add(1,'Site');
   if (!D.plainte.trim())    add(1,'Plainte client');
   if (!D.reproduit)         add(1,'Défaut constaté et reproduit');
-  if (!repondu(D.videoDefaut)) add(2,'Vidéo du défaut');
+  if (!repondu(D.videoDefaut)) add(2,'Vidéo plainte client');
   if (!repondu(D.protocole))   add(2,'Protocole effectué');
   if (!repondu(D.td1))         add(2,'Contrôle du TD1 via ODIS');
   if (!repondu(D.drt))         add(2,'DRT / IOAR nécessaire : OUI ou NON');
@@ -836,7 +841,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.5', APP_VERSION_DATE = '17/12/2026';
+const APP_VERSION = '2.6', APP_VERSION_DATE = '17/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1060,6 +1065,7 @@ function bind(){
   $$('[data-film]').forEach(b => b.onclick = () => filmer(b.dataset.film));
   $$('[data-vidx]').forEach(b => b.onclick = () => { delete VIDS[b.dataset.vidx]; render(); });
   $$('[data-vidcopie]').forEach(b => b.onclick = copierMesure);
+  $$('[data-videnv]').forEach(b => b.onclick = () => envoyerVideo(b.dataset.videnv));
   syncDeps();
 }
 
@@ -1138,7 +1144,7 @@ async function demanderMicro(){
    Étape d'essai : la vidéo reste sur le téléphone (rien n'est
    envoyé) ; l'écran affiche la taille réelle obtenue.             */
 const VID_MAX_S = 30, VID_BPS = 1200000, VID_ABPS = 64000;
-const VID_NOM = { defaut: 'Vidéo du défaut', piece: 'Vidéo de la pièce', cad: 'Vidéo CàD de la pièce d\'origine' };
+const VID_NOM = { defaut: 'Vidéo plainte client', piece: 'Vidéo pièce', cad: 'Vidéo CàD' };
 const VIDS = {};   // { defaut|piece|cad : { url, taille, duree, mime, l, h } } — en mémoire seulement
 const mo = o => (o / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
 const fr1 = x => x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -1156,20 +1162,61 @@ function vidMesure(v){
 // vidéos longues ou détaillées : ServiceCam, avec un nom normalisé
 function scNote(){
   const nom = (D && D.or ? D.or.trim() : 'N° OR') + ' Plainte ' + plLettre(D && D.plainteN);
-  return `<div class="sc-note"><b>Important :</b> pour les vidéos plus longues ou détaillées, et les CàD détaillés,
-    merci d'utiliser <b>ServiceCam</b>, en nommant la vidéo avec le N° OR + la plainte : <b class="sc-nom">${esc(nom)}</b></div>`;
+  return `<div class="sc-note">Pour des vidéos plus longues ou détaillées, merci d'utiliser <b>ServiceCam</b> avec le N° OR + plainte : <b class="sc-nom">${esc(nom)}</b></div>`;
 }
+function vidNom(k){ return typeof pjNomFichier === 'function' ? pjNomFichier(k, D.or, D.plainteN, (VIDS[k] && VIDS[k].mime) || vidMime() || 'video/mp4') : VID_NOM[k]; }
+const VID_BTN = { defaut: 'Filmer la plainte client', piece: 'Filmer la pièce', cad: 'Filmer le CàD' };
 function vidBloc(k){
-  const v = VIDS[k];
-  if (!v) return `${scNote()}<div class="vid"><button type="button" class="btn gho sm" data-film="${k}">🎬 Filmer (${VID_MAX_S} s max.) — essai</button></div>`;
-  const m = vidMesure(v);
-  return `${scNote()}<div class="vid vid-ok"><video src="${v.url}" controls playsinline preload="metadata"></video>
-    <div class="vid-i"><b>${esc(VID_NOM[k])}</b> — ${v.duree.toFixed(0)} s · <b>${mo(v.taille)}</b> · ${v.l}×${v.h} · ${esc((v.mime || '').split(';')[0])}
-      <br><span class="${m.mois / 1073741824 > 9 ? 'vid-ko' : 'vid-okt'}">Débit ${fr1(m.debit)} Mbit/s — à 30 vidéos de 30 s par jour : ≈ ${fr1(m.mois / 1073741824)} Go/mois (limite gratuite 10 Go)</span></div>
+  const v = VIDS[k], env = D && D.pjEnv && D.pjEnv[k];
+  const dejaEnv = env ? `<div class="vid-env">✔ <b>${esc(VID_NOM[k])} envoyée</b> le ${esc(new Date(env.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }))} · ${mo(env.taille || 0)}<br><span class="vid-nm">${esc(env.nom || '')}</span></div>` : '';
+  if (!v) return `${dejaEnv}<div class="vid"><button type="button" class="btn gho sm" data-film="${k}">🎬 ${env ? 'Refaire la vidéo' : VID_BTN[k]} (${VID_MAX_S} s max.)</button></div>${scNote()}`;
+  const m = vidMesure(v), envoyee = v.envoyee;
+  return `<div class="vid vid-ok"><video src="${v.url}" controls playsinline preload="metadata"></video>
+    <div class="vid-i"><b>${esc(VID_NOM[k])}</b> — ${v.duree.toFixed(0)} s · <b>${mo(v.taille)}</b> · ${v.l}×${v.h}
+      <br>Nom : <span class="vid-nm">${esc(envoyee ? v.nom : vidNom(k))}</span></div>
+    ${envoyee ? `<div class="vid-env">✔ Envoyée à la TeamGarantie (chiffrée)</div>`
+      : `<button type="button" class="btn dark" data-videnv="${k}" style="width:100%;margin-top:8px"${v.envoi ? ' disabled' : ''}>${v.envoi ? esc(v.envoi) : '📤 Envoyer la vidéo'}</button>`}
     <div class="row" style="margin-top:8px"><button type="button" class="btn gho sm" data-film="${k}">↻ Refaire</button>
-      <button type="button" class="btn gho sm" data-vidcopie="${k}">📋 Copier la mesure</button>
-      <button type="button" class="btn gho sm" data-vidx="${k}">✕</button></div>
-    <div class="hint" style="margin-top:6px">Essai : la vidéo reste sur ce téléphone, rien n'est envoyé.</div></div>`;
+      <button type="button" class="btn gho sm" data-vidcopie="${k}">📋 Mesure</button>
+      ${envoyee ? '' : `<button type="button" class="btn gho sm" data-vidx="${k}">✕</button>`}</div>
+    <div class="hint" style="margin-top:6px">Débit ${fr1(m.debit)} Mbit/s · la vidéo est chiffrée avant l'envoi, puis archivée par la TeamGarantie.</div></div>${scNote()}`;
+}
+/* envoi chiffré : morceaux d'abord, description ensuite (le site ne voit la vidéo qu'une fois complète) */
+async function envoyerVideo(k){
+  const v = VIDS[k]; if (!v || v.envoi) return;
+  if (!cleOR(D.or)) { toast('Indiquez d\'abord le n° d\'OR (étape 1)'); return; }
+  if (typeof pjChiffrementPret !== 'function' || !pjChiffrementPret()) { toast('Envoi chiffré indisponible (clé TeamGarantie absente).', 4500); return; }
+  if (!navigator.onLine) { toast('Pas de réseau : gardez l\'application ouverte et réessayez dès le retour du réseau.', 4500); return; }
+  const maj = t => { v.envoi = t; const b = document.querySelector(`[data-videnv="${k}"]`); if (b) { b.textContent = t; b.disabled = true; } };
+  maj('Chiffrement…');
+  try {
+    const p = await pjPreparer(v.blob, { k, or: D.or, n: D.plainteN, par: D.technicien, site: D.site });
+    const N = pjNoeuds(/_test$/.test(FB.noeud)), t = await jetonAnonyme();
+    const put = async (chemin, val) => {
+      for (let essai = 0; ; essai++) {
+        try {
+          const r = await fetch(`${FB.dbUrl}/${chemin}.json?auth=${t}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(val) });
+          if (r.ok) return;
+          if (r.status === 401 || r.status === 403) throw Object.assign(new Error('droits'), { stop: true });
+          throw new Error('HTTP ' + r.status);
+        } catch(e){ if (e.stop || essai >= 2) throw e; await new Promise(z => setTimeout(z, 1500 * (essai + 1))); }
+      }
+    };
+    let fait = 0;
+    const file = p.morceaux.map((c, i) => i);
+    const ouvrier = async () => { while (file.length) { const i = file.shift(); await put(`${N.d}/${p.fid}/${i}`, p.morceaux[i]); fait++; maj('Envoi… ' + Math.round(fait / p.morceaux.length * 100) + ' %'); } };
+    await Promise.all([ouvrier(), ouvrier(), ouvrier()]);
+    await put(`${N.m}/${encodeURIComponent(cleDossier(D.or, D.plainteN))}/${p.fid}`, p.meta);
+    v.envoi = null; v.envoyee = true; v.nom = p.nom;
+    if (!D.pjEnv) D.pjEnv = {};
+    D.pjEnv[k] = { nom: p.nom, t: p.meta.t, taille: v.taille, fid: p.fid };
+    D[VID_CHAMP[k]] = 'oui'; persist();
+    toast('✔ ' + VID_NOM[k] + ' envoyée : ' + p.nom, 4500);
+  } catch(e){
+    v.envoi = null;
+    toast(e.message === 'droits' ? 'Envoi refusé par la base (règles Firebase des vidéos à mettre à jour).' : 'Envoi interrompu (réseau). Réessayez.', 5000);
+  }
+  const y = window.scrollY; render(); window.scrollTo(0, y);
 }
 function copierMesure(e){
   const k = e.currentTarget.dataset.vidcopie, v = VIDS[k]; if (!v) return;
@@ -1226,6 +1273,31 @@ async function filmer(k){
       if (r <= 0 && rec.state === 'recording') rec.stop();
     }, 250);
   };
+}
+
+/* code QR « vidéo » du site : ouvre directement la bonne vidéo
+   (OR, plainte, châssis pré-remplis) et lance l'appareil photo */
+const VID_ETAPE = { defaut: [1, 2], piece: [1, 5], cad: [2, 6] };
+async function ouvrirVideo(or, pl, vin, site, k){
+  let d = loadAll().find(x => cleOR(x.or) === cleOR(or) && (+x.plainteN || 1) === +pl);
+  if (!d && navigator.onLine) { try { const doc = await lireDossier(or, pl); if (doc) d = versLocal(Object.assign({ plainteN: +pl }, doc)); } catch(e){} }
+  if (!d) {
+    d = blank();
+    d.or = String(or).trim(); d.plainteN = +pl || 1;
+    if (vin) d.vin = vin;
+    if (site) d.site = site;
+  }
+  if (vin && !d.vin) d.vin = vin;
+  D = d;
+  const [p, st] = VID_ETAPE[k];
+  D.partie = p; D[VID_CHAMP[k]] = 'oui';
+  persist(); go(st);
+  setTimeout(() => {
+    const b = document.querySelector(`[data-film="${k}"]`);
+    if (b) b.scrollIntoView({ block: 'center' });
+    filmer(k);
+  }, 350);
+  toast('OR ' + D.or + ' · Plainte ' + plLettre(D.plainteN) + ' — ' + VID_NOM[k], 3500);
 }
 
 async function autoriserTout(){
@@ -2168,6 +2240,7 @@ render();
   const q = new URLSearchParams(location.search), or = q.get('or');
   if (!or) return;
   history.replaceState(null, '', location.pathname);
+  if (VID_ETAPE[q.get('vid')]) { ouvrirVideo(or, +q.get('pl') || 1, q.get('vin') || '', q.get('site') || '', q.get('vid')); return; }
   reprendre(or, +q.get('p') || 0, +q.get('pl') || 0);
 })();
 </script>
