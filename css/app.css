@@ -1283,7 +1283,7 @@ a.lp-card{text-decoration:none;color:inherit;display:block}
 .ct-site{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;background:#fff}
 .t-vin{font-size:16px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}
 /* ---- une couleur par partie : diagnostic jaune, réparation vert, contrôle final bleu ---- */
-.t-z-diag,.ct-z-diag{--qc:#D9A400;--qbg:#FFF7D6;--qt:#6E5300;--qon:#2B2100}
+.t-z-diag,.ct-z-diag{--qc:#F7E03C;--qbg:#FFFBE0;--qt:#6E5300;--qon:#2B2100}
 .t-z-trav,.ct-z-trav{--qc:#2E8B57;--qbg:#E6F4EB;--qt:#1E6B41;--qon:#fff}
 .t-z-ctrl,.ct-z-ctrl{--qc:#2563EB;--qbg:#E7EEFC;--qt:#1D4ED8;--qon:#fff}
 /* onglet Technicien */
