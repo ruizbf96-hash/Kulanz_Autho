@@ -7,6 +7,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.7     | 17/12/2026 | `21b9699` | `0fbd50b` | Code fabricant en partie Réparation ; nom des fichiers « OR - châssis - Plainte A - type - date » ; vidéo reçue visible dans la fiche ; tableau Commentaires tech par site |
 | 2.6     | 17/12/2026 | `71c19f6` | `a302484` | Vidéos par code QR (app) + fiche DG IDEAL jointes, chiffrées, nommées automatiquement, archivées dans Vidéos-Photos |
 | 2.5     | 17/12/2026 | `9f5bebb` | `815c6dd` | Numéro de version + mise à jour en un clic ; plaintes A/B/C ; note ServiceCam ; essai vidéo 30 s (sans envoi) ; code fabricant 3 caractères |
 | avant 2.5 | 17/12/2026 | `2d5a1ff` | — | test2 juste avant l'ajout des numéros de version |
