@@ -536,6 +536,7 @@ function showPage(page, tabEl) {
     return;
   }
   if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
+  if (G.role === 'team') renderDash();   // en revenant des commentaires : tableau des demandes
   var nf2 = ge('nav-filtres'); if (nf2) nf2.style.display = '';
   if (page === 'demandes') G.histoMode = 'pending';
   else if (page === 'histo') G.histoMode = 'treated';
@@ -2450,6 +2451,8 @@ function viderConfirm() {
 function renderDash() {
   var grid = ge('dash-grid');
   if (!grid || G.role !== 'team') return;
+  // onglet « Commentaires tech » : tableau des commentaires par site (et non des demandes Kulanz / CCR)
+  if (typeof renderDashCommentaires === 'function' && ge('page-commentaires') && ge('page-commentaires').classList.contains('active')) { renderDashCommentaires(grid); return; }
   if (!G.demandes) G.demandes = [];
   var totalWait = 0;
   var html = '';
