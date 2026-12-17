@@ -193,6 +193,7 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 .vid-ok{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
 .vid-ok video{width:100%;max-height:260px;border-radius:8px;background:#000}
 .vid-i{font-size:13px;line-height:1.5;margin-top:6px}
+.btn.dict-on{background:#B3261E;border-color:#B3261E;color:#fff}
 .vid-nm{font-size:12.5px;color:var(--mut);word-break:break-word}
 .vid-env{margin:4px 0 8px;padding:8px 10px;border-radius:9px;background:#E8F5EC;border:1px solid #9CCDAA;color:#1D5A31;font-size:13px;line-height:1.45}
 .vid-okt{color:#1E6B34}.vid-ko{color:#B3261E;font-weight:700}
@@ -841,7 +842,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.7', APP_VERSION_DATE = '17/12/2026';
+const APP_VERSION = '2.7.1', APP_VERSION_DATE = '17/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1781,24 +1782,49 @@ function sheet(kind, into){
   document.body.append(w);
 }
 
-async function dictate(k){
+/* dictée : démarre directement au toucher (sinon le téléphone la bloque),
+   écoute en continu, écrit au fur et à mesure ; re-toucher = arrêter */
+let _dictee = null;
+function dictate(k){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const t = $(`[data-k="${k}"]`);
-  if (SR) await demanderMicro();
+  const t = $(`[data-k="${k}"]`), btn = $(`[data-dict="${k}"]`);
+  if (_dictee) { const enCours = _dictee.k; _dictee.r.stop(); if (enCours === k) return; }
   if (!SR){
     t.focus();
-    toast('Utilisez le micro du clavier de votre téléphone pour dicter.', 4200);
+    toast('Dictée non disponible dans cette application : touchez le 🎤 du clavier de votre téléphone.', 5000);
     return;
   }
-  const r = new SR(); r.lang = 'fr-FR'; r.interimResults = false; r.continuous = false;
-  toast('Parlez…', 1600);
+  if (!navigator.onLine) { toast('La dictée a besoin du réseau. Utilisez le 🎤 du clavier.', 4500); return; }
+  const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
+  const base = D[k] ? D[k].replace(/\s*$/,'') + (/[\n]$/.test(D[k]) ? '' : ' ') : '';
+  let fini = '', erreur = null;
+  _dictee = { k, r };
+  const etat = on => { if (btn) { btn.textContent = on ? '■ J\'écoute… (toucher pour arrêter)' : '🎤 Dicter'; btn.classList.toggle('dict-on', on); } };
+  r.onstart = () => { etat(true); toast('Parlez…', 1600); };
   r.onresult = e => {
-    const txt = e.results[0][0].transcript;
-    D[k] = (D[k] ? D[k].replace(/\s*$/,'') + '\n' : '') + txt;
-    t.value = D[k]; persist();
+    let prov = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const x = e.results[i][0].transcript;
+      if (e.results[i].isFinal) fini += (fini && !/\s$/.test(fini) ? ' ' : '') + x.trim(); else prov += x;
+    }
+    t.value = (base + fini + (prov ? ' ' + prov : '')).replace(/^\s+/, '');
+    D[k] = (base + fini).replace(/^\s+/, ''); persistSoon();
   };
-  r.onerror = () => toast('Dictée indisponible. Utilisez le micro du clavier.', 3600);
-  r.start();
+  r.onerror = e => { erreur = e.error; };
+  r.onend = () => {
+    _dictee = null; etat(false);
+    t.value = D[k] || ''; persist();
+    const msg = {
+      'not-allowed': 'Micro refusé : autorisez le micro pour cette page (cadenas ou paramètres du navigateur), ou utilisez le 🎤 du clavier.',
+      'service-not-allowed': 'Dictée bloquée par le téléphone : utilisez le 🎤 du clavier.',
+      'audio-capture': 'Micro indisponible (utilisé par une autre application ?). Réessayez ou utilisez le 🎤 du clavier.',
+      'network': 'Dictée impossible sans réseau. Utilisez le 🎤 du clavier.',
+      'no-speech': 'Rien entendu : touchez 🎤 Dicter et parlez près du téléphone.'
+    }[erreur];
+    if (msg) toast(msg, 5000);
+    else if (!erreur && fini) toast('✔ Texte ajouté', 1500);
+  };
+  try { r.start(); } catch(e){ _dictee = null; toast('Dictée indisponible : utilisez le 🎤 du clavier.', 4200); }
 }
 
 /* ---------- vue A4, identique à la feuille papier ----------- */

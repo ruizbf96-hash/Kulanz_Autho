@@ -1,8 +1,15 @@
 {
   "site": "2.7",
-  "app": "2.7",
+  "app": "2.7.1",
   "date": "17/12/2026",
   "historique": [
+    {
+      "v": "2.7.1",
+      "date": "17/12/2026",
+      "notes": [
+        "App : bouton 🎤 Dicter réparé (démarre au toucher, écrit en direct, toucher à nouveau pour arrêter, messages clairs si le micro est bloqué)"
+      ]
+    },
     {
       "v": "2.7",
       "date": "17/12/2026",
