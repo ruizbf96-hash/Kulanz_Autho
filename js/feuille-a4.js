@@ -164,6 +164,8 @@
         + ' <span style="font-weight:400">km final</span> <span class="pv" style="display:inline-block;width:86px">' + esc(c.kmFinal||'') + '</span>', 0, 0, 1)
     + pli(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas,
         'Calibrage des aides à la conduite et/ou géométrie au banc : rapport joint au dossier, avec le n° de châssis <span style="font-weight:400">(N/A = sans objet)</span>', 'pchk', 'border-width:2.5px')
+    + '<div style="margin-top:6px;display:flex;align-items:center;gap:9px">'
+    + '<span class="pl5">CODE FABRICANT</span>' + bx(!!c.codeFab) + '<span class="pul" style="flex:1;max-width:220px">' + esc(c.codeFab) + '</span></div>'
     + '</div></div></div>';
     var S8 = '<div class="pstp"><div class="prail"><div class="pnum k">' + N.e8 + '</div></div><div class="pbod">'
     + '<div style="display:flex;align-items:center;gap:10px;background:#141413;color:#fff;padding:6px 10px">'
@@ -175,8 +177,7 @@
     + pli(c.cOr, 'OR complet', 'pcl', 0, 1) + pli(c.cProto, 'Protocole « Terminé »', 'pcl', 0, 1) + pli(c.cTpi, 'TPI imprimée et jointe', 'pcl') + '</div>'
     + '<div style="flex:1;font-size:11px;font-weight:700">'
     + pli(c.cVideoPiece, 'Vidéo de la pièce', 'pcl') + pli(c.cServiceCam, 'Vidéos et CàD sur ServiceCam', 'pcl') + pli(c.cMagasin, 'Pièce restituée au magasin', 'pcl') + '</div></div>'
-    + '<div style="border-top:1px solid #D5D1C8;padding-top:7px;margin-top:7px;display:flex;align-items:center;gap:9px">'
-    + '<span class="pl5">CODE FABRICANT</span>' + bx(!!c.codeFab) + '<span class="pul" style="flex:1">' + esc(c.codeFab) + '</span></div></div>'
+    + '</div>'
     + '<div style="width:108px;flex:none;border:1.5px dashed #141413;display:flex;align-items:center;'
     + 'justify-content:center;text-align:center;font-size:8.5px;font-weight:700;color:#55503F">TAMPON<br>MAGASIN</div>'
     + '</div></div></div>';

@@ -60,9 +60,9 @@ var TECH_CHAMPS = {
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','codeDommage','sigTechNom','sigTechIni'],
   trav: ['tpiType','codes','svm','versionAvant','versionApres','kmInitial','kmFinal','deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
-         'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
+         'etalonnage','etalonnageTxt','travaux','videoCad','codeFab','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO',
          'sigMecaNom','sigMecaIni'],
-  ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom','sigChefIni']
+  ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','sigChefNom','sigChefIni']
 };
 /* ---------- 3 types de feuille ------------------------------
    Le choix se fait à l'étape 2 :
@@ -244,7 +244,7 @@ function techMajPJ() {
 function techVidQRHTML(k, aOR) {
   var d = TQ.d, T = PJ_TYPES[k];
   if (!aOR) return '<div class="t-vpj-qr t-vpj-wait">📱 Saisissez le N° OR (étape 1) pour afficher le code QR de la vidéo.</div>';
-  var nom = pjNomFichier(k, d.or, d.plainteN, 'video/mp4');
+  var nom = pjNomFichier(k, d.or, d.plainteN, 'video/mp4', null, null, d.vin);
   return '<div class="t-vpj-qr"><a href="' + esc(techUrlVideo(k)) + '" target="_blank" rel="noopener" class="t-vpj-code" title="Ouvrir l\'application atelier sur cette vidéo">' + techQRVideo(k) + '</a>'
     + '<div class="t-vpj-tx"><b>📱 Scannez avec le téléphone</b> : l\'application s\'ouvre sur « ' + esc(T.nom) + ' » (' + VID_MAX_TXT + ').'
     + '<br>Nom automatique : <b class="t-vpj-nom">' + esc(nom) + '</b>'
@@ -261,7 +261,7 @@ function techMajDGI(cle, aOR) {
       + (m.etat === 'archive' ? ' · <span class="t-vpj-arch">✔ archivée</span>' : '')
       + ' <label class="t-vpj-re">Remplacer<input type="file" accept="application/pdf,.pdf" hidden data-tdgif></label></div>';
   else h = '<label class="t-drop" id="t-drop-dgi">📎 <b>Joindre la fiche DG IDEAL (PDF)</b> — cliquer ou glisser le fichier ici'
-      + (aOR ? '<br><small>Nom automatique : ' + esc(pjNomFichier('dgi', d.or, d.plainteN, 'application/pdf', d.dgIdealNum)) + '</small>' : '<br><small>Saisissez d\'abord le N° OR (étape 1)</small>')
+      + (aOR ? '<br><small>Nom automatique : ' + esc(pjNomFichier('dgi', d.or, d.plainteN, 'application/pdf', d.dgIdealNum, null, d.vin)) + '</small>' : '<br><small>Saisissez d\'abord le N° OR (étape 1)</small>')
       + '<input type="file" accept="application/pdf,.pdf" hidden data-tdgif></label>';
   if (box.innerHTML !== h) box.innerHTML = h;
   var inp = box.querySelector('[data-tdgif]');
@@ -282,7 +282,7 @@ function techJoindreDGI(f) {
   if (!pjChiffrementPret()) { toast('⚠ Envoi chiffré indisponible : clé publique TeamGarantie absente'); return; }
   var blob = f.type ? f : new Blob([f], { type: 'application/pdf' });
   TQ.envoiDGI = 'Chiffrement et envoi de la fiche…'; techMajPJ();
-  pjEnvoyerSite(blob, { k: 'dgi', or: d.or, n: d.plainteN, par: d.technicien || d.sigTechNom, site: d.site, extra: d.dgIdealNum }, function(i, n) {
+  pjEnvoyerSite(blob, { k: 'dgi', or: d.or, vin: d.vin, n: d.plainteN, par: d.technicien || d.sigTechNom, site: d.site, extra: d.dgIdealNum }, function(i, n) {
     TQ.envoiDGI = 'Envoi de la fiche… ' + Math.round(i / n * 100) + ' %'; techMajPJ();
   }).then(function(p) {
     TQ.envoiDGI = null;
@@ -543,16 +543,16 @@ function techFormHTML() {
       + '<div>' + tLb('Kilométrage initial') + tInp('kmInitial','km au départ de l\'essai') + '</div>'
       + '<div>' + tLb('Kilométrage final') + tInp('kmFinal','km au retour') + '</div></div>'
       + '<div class="t-warn">Calibrage ADAS et/ou géométrie au banc : le rapport comportant le n° de châssis est obligatoire.</div>'
-      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',2));
+      + tChk('ctrlAdas','Rapport de calibrage / géométrie joint au dossier — N/A si sans objet',2)
+      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant', '— 3 caractères, lettres et chiffres')
+      + tInp('codeFab','HV4, SBZ, TK6…').replace('class="t-fld"', 'class="t-fld t-codefab" maxlength="3"') + '</div>');
 
   E[8] = tEtape(8, 'Contrôle final — clôture du dossier',
       '<div class="t-grid2">'
       + tChk('cOr','OR complet',1) + tChk('cVideoPiece','Vidéo de la pièce')
       + tChk('cProto','Protocole en statut « Terminé »',1) + tChk('cServiceCam','Vidéos et CàD sur ServiceCam')
       + tChk('cTpi','TPI imprimée et jointe au dossier') + tChk('cMagasin','Pièce restituée au magasin')
-      + '</div>'
-      + '<div style="margin-top:14px;max-width:260px">' + tLb('Code fabricant', '— 3 caractères, lettres et chiffres')
-      + tInp('codeFab','HV4, SBZ, TK6…').replace('class="t-fld"', 'class="t-fld t-codefab" maxlength="3"') + '</div>', 1);
+      + '</div>', 1);
 
   // bandeau des 3 parties : un clic n'ouvre que la partie choisie
   var bandeau = '<div class="t-parts">' + TECH_PARTIES.map(function(Q) {
@@ -896,11 +896,11 @@ function techManques() {
       if (vide('kmFinal'))   m.push('Kilométrage final');
     }
     if (!d.ctrlAdas) m.push('Calibrage ADAS : OUI, NON ou N/A');
+    if (vide('codeFab')) m.push('Code fabricant');
+    else if (!/^[A-Z0-9]{3}$/.test(String(d.codeFab).trim().toUpperCase())) m.push('Code fabricant : 3 caractères (lettres et chiffres)');
   } else {
     if (!rep('cOr'))    m.push('OR complet');
     if (!rep('cProto')) m.push('Protocole en statut « Terminé »');
-    if (vide('codeFab')) m.push('Code fabricant');
-    else if (!/^[A-Z0-9]{3}$/.test(String(d.codeFab).trim().toUpperCase())) m.push('Code fabricant : 3 caractères (lettres et chiffres)');
   }
   if (vide('sig' + P.sig + 'Nom')) m.push('Nom du ' + P.qui);
   if (vide('sig' + P.sig + 'Ini')) m.push('Initiales du ' + P.qui);

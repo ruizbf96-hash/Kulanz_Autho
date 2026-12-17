@@ -83,7 +83,7 @@ function majPastilleCommentaires() {
 
 /* ---------- liste ------------------------------------------- */
 function filtreCommentaires() {
-  CT.filtre = (ge('ct-search') ? ge('ct-search').value : '').trim().toLowerCase();
+  CT.filtre = (ctEl('ct-search') ? ctEl('ct-search').value : '').trim().toLowerCase();
   renderCommentaires();
 }
 
@@ -108,11 +108,14 @@ function commentairesFiltres() {
   });
 }
 
+// la liste existe en double (onglet Commentaires tech et espace Technicien) :
+// on prend celle de la page affichée
+function ctEl(id) { return document.querySelector('.page.active #' + id) || ge(id); }
 function renderCommentaires() {
-  var box = ge('ct-liste');
+  var box = ctEl('ct-liste');
   if (!box) return;
   [].forEach.call(document.querySelectorAll('.ct-site-w'), function(w) { w.innerHTML = ctSiteSelect(); });
-  if (typeof G !== 'undefined' && G.role === 'team' && typeof renderDash === 'function') renderDash();
+  if (typeof G !== 'undefined' && G.role === 'team' && typeof renderDash === 'function') { try { renderDash(); } catch (e) { console.error('Tableau des sites', e); } }
   var l = commentairesFiltres();
   if (!l.length) {
     box.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--muted)">'
@@ -129,9 +132,10 @@ function renderCommentaires() {
     if (ka !== kb) return recent[kb] > recent[ka] ? 1 : recent[kb] < recent[ka] ? -1 : (kb > ka ? 1 : -1);
     return plainteNum(a) - plainteNum(b);
   });
-  var bandeau = ctPJBandeau();
+  var bandeau = ''; try { bandeau = ctPJBandeau(); } catch (e) { console.error('Bandeau pièces jointes', e); }
   var nbOR = {}; CT.liste.forEach(function(c) { var k = cleOR(c.or || c._cle); nbOR[k] = (nbOR[k] || 0) + 1; });
   box.innerHTML = l.map(function(c, i) {
+   try {
     var d = c.envoyeLe ? new Date(c.envoyeLe) : null, k = cleOR(c.or || c._cle), N = plainteNum(c);
     var suite = i > 0 && cleOR(l[i - 1].or || l[i - 1]._cle) === k;
     return '<div class="ct-row' + (suite ? ' ct-row-suite' : '') + '" role="button" tabindex="0" data-ct="' + i + '">'
@@ -147,6 +151,12 @@ function renderCommentaires() {
           + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—')
           + (ctPeutSupprimer() ? '<button type="button" class="ct-row-suppr" data-ctx="' + i + '" title="Supprimer ce dossier">🗑 Supprimer</button>' : '') + '</div>'
       + '</div>';
+   } catch (e) {
+    // un dossier mal formé ne doit jamais vider toute la liste
+    console.error('Commentaire illisible', c && (c._cle || c.or), e);
+    return '<div class="ct-row" role="button" tabindex="0" data-ct="' + i + '"><div class="ct-or">' + esc((c && (c.or || c._cle)) || '?') + '</div>'
+      + '<div class="ct-mid"><b>' + esc((c && c.vin) || '—') + '</b></div><div class="ct-plainte"><span class="ct-vide">⚠ Affichage incomplet de ce dossier (' + esc(e && e.message || e) + ')</span></div><div></div><div></div></div>';
+   }
   }).join('');
   if (bandeau) box.insertAdjacentHTML('afterbegin', bandeau);
   [].forEach.call(box.querySelectorAll('[data-ct]'), function(b) {
@@ -340,6 +350,7 @@ function copierExtrait() {
 /* ---------- fiche détaillée --------------------------------- */
 function ouvrirCommentaire(c) {
   CT.courant = c;
+  if (typeof startListenerPJ === 'function') startListenerPJ();
   var m = ge('ct-modal');
   var N = plainteNum(c), nb = ctPlaintesDe(c).length;
   ge('ct-modal-titre').textContent = 'OR ' + (c.or || c._cle)
@@ -414,7 +425,7 @@ function ficheHTML(c) {
         + ligne('Conditions d\'apparition',
             esc([(c.conditions || []).join(' · '), c.conditionsTxt].filter(Boolean).join(' — ')))];
   F[2] = ['Contrôles préalables à toute dépose',
-        ligne('Vidéo du défaut réalisée', ouiNon(c.videoDefaut))
+        ligne('Vidéo plainte client réalisée', ctVidOuiNon(c, 'defaut'))
         + ligne('Protocole effectué', ouiNon(c.protocole))
         + ligne('Contrôle du TD1 via ODIS', ouiNon(c.td1))
         + ligne('TPI — recherche TPI / action technique', ouiNon(c.tpi) + (c.tpiNum ? ' &nbsp; n° ' + esc(c.tpiNum) : ''))
@@ -432,26 +443,26 @@ function ficheHTML(c) {
         + ligne('Référence pièce', esc(c.refPiece))
         + ligne('Nature', esc((c.nature || []).join(', ')))
         + ligne('Constat visuel', esc((c.constat || []).join(', ')))
-        + ligne('Vidéo de la pièce', ouiNon(c.videoPiece))
+        + ligne('Vidéo pièce', ctVidOuiNon(c, 'piece'))
         + ligne('Contrôle DG Ideal', ouiNon(c.dgIdeal) + (c.dgIdealNum ? ' &nbsp; n° ' + esc(c.dgIdealNum) : ''))];
   F[6] = ['Travaux de réparation effectués',
         '<div class="ct-sl">Éléments déposés</div>' + bloc(c.deposes)
         + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '')
         + '<div class="ct-sl">Description détaillée</div>' + bloc(c.travaux)
-        + ligne('Vidéo CàD de la pièce d\'origine (causant le défaut)', ouiNon(c.videoCad))];
+        + ligne('Vidéo CàD de la pièce d\'origine (causant le défaut)', ctVidOuiNon(c, 'cad'))];
   F[7] = ['Contrôles consécutifs à la réparation',
         ligne('Défaut non reproductible', ouiNon(c.ctrlDefaut))
         + ligne('Mémoire effacée puis relue', ouiNon(c.ctrlMemoire))
         + ligne('Essai routier', ouiNon(c.ctrlEssai) + km)
-        + ligne('Calibrage ADAS / géométrie : rapport joint', ouiNon(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas))];
+        + ligne('Calibrage ADAS / géométrie : rapport joint', ouiNon(c.adasSO && triV(c.ctrlAdas) !== 'oui' ? 'na' : c.ctrlAdas))
+        + ligne('<b>Code fabricant</b>', '<b>' + esc(c.codeFab) + '</b>')];
   F[8] = ['Contrôle final — clôture du dossier',
         ligne('OR complet', ouiNon(c.cOr))
         + ligne('Protocole en statut « Terminé »', ouiNon(c.cProto))
         + ligne('TPI imprimée et jointe', ouiNon(c.cTpi))
         + ligne('Vidéo de la pièce', ouiNon(c.cVideoPiece))
         + ligne('Vidéos et CàD sur ServiceCam', ouiNon(c.cServiceCam))
-        + ligne('Pièce restituée au magasin', ouiNon(c.cMagasin))
-        + ligne('<b>Code fabricant</b>', '<b>' + esc(c.codeFab) + '</b>')];
+        + ligne('Pièce restituée au magasin', ouiNon(c.cMagasin))];
   F.T = ['Évaluation de la TPI',
         ligne('N° de TPI', esc(c.tpiNum))
         + ligne('La plainte client a été constatée', ouiNon(c.tpiConstate))
@@ -580,9 +591,19 @@ function ctPJPastille(c) {
   if (typeof pjDe !== 'function') return '';
   var l = pjDe(ctCleDe(c)); if (!l.length) return '';
   var v = l.filter(function(m) { return m.type === 'video'; }).length, g = l.length - v;
-  var reste = l.some(function(m) { return m.etat !== 'archive'; });
-  return '<small class="ct-pj-p' + (reste ? ' ct-pj-p-new' : '') + '" title="' + (reste ? 'Pièces jointes à archiver' : 'Pièces jointes archivées') + '">'
-    + (v ? '🎬' + (v > 1 ? v : '') : '') + (g ? ' 📄' : '') + '</small>';
+  var reste = l.filter(function(m) { return m.etat !== 'archive'; }).length;
+  var txt = (v ? '🎬 ' + v + ' vidéo' + (v > 1 ? 's' : '') : '') + (v && g ? ' · ' : '') + (g ? '📄 DG IDEAL' : '');
+  return '<small class="ct-pj-p' + (reste ? ' ct-pj-p-new' : ' ct-pj-p-ok') + '" title="' + (reste ? reste + ' à archiver' : 'Archivé dans ' + esc(PJ_DOSSIER_LABEL)) + '">'
+    + txt + (reste ? ' · à archiver' : ' · ✔ archivé') + '</small>';
+}
+// case « vidéo réalisée » : la vidéo reçue par l'application compte comme OUI
+function ctVidOuiNon(c, k) {
+  var T = typeof PJ_TYPES !== 'undefined' ? PJ_TYPES[k] : null, v = T ? c[T.champ] : null;
+  var m = (typeof pjDernier === 'function') ? pjDernier(ctCleDe(c), k) : null;
+  if (!m) return ouiNon(v);
+  var team = typeof G !== 'undefined' && G.role === 'team';
+  return ouiNon('oui') + ' <span class="ct-vid">🎬 ' + (m.etat === 'archive' ? 'vidéo archivée' : 'vidéo reçue') + '</span>'
+    + (team ? ' <button type="button" class="pj-b" onclick="event.stopPropagation();pjVoir(\'' + esc(m._cle) + '\',\'' + esc(m._fid) + '\')">▶ Voir</button>' : '');
 }
 function ctPJBandeau() {
   if (typeof pjAArchiver !== 'function' || typeof G === 'undefined' || G.role !== 'team') return '';
