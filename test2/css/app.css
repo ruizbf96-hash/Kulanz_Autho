@@ -1407,3 +1407,17 @@ button.h-logo:hover{opacity:.75}
 .t-codefab{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-width:170px}
 .t-sc-note{margin:10px 0 4px;padding:8px 12px;border-left:4px solid #B26A00;background:#FDF3E4;border-radius:6px;font-size:13px;line-height:1.45;color:#5A3A00}
 .t-sc-nom{white-space:nowrap;background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #F0D5A8}
+
+/* ── Version du site ─────────────────────────────────────────── */
+.h-ver{margin-left:8px;font:700 11px/1 system-ui,sans-serif;padding:4px 8px;border-radius:20px;border:1px solid var(--line,#ddd);background:#fff;color:#666;cursor:pointer;vertical-align:middle}
+.h-ver:hover{color:#111;border-color:#999}
+.ver-bandeau{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;background:#1F3F73;color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:14px}
+.ver-bandeau button{font:700 13px system-ui,sans-serif;border:none;border-radius:8px;padding:7px 12px;background:#fff;color:#1F3F73;cursor:pointer}
+.ver-bandeau .ver-x{background:transparent;color:#fff;padding:4px 6px}
+.ver-modal{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px}
+.ver-in{background:#fff;border-radius:14px;max-width:560px;width:100%;padding:18px 20px;max-height:80vh;overflow:auto;font-size:14px}
+.ver-in > span{color:#777}
+.ver-notes{margin:10px 0;font-size:13px;line-height:1.45}
+.ver-notes ul{margin:4px 0 10px;padding-left:20px}
+.ver-btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ver-btns button{font:700 13px system-ui,sans-serif;border:1.5px solid #1F3F73;border-radius:8px;padding:7px 12px;background:#fff;color:#1F3F73;cursor:pointer}
