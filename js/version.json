@@ -1,0 +1,18 @@
+{
+  "site": "2.5",
+  "app": "2.5",
+  "date": "17/12/2026",
+  "historique": [
+    { "v": "2.5", "date": "17/12/2026", "notes": [
+      "Numéro de version visible + mise à jour (ou retour à une version précédente) en un clic",
+      "Plusieurs plaintes client par OR, nommées A, B, C, chacune avec son statut",
+      "Note ServiceCam pour les vidéos longues ou détaillées (nom : N° OR + plainte)",
+      "App : essai de vidéo courte (30 s, sans envoi), bouton Dicter sur tous les champs",
+      "Code fabricant : 3 caractères ; DRT / IOAR aligné ; bandeaux Kulanz masqués côté technicien"
+    ] },
+    { "v": "2.4", "date": "16/12/2026", "notes": [
+      "Commentaire technicien : 3 types de feuille (standard, TPI, action rappel), DRT / IOAR, km",
+      "Modification par partie (site et mobile), suppression avec 2 confirmations"
+    ] }
+  ]
+}
