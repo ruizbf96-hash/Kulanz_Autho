@@ -1405,3 +1405,5 @@ button.h-logo:hover{opacity:.75}
 @media print{.ct-plaintes .ct-pl-add{display:none}}
 .ct-pl[disabled]{color:inherit;opacity:1}
 .t-codefab{text-transform:uppercase;letter-spacing:.2em;font-weight:700;max-width:170px}
+.t-sc-note{margin:10px 0 4px;padding:8px 12px;border-left:4px solid #B26A00;background:#FDF3E4;border-radius:6px;font-size:13px;line-height:1.45;color:#5A3A00}
+.t-sc-nom{white-space:nowrap;background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #F0D5A8}
