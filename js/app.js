@@ -381,6 +381,7 @@ function ouvrirApp() {
     if (ge('h-cg')) ge('h-cg').style.display = '';
     if (ge('menu-cg')) ge('menu-cg').style.display = '';
     if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
+    if (typeof startListenerPJ === 'function') startListenerPJ();
     var _bd = ge('btn-debloquer'); if (_bd) _bd.style.display = '';
     // TeamGarantie: accès total — formulaire + historique + tous les sites
     ge('site-bar').style.display = 'none'; // le choix du site se fait avec les cartes « Vue d'ensemble »

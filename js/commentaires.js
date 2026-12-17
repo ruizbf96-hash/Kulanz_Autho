@@ -125,6 +125,7 @@ function renderCommentaires() {
     if (ka !== kb) return recent[kb] > recent[ka] ? 1 : recent[kb] < recent[ka] ? -1 : (kb > ka ? 1 : -1);
     return plainteNum(a) - plainteNum(b);
   });
+  var bandeau = ctPJBandeau();
   var nbOR = {}; CT.liste.forEach(function(c) { var k = cleOR(c.or || c._cle); nbOR[k] = (nbOR[k] || 0) + 1; });
   box.innerHTML = l.map(function(c, i) {
     var d = c.envoyeLe ? new Date(c.envoyeLe) : null, k = cleOR(c.or || c._cle), N = plainteNum(c);
@@ -132,7 +133,7 @@ function renderCommentaires() {
     return '<div class="ct-row' + (suite ? ' ct-row-suite' : '') + '" role="button" tabindex="0" data-ct="' + i + '">'
       + '<div class="ct-or">' + esc(c.or || c._cle)
         + ((nbOR[k] || 1) > 1 || N > 1 ? '<small class="ct-pl-n">Plainte ' + plLettre(N) + (nbOR[k] > 1 ? ' · ' + nbOR[k] + ' plaintes' : '') + '</small>' : '')
-        + ctStatutHTML(c) + '</div>'
+        + ctStatutHTML(c) + ctPJPastille(c) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
       + '<div class="ct-plainte">' + (c.plainte ? esc(ctCourt(c.plainte, 140)) : '<span class="ct-vide">—</span>') + '</div>'
@@ -143,6 +144,7 @@ function renderCommentaires() {
           + (ctPeutSupprimer() ? '<button type="button" class="ct-row-suppr" data-ctx="' + i + '" title="Supprimer ce dossier">🗑 Supprimer</button>' : '') + '</div>'
       + '</div>';
   }).join('');
+  if (bandeau) box.insertAdjacentHTML('afterbegin', bandeau);
   [].forEach.call(box.querySelectorAll('[data-ct]'), function(b) {
     b.onclick = function(e) {
       if (e.target.closest('.ct-row-suppr')) return;
@@ -479,6 +481,7 @@ function ficheHTML(c) {
         + qr + '<span>' + (suiv ? 'Scanner pour reprendre :<br><b>' + suiv.t + '</b>' : 'Scanner pour<br>ouvrir le dossier') + '</span></a>' : '')
     + '</div>'
     + ctPlaintesBloc(c)
+    + '<div id="ct-pj">' + ctPJBloc(c) + '</div>'
     + partiesBloc(c)
     + extraitBloc(c)
     + corps
@@ -525,6 +528,7 @@ function ctSupprimerDossier(c) {
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }
   var cle = c._cle || cleCommentaire(c.or, plainteNum(c));
   db.ref(nomNoeudCommentaires() + '/' + cle).remove().then(function() {
+    if (G.role === 'team' && typeof pjSupprimerDossier === 'function') pjSupprimerDossier(cle);
     if (CT.courant) fermerCommentaire();
     toast('🗑 Dossier OR ' + or + ' supprimé');
   }).catch(function(e) {
@@ -551,3 +555,37 @@ function imprimerFeuille(c, w) {
 }
 
 // la feuille A4 elle-même (3 types) : js/feuille-a4.js, partagée avec l'application atelier
+
+/* ---------- pièces jointes (vidéos, fiche DG IDEAL) ---------- */
+function ctCleDe(c) { return c._cle || cleCommentaire(c.or, plainteNum(c)); }
+function ctPJBloc(c) {
+  if (typeof pjDe !== 'function') return '';
+  var l = pjDe(ctCleDe(c)); if (!l.length) return '';
+  var team = typeof G !== 'undefined' && G.role === 'team';
+  var reste = l.filter(function(m) { return m.etat !== 'archive'; }).length;
+  return '<div class="ct-pj"><div class="ct-pj-h"><b>📎 Pièces jointes</b> (' + l.length + ')'
+    + (team && reste ? '<button type="button" class="pj-b pj-b-a" onclick="pjArchiverDossier(\'' + esc(ctCleDe(c)) + '\')">📥 Archiver tout (' + reste + ')</button>' : '')
+    + '</div>'
+    + l.map(function(m) { return pjLigneHTML(m, team); }).join('')
+    + (team ? '<div class="ct-pj-note">Archivage dans ' + esc(PJ_DOSSIER_LABEL) + '\\' + esc(c.or || '') + ' — le fichier est ensuite effacé de Firebase.'
+        + (typeof _clePrivee !== 'undefined' && !_clePrivee ? ' Clé CCR à déverrouiller pour ouvrir ou archiver.' : '') + '</div>' : '')
+    + '</div>';
+}
+function ctPJPastille(c) {
+  if (typeof pjDe !== 'function') return '';
+  var l = pjDe(ctCleDe(c)); if (!l.length) return '';
+  var v = l.filter(function(m) { return m.type === 'video'; }).length, g = l.length - v;
+  var reste = l.some(function(m) { return m.etat !== 'archive'; });
+  return '<small class="ct-pj-p' + (reste ? ' ct-pj-p-new' : '') + '" title="' + (reste ? 'Pièces jointes à archiver' : 'Pièces jointes archivées') + '">'
+    + (v ? '🎬' + (v > 1 ? v : '') : '') + (g ? ' 📄' : '') + '</small>';
+}
+function ctPJBandeau() {
+  if (typeof pjAArchiver !== 'function' || typeof G === 'undefined' || G.role !== 'team') return '';
+  var n = pjAArchiver().length; if (!n) return '';
+  return '<div class="ct-pj-band">📥 <b>' + n + ' pièce(s) jointe(s)</b> (vidéos, fiches DG IDEAL) à archiver dans ' + esc(PJ_DOSSIER_LABEL)
+    + ' <button type="button" class="pj-b pj-b-a" onclick="pjArchiverTout()">Tout archiver</button></div>';
+}
+function ctMajPJ() {
+  if (CT.courant && ge('ct-pj')) { var h = ctPJBloc(CT.courant); if (ge('ct-pj').innerHTML !== h) ge('ct-pj').innerHTML = h; }
+  if (ge('page-commentaires') && ge('page-commentaires').classList.contains('active')) renderCommentaires();
+}

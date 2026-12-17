@@ -45,6 +45,47 @@
       }
     },
 
+    "pjm_tech_test": {
+      ".read": "auth != null",
+      "$cle": {
+        ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fid": {
+          ".write": "auth != null && (!data.exists() || auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/))",
+          ".validate": "newData.hasChildren(['k', 'wk', 'ivn', 'nc', 'iv', 'n', 't'])",
+          "k":      { ".validate": "newData.isString() && newData.val().matches(/^(defaut|piece|cad|dgi)$/)" },
+          "n":      { ".validate": "newData.isNumber() && newData.val() <= 60" },
+          "taille": { ".validate": "newData.isNumber() && newData.val() <= 20000000" }
+        }
+      }
+    },
+    "pjd_tech_test": {
+      "$fid": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$i": { ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length <= 524288" }
+      }
+    },
+    "pjm_tech": {
+      ".read": "auth != null",
+      "$cle": {
+        ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$fid": {
+          ".write": "auth != null && (!data.exists() || auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/))",
+          ".validate": "newData.hasChildren(['k', 'wk', 'ivn', 'nc', 'iv', 'n', 't'])",
+          "k":      { ".validate": "newData.isString() && newData.val().matches(/^(defaut|piece|cad|dgi)$/)" },
+          "n":      { ".validate": "newData.isNumber() && newData.val() <= 60" },
+          "taille": { ".validate": "newData.isNumber() && newData.val() <= 20000000" }
+        }
+      }
+    },
+    "pjd_tech": {
+      "$fid": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        ".write": "auth != null && auth.token.email != null && auth.token.email.toLowerCase().matches(/^(omar\\.ruiz|teamgarantie|tahir\\.arifi|nicolas\\.pfeiffer|celine\\.romburg|marion\\.binaux)@geauto\\.fr$/)",
+        "$i": { ".write": "auth != null && !data.exists() && newData.isString() && newData.val().length <= 524288" }
+      }
+    },
+
     "controle_garantie": { ".read": true, ".write": true },
     "vgf_garanties": { ".read": true, ".write": true },
     "vgf_cessions": { ".read": true, ".write": true },

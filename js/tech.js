@@ -153,12 +153,15 @@ function loginTech(restaurer) {
   // Sans e-mail, ce compte n'obtient aucun droit TeamGarantie.
   if (typeof firebase !== 'undefined' && firebase.auth && !firebase.auth().currentUser) {
     firebase.auth().signInAnonymously()
-      .then(function() { if (typeof startListenerCommentaires === 'function') startListenerCommentaires(); })
+      .then(function() { if (typeof startListenerCommentaires === 'function') startListenerCommentaires(); if (typeof startListenerPJ === 'function') startListenerPJ(); })
       .catch(function(e) {
         console.warn('Connexion anonyme refusée', e);
         toast('⚠ Activez la connexion anonyme dans Firebase → Authentication');
       });
-  } else if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
+  } else {
+    if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
+    if (typeof startListenerPJ === 'function') startListenerPJ();
+  }
   showPage('tech', ge('tab-tech'));
 }
 
@@ -188,13 +191,111 @@ function tChk(k, txt, req) {
 // vidéos longues ou détaillées : ServiceCam, nommées « N° OR Plainte A »
 function tNoteSC() {
   var d = TQ.d || {}, nom = (String(d.or || '').trim() || 'N° OR') + ' Plainte ' + plLettre(d.plainteN);
-  return '<div class="t-sc-note"><b>Important :</b> pour les vidéos plus longues ou détaillées, et les CàD détaillés, '
-    + 'merci d\'utiliser <b>ServiceCam</b>, en nommant la vidéo avec le N° OR + la plainte : <b class="t-sc-nom">' + esc(nom) + '</b></div>';
+  return '<div class="t-sc-note">Pour des vidéos plus longues ou détaillées, merci d\'utiliser <b>ServiceCam</b> avec le N° OR + plainte : <b class="t-sc-nom">' + esc(nom) + '</b></div>';
 }
 function techMajNomSC() {
   var d = TQ.d || {}, nom = (String(d.or || '').trim() || 'N° OR') + ' Plainte ' + plLettre(d.plainteN);
   [].forEach.call(document.querySelectorAll('.t-sc-nom'), function(b) { b.textContent = nom; });
 }
+/* ---------- vidéos filmées au téléphone (code QR) ----------
+   Case « Vidéo … réalisée » sur OUI → un code QR ouvre l'application
+   atelier directement sur la bonne vidéo (OR, plainte, châssis
+   pré-remplis). La vidéo filmée est chiffrée, nommée
+   automatiquement, et la réception s'affiche ici en direct.       */
+function tVidPJ(k) { return '<div class="t-vpj" data-tvk="' + k + '"></div>'; }
+function techUrlVideo(k) {
+  var d = TQ.d || {};
+  return urlAtelier() + '?or=' + encodeURIComponent(String(d.or || '').trim()) + '&pl=' + (+d.plainteN || 1)
+    + (d.vin ? '&vin=' + encodeURIComponent(String(d.vin).trim()) : '')
+    + (d.site ? '&site=' + encodeURIComponent(d.site) : '') + '&vid=' + k;
+}
+function techQRVideo(k) {
+  if (typeof qrcode !== 'function') return '';
+  try { var q = qrcode(0, 'M'); q.addData(techUrlVideo(k)); q.make(); return q.createSvgTag({ cellSize: 2, margin: 1, scalable: true }); }
+  catch (e) { return ''; }
+}
+function techHeure(iso) {
+  var d = iso ? new Date(iso) : null;
+  return d ? d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+}
+var _techPJT = null;
+function techMajPJBientot() { clearTimeout(_techPJT); _techPJT = setTimeout(techMajPJ, 500); }
+function techMajPJ() {
+  var d = TQ.d; if (!d || typeof PJ_TYPES === 'undefined') return;
+  var cle = cleCommentaire(d.or, d.plainteN), aOR = !!String(d.or || '').trim();
+  [].forEach.call(document.querySelectorAll('[data-tvk]'), function(box) {
+    var k = box.dataset.tvk, T = PJ_TYPES[k], m = cle ? pjDernier(cle, k) : null, h = '';
+    if (m) {
+      if (d[T.champ] !== 'oui') { d[T.champ] = 'oui'; techSauveBrouillon(); [].forEach.call(document.querySelectorAll('[data-tv="' + T.champ + '"]'), function(b) { b.classList.toggle('on', b.dataset.v === 'oui'); }); }
+      h = '<div class="t-vpj-ok">🎬 <b>' + esc(T.nom) + ' reçue</b> · ' + pjTaille(m.taille || 0) + ' · ' + esc(techHeure(m.t))
+        + (m.etat === 'archive' ? ' · <span class="t-vpj-arch">✔ archivée</span>' : '')
+        + ' <button type="button" class="t-vpj-re" data-tvqr="' + k + '">📱 Refaire</button></div>'
+        + (box.dataset.ouvert === '1' ? techVidQRHTML(k, aOR) : '');
+    } else if (d[T.champ] === 'oui') {
+      h = techVidQRHTML(k, aOR);
+    }
+    if (box.innerHTML !== h) box.innerHTML = h;
+  });
+  [].forEach.call(document.querySelectorAll('[data-tvqr]'), function(b) {
+    b.onclick = function() { var box = b.closest('[data-tvk]'); box.dataset.ouvert = box.dataset.ouvert === '1' ? '' : '1'; techMajPJ(); };
+  });
+  techMajDGI(cle, aOR);
+}
+function techVidQRHTML(k, aOR) {
+  var d = TQ.d, T = PJ_TYPES[k];
+  if (!aOR) return '<div class="t-vpj-qr t-vpj-wait">📱 Saisissez le N° OR (étape 1) pour afficher le code QR de la vidéo.</div>';
+  var nom = pjNomFichier(k, d.or, d.plainteN, 'video/mp4');
+  return '<div class="t-vpj-qr"><a href="' + esc(techUrlVideo(k)) + '" target="_blank" rel="noopener" class="t-vpj-code" title="Ouvrir l\'application atelier sur cette vidéo">' + techQRVideo(k) + '</a>'
+    + '<div class="t-vpj-tx"><b>📱 Scannez avec le téléphone</b> : l\'application s\'ouvre sur « ' + esc(T.nom) + ' » (' + VID_MAX_TXT + ').'
+    + '<br>Nom automatique : <b class="t-vpj-nom">' + esc(nom) + '</b>'
+    + '<br><span class="t-vpj-att">⏳ En attente de la vidéo…</span></div></div>';
+}
+var VID_MAX_TXT = '30 s max.';
+
+/* ---------- fiche DG IDEAL jointe (PDF) --------------------- */
+function techMajDGI(cle, aOR) {
+  var box = ge('t-pj-dgi'); if (!box) return;
+  var d = TQ.d, m = cle ? pjDernier(cle, 'dgi') : null, h;
+  if (TQ.envoiDGI) h = '<div class="t-drop t-drop-on">⏳ ' + esc(TQ.envoiDGI) + '</div>';
+  else if (m) h = '<div class="t-vpj-ok">📄 <b>Fiche DG IDEAL jointe</b> · ' + pjTaille(m.taille || 0) + ' · ' + esc(techHeure(m.t))
+      + (m.etat === 'archive' ? ' · <span class="t-vpj-arch">✔ archivée</span>' : '')
+      + ' <label class="t-vpj-re">Remplacer<input type="file" accept="application/pdf,.pdf" hidden data-tdgif></label></div>';
+  else h = '<label class="t-drop" id="t-drop-dgi">📎 <b>Joindre la fiche DG IDEAL (PDF)</b> — cliquer ou glisser le fichier ici'
+      + (aOR ? '<br><small>Nom automatique : ' + esc(pjNomFichier('dgi', d.or, d.plainteN, 'application/pdf', d.dgIdealNum)) + '</small>' : '<br><small>Saisissez d\'abord le N° OR (étape 1)</small>')
+      + '<input type="file" accept="application/pdf,.pdf" hidden data-tdgif></label>';
+  if (box.innerHTML !== h) box.innerHTML = h;
+  var inp = box.querySelector('[data-tdgif]');
+  if (inp) inp.onchange = function() { if (inp.files && inp.files[0]) techJoindreDGI(inp.files[0]); inp.value = ''; };
+  var z = ge('t-drop-dgi');
+  if (z && !z._ok) {
+    z._ok = true;
+    z.ondragover = function(e) { e.preventDefault(); z.classList.add('t-drop-on'); };
+    z.ondragleave = function() { z.classList.remove('t-drop-on'); };
+    z.ondrop = function(e) { e.preventDefault(); z.classList.remove('t-drop-on'); var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) techJoindreDGI(f); };
+  }
+}
+function techJoindreDGI(f) {
+  var d = TQ.d;
+  if (!String(d.or || '').trim()) { toast('⚠ Saisissez d\'abord le N° OR (étape 1)'); return; }
+  if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('⚠ La fiche DG IDEAL doit être un fichier PDF'); return; }
+  if (f.size > PJ_MAX_DGI) { toast('⚠ Fichier trop lourd (' + pjTaille(f.size) + ', 10 Mo au plus)'); return; }
+  if (!pjChiffrementPret()) { toast('⚠ Envoi chiffré indisponible : clé publique TeamGarantie absente'); return; }
+  var blob = f.type ? f : new Blob([f], { type: 'application/pdf' });
+  TQ.envoiDGI = 'Chiffrement et envoi de la fiche…'; techMajPJ();
+  pjEnvoyerSite(blob, { k: 'dgi', or: d.or, n: d.plainteN, par: d.technicien || d.sigTechNom, site: d.site, extra: d.dgIdealNum }, function(i, n) {
+    TQ.envoiDGI = 'Envoi de la fiche… ' + Math.round(i / n * 100) + ' %'; techMajPJ();
+  }).then(function(p) {
+    TQ.envoiDGI = null;
+    if (d.dgIdeal !== 'oui') d.dgIdeal = 'oui';
+    techSauveBrouillon(); brancherForm();
+    toast('📄 Fiche DG IDEAL envoyée : ' + p.nom, 4000);
+  }).catch(function(e) {
+    TQ.envoiDGI = null; techMajPJ();
+    var m = String((e && (e.code || e.message)) || e);
+    toast(/permission/i.test(m) ? '⚠ Envoi refusé : règles Firebase des pièces jointes à mettre à jour' : '⚠ Envoi impossible : ' + m, 5000);
+  });
+}
+
 function tChoix(k, txt, opts) {
   return '<div class="t-q t-choix"><span class="t-qt">' + txt + ' <b class="t-oblig">*</b></span><span class="t-seg">'
     + opts.map(function(o) { return '<button type="button" class="t-c" data-tv="' + k + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('')
@@ -339,11 +440,11 @@ function techFormHTML() {
   var TYPE = typeFeuille(d), NUM = techNumeros(d);
   E[2] = tEtape(2, 'Contrôles préalables à toute dépose',
       '<div class="t-grid2">'
-      + tChk('videoDefaut','Vidéo du défaut réalisée',1) + tChk('protocole','Protocole effectué',1)
+      + tChk('videoDefaut','Vidéo plainte client réalisée',1) + tChk('protocole','Protocole effectué',1)
       + tChk('td1','Contrôle du TD1 via ODIS',1) + '<div></div>'
       + tChk('tpi','TPI — recherche TPI / action technique')
       + tChk('rappel','Action rappel — travaux additionnels suite à l\'action')
-      + '</div>' + tNoteSC() + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px')
+      + '</div>' + tVidPJ('defaut') + tNoteSC() + tLb('N° de TPI','— laisser vide si aucune') + tInp('tpiNum','N° de la TPI ou de l\'action technique','420px')
       + '<div class="t-grid2 t-drt">' + tChk('drt','DRT / IOAR nécessaire',1)
       + '<div id="t-drtnum" class="t-hide">' + tInp('drtNum','N° DRT / IOAR') + '</div></div>'
       + '<div class="t-type t-type-' + TYPE + '">Type de feuille : <b>'
@@ -407,7 +508,7 @@ function techFormHTML() {
       + '<div>' + tLb('Nature') + tChips('nature',['Électrique','Mécanique','Liée à l\'entretien']) + '</div>'
       + '</div>'
       + tLb('Constat visuel') + tChips('constat',['Fuite','Écoulement','Rupture','Usure','Néant'])
-      + '<div style="margin-top:12px">' + tChk('videoPiece','Vidéo de la pièce réalisée') + '</div>'
+      + '<div style="margin-top:12px">' + tChk('videoPiece','Vidéo pièce réalisée') + tVidPJ('piece') + '</div>'
       + '<div class="t-dgi">'
         + '<div class="t-dgi-h"><b>DG IDEAL</b> — rechercher la fiche pédagogique avant de conclure</div>'
         + '<div class="t-dgi-row">'
@@ -422,6 +523,7 @@ function techFormHTML() {
           + '<input class="t-fld" data-tk="dgIdealNum" placeholder="N° de la DG IDEAL (ex. SKODA-2114-NS-DXDB)">'
           + '<button type="button" class="t-btn" onclick="techOuvrirFicheDGI()">📄 Ouvrir la fiche</button>'
         + '</div>'
+        + '<div class="t-pj-dgi" id="t-pj-dgi"></div>'
       + '</div>');
 
   E[6] = tEtape(6, 'Travaux de réparation effectués',
@@ -431,7 +533,7 @@ function techFormHTML() {
       + OPS
       + tLb('Description détaillée des travaux','— cheminement complet, dans l\'ordre des opérations')
       + tTa('travaux','',7)
-      + tChk('videoCad','Vidéo CàD de la pièce d\'origine (causant le défaut)',1) + tNoteSC());
+      + tChk('videoCad','Vidéo CàD de la pièce d\'origine (causant le défaut)',1) + tVidPJ('cad') + tNoteSC());
 
   E[7] = tEtape(7, 'Contrôles consécutifs à la réparation',
       tChk('ctrlDefaut','Défaut non reproductible, testé dans les conditions relevées à l\'étape 1',1)
@@ -516,7 +618,7 @@ function brancherForm() {
   if (!d.site && TQ.site) d.site = TQ.site;
   [].forEach.call(document.querySelectorAll('[data-tk]'), function(el) {
     el.value = d[el.dataset.tk] || '';
-    el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); if (el.dataset.tk === 'or') { techMajPlaintesBientot(); techMajNomSC(); } };
+    el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); if (el.dataset.tk === 'or') { techMajPlaintesBientot(); techMajNomSC(); } if (/^(or|vin|dgIdealNum)$/.test(el.dataset.tk)) techMajPJBientot(); };
   });
   [].forEach.call(document.querySelectorAll('[data-tpl]'), function(b) {
     b.onclick = function() { techOuvrirPlainte(+b.dataset.tpl); };
@@ -586,6 +688,7 @@ function brancherForm() {
   techMajPlaintes();
   if (typeof dgiMajVehicule === 'function') dgiMajVehicule();
   if (typeof dgiMajScript === 'function') dgiMajScript();
+  techMajPJ();
 }
 
 /* ---------- plusieurs plaintes client sur le même OR --------
@@ -752,7 +855,7 @@ function techManques() {
   if (P.k === 'diag') {
     if (vide('plainte')) m.push('Plainte client');
     if (!d.reproduit) m.push('Défaut constaté et reproduit');
-    if (!rep('videoDefaut')) m.push('Vidéo du défaut');
+    if (!rep('videoDefaut')) m.push('Vidéo plainte client');
     if (!rep('protocole'))  m.push('Protocole effectué');
     if (!rep('td1'))        m.push('Contrôle du TD1 via ODIS');
     if (!rep('drt')) m.push('DRT / IOAR nécessaire : OUI ou NON');
