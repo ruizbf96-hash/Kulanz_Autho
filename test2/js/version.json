@@ -1,8 +1,18 @@
 {
-  "site": "2.6",
-  "app": "2.6",
+  "site": "2.7",
+  "app": "2.7",
   "date": "17/12/2026",
   "historique": [
+    {
+      "v": "2.7",
+      "date": "17/12/2026",
+      "notes": [
+        "Code fabricant déplacé dans la partie Travaux / Réparation (site, app, feuille imprimée)",
+        "Nom des fichiers : « OR 654321 - châssis - Plainte A - Vidéo CàD - date »",
+        "Fiche : « Vidéo réalisée » = OUI dès qu'une vidéo est reçue, bouton ▶ Voir (même après archivage)",
+        "Onglet Commentaires tech : tableau par site (en cours / à archiver), liste plus robuste"
+      ]
+    },
     {
       "v": "2.6",
       "date": "17/12/2026",

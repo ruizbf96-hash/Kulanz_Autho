@@ -433,8 +433,8 @@ const CHAMPS = {
          'codes','valeurs','planLance','planAbouti','tests','causes','cause','refPiece','nature','constat',
          'videoPiece','dgIdeal','dgIdealNum','sigTechNom'],
   trav: ['tpiType','codes','svm','versionAvant','versionApres','kmInitial','kmFinal','deposes','adaptation','adaptationTxt','purge','purgeTxt','codage','codageTxt',
-         'etalonnage','etalonnageTxt','travaux','videoCad','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','sigMecaNom'],
-  ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','codeFab','sigChefNom']
+         'etalonnage','etalonnageTxt','travaux','videoCad','codeFab','ctrlDefaut','ctrlMemoire','ctrlEssai','ctrlAdas','adasSO','sigMecaNom'],
+  ctrl: ['cOr','cProto','cTpi','cVideoPiece','cServiceCam','cMagasin','sigChefNom']
 };
 const partie = () => PARTIES[((D && D.partie) || 1) - 1];
 const partieDe = s => PARTIES.find(P => P.steps.includes(s)) || PARTIES[0];
@@ -652,6 +652,8 @@ const STEPS = [
       <div class="note warn"><b>Calibrage ADAS et/ou géométrie au banc</b>
         Si l'intervention en comporte un, le rapport comportant le n° de châssis est obligatoire et doit être joint au dossier.</div>
       ${chk('ctrlAdas','Rapport de calibrage joint au dossier','N/A si aucun calibrage sur cette intervention',2)}
+      <div class="lb">Code fabricant <span style="font-weight:400;text-transform:none;letter-spacing:0">— 3 caractères, lettres et chiffres</span></div>
+      ${inp('codeFab','HV4, SBZ, TK6…').replace('class="fld"', 'class="fld" maxlength="3" style="max-width:170px;letter-spacing:.2em;font-weight:700"')}
       ${sigBloc('Meca', 'Fin des travaux — nom et signature du mécanicien', 'Nom du mécanicien')}` },
 
   { n:11, t:'Évaluation de la TPI',
@@ -708,8 +710,6 @@ const STEPS = [
       ${chk('cVideoPiece','Vidéo de la pièce')}
       ${chk('cServiceCam','Vidéos et CàD déposées sur ServiceCam')}
       ${chk('cMagasin','Pièce restituée au magasin')}
-      <div class="lb">Code fabricant <span style="font-weight:400;text-transform:none;letter-spacing:0">— 3 caractères, lettres et chiffres</span></div>
-      ${inp('codeFab','HV4, SBZ, TK6…').replace('class="fld"', 'class="fld" maxlength="3" style="max-width:170px;letter-spacing:.2em;font-weight:700"')}
       ${sigBloc('Chef', 'Contrôle final — nom et signature du chef d\'atelier', 'Nom du chef d\'atelier')}` }
 ];
 
@@ -763,8 +763,8 @@ function manques(D, P){
   if (!D.ctrlAdas) add(7,'Calibrage ADAS : OUI, NON ou N/A');
   if (!repondu(D.cOr))    add(8,'OR complet');
   if (!repondu(D.cProto)) add(8,'Protocole en statut « Terminé »');
-  if (!D.codeFab.trim())    add(8,'Code fabricant');
-  else if (!/^[A-Z0-9]{3}$/.test(D.codeFab.trim().toUpperCase())) add(8,'Code fabricant : 3 caractères (lettres et chiffres)');
+  if (!D.codeFab.trim())    add(7,'Code fabricant');
+  else if (!/^[A-Z0-9]{3}$/.test(D.codeFab.trim().toUpperCase())) add(7,'Code fabricant : 3 caractères (lettres et chiffres)');
   if (!(D.sigTechNom || '').trim() || !D.sigTechImg) add(fin('diag'),'Nom et signature du technicien');
   if (!(D.sigMecaNom || '').trim() || !D.sigMecaImg) add(fin('trav'),'Nom et signature du mécanicien');
   if (!(D.sigChefNom || '').trim() || !D.sigChefImg) add(8,'Nom et signature du chef d\'atelier');
@@ -841,7 +841,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.6', APP_VERSION_DATE = '17/12/2026';
+const APP_VERSION = '2.7', APP_VERSION_DATE = '17/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1164,7 +1164,7 @@ function scNote(){
   const nom = (D && D.or ? D.or.trim() : 'N° OR') + ' Plainte ' + plLettre(D && D.plainteN);
   return `<div class="sc-note">Pour des vidéos plus longues ou détaillées, merci d'utiliser <b>ServiceCam</b> avec le N° OR + plainte : <b class="sc-nom">${esc(nom)}</b></div>`;
 }
-function vidNom(k){ return typeof pjNomFichier === 'function' ? pjNomFichier(k, D.or, D.plainteN, (VIDS[k] && VIDS[k].mime) || vidMime() || 'video/mp4') : VID_NOM[k]; }
+function vidNom(k){ return typeof pjNomFichier === 'function' ? pjNomFichier(k, D.or, D.plainteN, (VIDS[k] && VIDS[k].mime) || vidMime() || 'video/mp4', null, null, D.vin) : VID_NOM[k]; }
 const VID_BTN = { defaut: 'Filmer la plainte client', piece: 'Filmer la pièce', cad: 'Filmer le CàD' };
 function vidBloc(k){
   const v = VIDS[k], env = D && D.pjEnv && D.pjEnv[k];
@@ -1190,7 +1190,7 @@ async function envoyerVideo(k){
   const maj = t => { v.envoi = t; const b = document.querySelector(`[data-videnv="${k}"]`); if (b) { b.textContent = t; b.disabled = true; } };
   maj('Chiffrement…');
   try {
-    const p = await pjPreparer(v.blob, { k, or: D.or, n: D.plainteN, par: D.technicien, site: D.site });
+    const p = await pjPreparer(v.blob, { k, or: D.or, vin: D.vin, n: D.plainteN, par: D.technicien, site: D.site });
     const N = pjNoeuds(/_test$/.test(FB.noeud)), t = await jetonAnonyme();
     const put = async (chemin, val) => {
       for (let essai = 0; ; essai++) {

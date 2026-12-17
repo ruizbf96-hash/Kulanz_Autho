@@ -48,14 +48,15 @@ function pjDateCourte(d) {
   d = d || new Date();
   return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear();
 }
-// « 654321 Plainte A - Vidéo plainte client - 17-12-2026.mp4 »
-// « 654321 Plainte A - DG IDEAL SKODA-2114-NS-DXDB.pdf »
-function pjNomFichier(k, or, n, mime, extra, date) {
+// « OR 654321 - WVWZZZ1KZPW000123 - Plainte A - Vidéo plainte client - 17-12-2026.mp4 »
+// « OR 654321 - WVWZZZ1KZPW000123 - Plainte A - DG IDEAL SKODA-2114-NS-DXDB.pdf »
+function pjNomFichier(k, or, n, mime, extra, date, vin) {
   var T = PJ_TYPES[k] || { nom: 'Pièce jointe' };
-  var base = String(or || '').trim() + ' Plainte ' + pjLettre(n) + ' - ' + T.nom;
+  var v = String(vin || '').trim().toUpperCase();
+  var base = 'OR ' + String(or || '').trim() + (v ? ' - ' + v : '') + ' - Plainte ' + pjLettre(n) + ' - ' + T.nom;
   if (k === 'dgi') base += extra ? ' ' + String(extra).trim() : '';
   else base += ' - ' + pjDateCourte(date);
-  return base.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 120) + pjExt(mime);
+  return base.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 140) + pjExt(mime);
 }
 function pjFid(k) { return k + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function pjTaille(o) { return o < 102400 ? Math.max(1, Math.round(o / 1024)) + ' Ko' : (o / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo'; }
@@ -69,7 +70,7 @@ function pjChiffrementPret() { return typeof CCR_CRYPTO !== 'undefined' && CCR_C
    info = { k, or, n (n° de plainte), par, site, extra } */
 function pjPreparer(blob, info) {
   if (!pjChiffrementPret()) return Promise.reject(new Error('cle'));
-  var nom = pjNomFichier(info.k, info.or, info.n, blob.type, info.extra);
+  var nom = pjNomFichier(info.k, info.or, info.n, blob.type, info.extra, null, info.vin);
   var f = (typeof File === 'function') ? new File([blob], nom, { type: blob.type }) : blob;
   if (!f.name) f.name = nom;
   return CCR_CRYPTO.chiffrerFichier(f, pjClePub()).then(function (c) {
@@ -83,7 +84,7 @@ function pjPreparer(blob, info) {
         wk: c.wk, ivn: c.ivn, nc: c.nc, iv: c.iv, n: morceaux.length,
         taille: blob.size, mime: blob.type || '', t: new Date().toISOString(),
         par: String(info.par || '').slice(0, 60), site: String(info.site || '').slice(0, 60),
-        or: String(info.or || '').trim(), plainteN: +info.n || 1, etat: 'cloud'
+        or: String(info.or || '').trim(), vin: String(info.vin || '').trim().toUpperCase().slice(0, 20), plainteN: +info.n || 1, etat: 'cloud'
       }
     };
   });
@@ -100,7 +101,12 @@ function startListenerPJ() {
   pjDb().ref(pjN().m).on('value', function (snap) {
     PJ.liste = snap.val() || {};
     pjRafraichir();
-  }, function (err) { PJ.ecoute = false; console.warn('Pièces jointes : lecture refusée', err); });
+  }, function (err) {
+    // lecture refusée (connexion pas encore prête) : on réessaie un peu plus tard
+    PJ.ecoute = false; PJ.essais = (PJ.essais || 0) + 1;
+    console.warn('Pièces jointes : lecture refusée', err);
+    if (PJ.essais <= 6) setTimeout(startListenerPJ, 4000 * PJ.essais);
+  });
 }
 function pjRafraichir() {
   if (typeof techMajPJ === 'function') techMajPJ();
@@ -157,7 +163,7 @@ function pjLire(m) {
 function pjTrouver(cle, fid) { return pjDe(cle).filter(function (m) { return m._fid === fid; })[0] || null; }
 function pjVoir(cle, fid) {
   var m = pjTrouver(cle, fid); if (!m) return;
-  if (m.etat === 'archive') { toast('Archivé : ' + (m.archiveNom || '') + ' dans ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '')); return; }
+  if (m.etat === 'archive') { pjVoirArchive(m); return; }
   if (!pjCleDispo()) { if (typeof ouvrirModalCle === 'function') ouvrirModalCle(); return; }
   var w = window.open('', '_blank');
   toast('Déchiffrement…');
@@ -275,11 +281,29 @@ function pjLigneHTML(m, team) {
     ? '<span class="pj-st pj-arch">✔ Archivé' + (m.archiveNom ? ' : ' + esc(m.archiveNom) : '') + '</span>'
     : '<span class="pj-st pj-cloud">☁ En attente d\'archivage</span>';
   var btn = '';
-  if (team && m.etat !== 'archive') {
-    btn = '<button type="button" class="pj-b" onclick="pjVoir(\'' + esc(m._cle) + '\',\'' + esc(m._fid) + '\')">▶ Ouvrir</button>'
-        + '<button type="button" class="pj-b pj-b-a" onclick="pjArchiverUn(\'' + esc(m._cle) + '\',\'' + esc(m._fid) + '\')">📥 Archiver</button>';
+  if (team) {
+    btn = '<button type="button" class="pj-b" onclick="pjVoir(\'' + esc(m._cle) + '\',\'' + esc(m._fid) + '\')">▶ ' + (m.type === 'video' ? 'Voir la vidéo' : 'Ouvrir') + '</button>'
+        + (m.etat !== 'archive' ? '<button type="button" class="pj-b pj-b-a" onclick="pjArchiverUn(\'' + esc(m._cle) + '\',\'' + esc(m._fid) + '\')">📥 Archiver</button>' : '');
   }
   return '<div class="pj-l"><span class="pj-ico">' + T.ico + '</span><span class="pj-t"><b>' + esc(T.nom) + '</b> · '
     + pjTaille(m.taille || 0) + ' · ' + esc(quand) + (m.par ? ' · ' + esc(m.par) : '') + '<br>' + etat + '</span>'
     + '<span class="pj-bs">' + btn + '</span></div>';
+}
+
+// fichier déjà archivé : on le relit dans le dossier Vidéos-Photos (V:\)
+function pjVoirArchive(m) {
+  if (!m.archiveNom) { toast('Archivé dans ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '')); return; }
+  if (typeof window.showDirectoryPicker !== 'function') { toast('Archivé : ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '') + '\\' + m.archiveNom, 6000); return; }
+  pjDossierAutorise().then(function (racine) {
+    return racine.getDirectoryHandle(pjNomPropre(m.or || 'SANS-OR') || 'SANS-OR');
+  }).then(function (dir) { return dir.getFileHandle(m.archiveNom); })
+    .then(function (h) { return h.getFile(); })
+    .then(function (f) {
+      var u = URL.createObjectURL(f);
+      window.open(u, '_blank');
+      setTimeout(function () { URL.revokeObjectURL(u); }, 10 * 60 * 1000);
+    }).catch(function (e) {
+      if (e && e.name === 'AbortError') return;
+      toast('⚠ Fichier introuvable dans ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '') + ' : ' + m.archiveNom, 6000);
+    });
 }
