@@ -16,6 +16,8 @@ var CT = { liste: [], courant: null, listening: false, filtre: '' };
      plainte 1 → clé « OR »          (comme avant)
      plainte 2 → clé « OR_P2 », etc.                               */
 var CT_PLAINTES_MAX = 12;
+// plaintes nommées par lettre : 1 → A, 2 → B…
+function plLettre(n) { n = +n || 1; return n >= 1 && n <= 26 ? String.fromCharCode(64 + n) : String(n); }
 function cleOR(or) { return String(or || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '-'); }
 function cleCommentaire(or, n) { var k = cleOR(or); return k && +n > 1 ? k + '_P' + (+n) : k; }
 function plainteNum(c) {
@@ -129,7 +131,7 @@ function renderCommentaires() {
     var suite = i > 0 && cleOR(l[i - 1].or || l[i - 1]._cle) === k;
     return '<div class="ct-row' + (suite ? ' ct-row-suite' : '') + '" role="button" tabindex="0" data-ct="' + i + '">'
       + '<div class="ct-or">' + esc(c.or || c._cle)
-        + ((nbOR[k] || 1) > 1 || N > 1 ? '<small class="ct-pl-n">Plainte ' + N + (nbOR[k] > 1 ? ' / ' + nbOR[k] : '') + '</small>' : '')
+        + ((nbOR[k] || 1) > 1 || N > 1 ? '<small class="ct-pl-n">Plainte ' + plLettre(N) + (nbOR[k] > 1 ? ' · ' + nbOR[k] + ' plaintes' : '') + '</small>' : '')
         + ctStatutHTML(c) + '</div>'
       + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
       + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
@@ -335,7 +337,7 @@ function ouvrirCommentaire(c) {
   var m = ge('ct-modal');
   var N = plainteNum(c), nb = ctPlaintesDe(c).length;
   ge('ct-modal-titre').textContent = 'OR ' + (c.or || c._cle)
-    + (nb > 1 || N > 1 ? ' — Plainte ' + N + (c.plainte ? ' : ' + ctCourt(c.plainte, 60) : '') : '');
+    + (nb > 1 || N > 1 ? ' — Plainte ' + plLettre(N) + (c.plainte ? ' : ' + ctCourt(c.plainte, 60) : '') : '');
   ge('ct-modal-corps').innerHTML = ficheHTML(c);
   m.style.display = 'flex';
 }
@@ -471,7 +473,7 @@ function ficheHTML(c) {
       + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
       + ligne('Type de feuille', '<span class="ct-type ct-type-' + T + '">' + TYPE_NOM[T] + '</span>')
-      + ligne('Plainte client', '<b>n° ' + plainteNum(c) + '</b> &nbsp;' + ctStatutHTML(c))
+      + ligne('Plainte client', '<b>' + plLettre(plainteNum(c)) + '</b> &nbsp;' + ctStatutHTML(c))
     + '</div>'
     + (qr ? '<a class="ct-qr" href="' + esc(ctLienAtelier(c)) + '" target="_blank" rel="noopener" title="Ouvrir ce dossier dans l\'application atelier">'
         + qr + '<span>' + (suiv ? 'Scanner pour reprendre :<br><b>' + suiv.t + '</b>' : 'Scanner pour<br>ouvrir le dossier') + '</span></a>' : '')
@@ -497,7 +499,7 @@ function ctPlaintesBloc(c) {
     + l.map(function(x) {
         var n = plainteNum(x), on = n === N;
         return '<button type="button" class="ct-pl' + (on ? ' on' : '') + '" data-ctpl="' + n + '"' + (on ? ' disabled' : '') + ' onclick="ctOuvrirPlainte(' + n + ')">'
-          + '<b>Plainte ' + n + '</b><span class="ct-pl-t">' + esc(ctCourt(x.plainte || '—', 110)) + '</span>' + ctStatutHTML(x)
+          + '<b>Plainte ' + plLettre(n) + '</b><span class="ct-pl-t">' + esc(ctCourt(x.plainte || '—', 110)) + '</span>' + ctStatutHTML(x)
           + (on ? '<em>affichée</em>' : '') + '</button>';
       }).join('') + '</div>';
 }
@@ -517,7 +519,7 @@ function ctAjouterPlainte() {
 function ctPeutSupprimer() { return typeof G !== 'undefined' && (G.role === 'team' || G.role === 'tech'); }
 function ctSupprimerDossier(c) {
   c = c || CT.courant; if (!c) return;
-  var or = (c.or || c._cle) + (plainteNum(c) > 1 || ctPlaintesDe(c).length > 1 ? ' — plainte ' + plainteNum(c) : '');
+  var or = (c.or || c._cle) + (plainteNum(c) > 1 || ctPlaintesDe(c).length > 1 ? ' — plainte ' + plLettre(plainteNum(c)) : '');
   if (!confirm('Supprimer le dossier OR ' + or + ' ?')) return;
   if (!confirm('Vous allez supprimer un dossier (OR ' + or + ').\nCette action est définitive.\n\nVoulez-vous continuer ?')) return;
   if (!db) { toast('⚠ Base indisponible — réessayez dans un instant'); return; }

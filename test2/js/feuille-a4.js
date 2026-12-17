@@ -65,6 +65,7 @@
       + (txt ? esc(txt).replace(/\n/g, '<br>') : '') + '</div>';
   }
 
+  function pLettre(n) { n = +n || 1; return n >= 1 && n <= 26 ? String.fromCharCode(64 + n) : String(n); }
   function feuilleA4(c) {
     var codes = [0,1,2].map(function(i) { return (c.codes && c.codes[i]) || {c:'',l:''}; });
     var ops = [['Adaptation','adaptation'],['Purge','purge'],['Codage','codage'],['Étalonnage','etalonnage']]
@@ -214,7 +215,7 @@
     + '<div style="width:410px;display:flex;flex-direction:column;gap:7px">'
     + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">N° OR</span>'
     + '<span class="pul" style="width:110px">' + esc(c.or) + '</span>'
-    + (+c.plainteN > 0 ? '<span class="psub">Plainte n°</span><span class="pul" style="width:26px;text-align:center">' + (+c.plainteN) + '</span>' : '')
+    + (+c.plainteN > 0 ? '<span class="psub">Plainte</span><span class="pul" style="width:26px;text-align:center">' + pLettre(c.plainteN) + '</span>' : '')
     + '<span class="psub">Technicien</span>'
     + '<span class="pul" style="flex:1">' + esc(c.technicien) + '</span></div>'
     + '<div style="display:flex;align-items:flex-end;gap:8px"><span class="psub">N° de châssis</span>'
@@ -228,11 +229,11 @@
     + '<h1 style="font-size:14px;letter-spacing:.04em">COMMENTAIRE TECHNICIEN — VERSO</h1>'
     + '<div style="margin-left:auto;display:flex;gap:7px;align-items:flex-end">'
     + '<span class="psub">N° OR</span><span class="pul" style="width:88px">' + esc(c.or) + '</span>'
-    + (+c.plainteN > 0 ? '<span class="psub">Plainte</span><span class="pul" style="width:22px;text-align:center">' + (+c.plainteN) + '</span>' : '')
+    + (+c.plainteN > 0 ? '<span class="psub">Plainte</span><span class="pul" style="width:22px;text-align:center">' + pLettre(c.plainteN) + '</span>' : '')
     + '<span class="psub">Châssis</span>' + pvin(c.vin, 'width:200px;letter-spacing:.08em') + '</div></div>'
       + (T === 'tpi' ? STT : T === 'rappel' ? SW : S6) + S7 + S8;
     return '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
-    + '<title>Commentaire technicien — OR ' + esc(c.or) + (+c.plainteN > 1 ? ' — plainte ' + (+c.plainteN) : '') + '</title><style>'
+    + '<title>Commentaire technicien — OR ' + esc(c.or) + (+c.plainteN > 1 ? ' — plainte ' + pLettre(c.plainteN) : '') + '</title><style>'
     + '@page{size:A4;margin:0}'
     + 'body{margin:0;font:12px/1.35 Inter,system-ui,-apple-system,sans-serif;color:#141413;background:#eee}'
     + '.pg{width:794px;height:1123px;padding:28px 40px 32px;background:#fff;display:flex;flex-direction:column;'

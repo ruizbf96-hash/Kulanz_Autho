@@ -184,6 +184,17 @@ select.fld{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
   align-items:flex-end}
 .sheet-in{background:#fff;width:100%;max-width:720px;margin:0 auto;border-radius:18px 18px 0 0;
   padding:18px var(--pad) calc(18px + var(--safe-b));max-height:80vh;overflow:auto}
+.sc-note{margin:-2px 0 8px;padding:8px 10px;border-left:4px solid #B26A00;background:#FDF3E4;border-radius:6px;font-size:13px;line-height:1.45;color:#5A3A00}
+.sc-nom{white-space:nowrap;background:#fff;padding:1px 6px;border-radius:4px;border:1px solid #F0D5A8}
+.vid{margin:-2px 0 12px}
+.vid-ok{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+.vid-ok video{width:100%;max-height:260px;border-radius:8px;background:#000}
+.vid-i{font-size:13px;line-height:1.5;margin-top:6px}
+.vid-okt{color:#1E6B34}.vid-ko{color:#B3261E;font-weight:700}
+.vid-live{width:100%;max-height:52vh;border-radius:10px;background:#000;margin:10px 0 6px}
+.vid-t{text-align:center;font:800 20px system-ui,sans-serif;margin-bottom:8px}
+.vid-sheet .sheet-in{max-height:96vh}
+.btn.vid-rec{background:#B3261E;border-color:#B3261E;color:#fff}
 .sheet h3{margin:0 0 4px;font-size:17px}
 .st{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:20px;vertical-align:middle;border:1px solid transparent}
 .st-diag{background:#FFF6D6;color:#7A5B00;border-color:#EBD27A}
@@ -540,6 +551,7 @@ const STEPS = [
     html: () => `
       <div class="hint">Opérations à réaliser véhicule complet, avant toute dépose. Rubriques obligatoires.</div>
       ${chk('videoDefaut','Vidéo du défaut réalisée','N° de châssis visible, plaque d\'immatriculation masquée. Déposée sur ServiceCam, contrôlée par la garantie sur ELSA Pro.',1)}
+      ${vidBloc('defaut')}
       ${chk('protocole','Protocole effectué',null,1)}
       ${chk('td1','Contrôle du TD1 via ODIS',null,1)}
       ${chk('tpi','TPI — recherche TPI / action technique')}
@@ -591,6 +603,7 @@ const STEPS = [
       ${chips('constat',['Fuite','Écoulement','Rupture','Usure','Néant'])}
       <div style="height:16px"></div>
       ${chk('videoPiece','Vidéo de la pièce réalisée','Déposée sur ServiceCam')}
+      ${vidBloc('piece')}
       <div style="height:16px"></div>
       ${chk('dgIdeal','Contrôle DG Ideal effectué')}
       <div class="lb">N° DG Ideal</div>
@@ -615,7 +628,8 @@ const STEPS = [
       <div class="lb">Description détaillée des travaux</div>
       ${ta('travaux','',7,'travaux')}
       <div style="height:12px"></div>
-      ${chk('videoCad','Vidéo CàD de la pièce d\'origine','Pièce causant le défaut',1)}` },
+      ${chk('videoCad','Vidéo CàD de la pièce d\'origine','Pièce causant le défaut',1)}
+      ${vidBloc('cad')}` },
 
   { n:7, t:'Contrôles consécutifs à la réparation',
     html: () => `
@@ -782,7 +796,7 @@ function render(){
       ${P.n === 3 && D.travaux ? `<div class="note" style="margin-top:10px"><b>Travaux effectués</b>${nl(D.travaux)}</div>` : ''}
     </div>` : step === 1 ? `
     <div class="stp">
-      <div class="lb">Identification du dossier${(+D.plainteN || 1) > 1 ? ` <span class="st st-pl">Plainte client n° ${+D.plainteN}</span>` : ''}</div>
+      <div class="lb">Identification du dossier${(+D.plainteN || 1) > 1 ? ` <span class="st st-pl">Plainte client ${plLettre(D.plainteN)}</span>` : ''}</div>
       <div class="row" style="margin-bottom:9px">
         ${inp('or','N° OR')}
         <button type="button" class="btn sm" id="scan" style="flex:none;min-width:52px" aria-label="Lire le châssis en photo">
@@ -795,7 +809,7 @@ function render(){
     </div>` : '';
 
   scr.innerHTML = bandeau + head + `<div class="stp">
-      <div class="stp-h"><div class="num${S.last?' k':''}">${numero(S.n)}</div><div class="stp-t">${S.n === 1 && plTxt(D) ? S.t + ' n° ' + (+D.plainteN || 1) : S.t}</div></div>
+      <div class="stp-h"><div class="num${S.last?' k':''}">${numero(S.n)}</div><div class="stp-t">${S.n === 1 && plTxt(D) ? S.t + ' ' + plLettre(D.plainteN) : S.t}</div></div>
       ${S.html()}
     </div>`;
   scr.scrollTop = 0; window.scrollTo(0,0);
@@ -997,6 +1011,9 @@ function bind(){
     $('#progb').style.width = pct()+'%';
   });
   const sc = $('#scan'); if (sc) sc.onclick = scanVin;
+  $$('[data-film]').forEach(b => b.onclick = () => filmer(b.dataset.film));
+  $$('[data-vidx]').forEach(b => b.onclick = () => { delete VIDS[b.dataset.vidx]; render(); });
+  $$('[data-vidcopie]').forEach(b => b.onclick = copierMesure);
   syncDeps();
 }
 
@@ -1067,6 +1084,102 @@ async function demanderMicro(){
     toast('Accès au micro refusé. Vous pouvez dicter avec le micro du clavier.', 5000);
     return false;
   }
+}
+
+/* ---------- vidéos courtes (ESSAI) ---------------------------
+   L'app filme elle-même, en 720p et à débit réduit, 30 s au plus,
+   pour que la vidéo reste légère (objectif : 6 à 8 Mo).
+   Étape d'essai : la vidéo reste sur le téléphone (rien n'est
+   envoyé) ; l'écran affiche la taille réelle obtenue.             */
+const VID_MAX_S = 30, VID_BPS = 1200000, VID_ABPS = 64000;
+const VID_NOM = { defaut: 'Vidéo du défaut', piece: 'Vidéo de la pièce', cad: 'Vidéo CàD de la pièce d\'origine' };
+const VIDS = {};   // { defaut|piece|cad : { url, taille, duree, mime, l, h } } — en mémoire seulement
+const mo = o => (o / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' Mo';
+const fr1 = x => x.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const VID_CHAMP = { defaut: 'videoDefaut', piece: 'videoPiece', cad: 'videoCad' };
+function vidMime(){
+  if (!window.MediaRecorder) return null;
+  const l = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  return l.find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+}
+function vidMesure(v){
+  const debit = v.duree ? v.taille * 8 / v.duree / 1e6 : 0;
+  const parJour = v.duree ? v.taille / v.duree * VID_MAX_S : v.taille;   // vidéo de 30 s
+  return { debit, mois: parJour * 30 * 22 * 4 / 3 };   // 30 vidéos/jour, 22 jours, +33 % (envoi en texte)
+}
+// vidéos longues ou détaillées : ServiceCam, avec un nom normalisé
+function scNote(){
+  const nom = (D && D.or ? D.or.trim() : 'N° OR') + ' Plainte ' + plLettre(D && D.plainteN);
+  return `<div class="sc-note"><b>Important :</b> pour les vidéos plus longues ou détaillées, et les CàD détaillés,
+    merci d'utiliser <b>ServiceCam</b>, en nommant la vidéo avec le N° OR + la plainte : <b class="sc-nom">${esc(nom)}</b></div>`;
+}
+function vidBloc(k){
+  const v = VIDS[k];
+  if (!v) return `${scNote()}<div class="vid"><button type="button" class="btn gho sm" data-film="${k}">🎬 Filmer (${VID_MAX_S} s max.) — essai</button></div>`;
+  const m = vidMesure(v);
+  return `${scNote()}<div class="vid vid-ok"><video src="${v.url}" controls playsinline preload="metadata"></video>
+    <div class="vid-i"><b>${esc(VID_NOM[k])}</b> — ${v.duree.toFixed(0)} s · <b>${mo(v.taille)}</b> · ${v.l}×${v.h} · ${esc((v.mime || '').split(';')[0])}
+      <br><span class="${m.mois / 1073741824 > 9 ? 'vid-ko' : 'vid-okt'}">Débit ${fr1(m.debit)} Mbit/s — à 30 vidéos de 30 s par jour : ≈ ${fr1(m.mois / 1073741824)} Go/mois (limite gratuite 10 Go)</span></div>
+    <div class="row" style="margin-top:8px"><button type="button" class="btn gho sm" data-film="${k}">↻ Refaire</button>
+      <button type="button" class="btn gho sm" data-vidcopie="${k}">📋 Copier la mesure</button>
+      <button type="button" class="btn gho sm" data-vidx="${k}">✕</button></div>
+    <div class="hint" style="margin-top:6px">Essai : la vidéo reste sur ce téléphone, rien n'est envoyé.</div></div>`;
+}
+function copierMesure(e){
+  const k = e.currentTarget.dataset.vidcopie, v = VIDS[k]; if (!v) return;
+  const m = vidMesure(v);
+  const t = `Essai vidéo — ${navigator.userAgent.replace(/\s*\(KHTML.*$/, '')}\n${VID_NOM[k]} : ${v.duree.toFixed(1)} s, ${mo(v.taille)}, ${v.l}×${v.h}, ${v.mime}, ${m.debit.toFixed(2)} Mbit/s, ≈ ${(m.mois / 1073741824).toFixed(1)} Go/mois`;
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Mesure copiée'), () => prompt('Mesure :', t));
+}
+async function filmer(k){
+  const mime = vidMime();
+  if (mime === null || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('Ce téléphone ne permet pas de filmer depuis l\'application.', 4500); return; }
+  let flux;
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
+      audio: { echoCancellation: false, noiseSuppression: false }   // bruit du défaut : son brut
+    });
+  } catch(e){ toast('Appareil photo ou micro inaccessible : ' + e.name, 4500); return; }
+  const w = document.createElement('div'); w.className = 'sheet vid-sheet';
+  w.innerHTML = `<div class="sheet-in"><h3>${esc(VID_NOM[k])}</h3>
+    <div class="hint">${VID_MAX_S} s au maximum. Filmez le défaut au plus près, n° de châssis visible, plaque masquée.</div>
+    <video class="vid-live" autoplay muted playsinline></video>
+    <div class="vid-t" id="vid-t">${VID_MAX_S} s</div>
+    <button type="button" class="btn dark" id="vid-go" style="width:100%">● Démarrer</button>
+    <button type="button" class="btn gho" id="vid-ann" style="width:100%;margin-top:10px">Annuler</button></div>`;
+  document.body.append(w);
+  const live = w.querySelector('.vid-live'); live.srcObject = flux;
+  const fin = () => { flux.getTracks().forEach(t => t.stop()); w.remove(); };
+  let rec = null, bouts = [], t0 = 0, tm = null, annule = false;
+  w.querySelector('#vid-ann').onclick = () => { annule = true; if (rec && rec.state !== 'inactive') rec.stop(); clearInterval(tm); fin(); };
+  w.querySelector('#vid-go').onclick = e => {
+    if (rec) { rec.stop(); return; }
+    const opt = { videoBitsPerSecond: VID_BPS, audioBitsPerSecond: VID_ABPS };
+    if (mime) opt.mimeType = mime;
+    try { rec = new MediaRecorder(flux, opt); } catch(err){ rec = new MediaRecorder(flux); }
+    rec.ondataavailable = ev => { if (ev.data && ev.data.size) bouts.push(ev.data); };
+    rec.onstop = () => {
+      clearInterval(tm);
+      const duree = (Date.now() - t0) / 1000, st = flux.getVideoTracks()[0].getSettings();
+      fin();
+      if (annule || !bouts.length) return;
+      const blob = new Blob(bouts, { type: rec.mimeType || mime || 'video/webm' });
+      if (VIDS[k]) URL.revokeObjectURL(VIDS[k].url);
+      VIDS[k] = { url: URL.createObjectURL(blob), blob, taille: blob.size, duree, mime: blob.type, l: st.width || '?', h: st.height || '?' };
+      D[VID_CHAMP[k]] = 'oui'; persist();   // vidéo filmée : la case passe à OUI
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+      toast(VID_NOM[k] + ' : ' + mo(blob.size) + ' pour ' + duree.toFixed(0) + ' s', 3500);
+    };
+    rec.start(1000); t0 = Date.now();
+    e.currentTarget.textContent = '■ Arrêter'; e.currentTarget.classList.add('vid-rec');
+    const tt = w.querySelector('#vid-t');
+    tm = setInterval(() => {
+      const r = VID_MAX_S - Math.floor((Date.now() - t0) / 1000);
+      tt.textContent = '● ' + Math.max(0, r) + ' s';
+      if (r <= 0 && rec.state === 'recording') rec.stop();
+    }, 250);
+  };
 }
 
 async function autoriserTout(){
@@ -1632,7 +1745,8 @@ const PL_MAX = 12;
 /* statut d'une plainte : la première partie qui reste à faire */
 function statutDe(d){ const Q = PARTIES.find(Q => !partieFaite(d, Q.k)); return Q ? { k: Q.k, t: Q.t + ' à faire' } : { k: 'ok', t: '✔ Terminé' }; }
 const statutHTML = d => { const s = statutDe(d); return `<span class="st st-${s.k}">${esc(s.t)}</span>`; };
-const plTxt = d => (+d.plainteN || 1) > 1 || loadAll().some(x => x.id !== d.id && cleOR(x.or) && cleOR(x.or) === cleOR(d.or)) ? 'Plainte ' + (+d.plainteN || 1) : '';
+const plLettre = n => { n = +n || 1; return n >= 1 && n <= 26 ? String.fromCharCode(64 + n) : String(n); };
+const plTxt = d => (+d.plainteN || 1) > 1 || loadAll().some(x => x.id !== d.id && cleOR(x.or) && cleOR(x.or) === cleOR(d.or)) ? 'Plainte ' + plLettre(d.plainteN) : '';
 
 /* Connexion anonyme : le technicien n'a pas de compte, mais
    l'application en obtient un jeton. La base peut ainsi refuser
@@ -1711,7 +1825,7 @@ function recapTexte(){
   const put = (k,v) => L.push(k + ' : ' + (v || '—'));
   const tx = v => ({ oui:'oui', non:'non', na:'N/A' })[triV(v)] || '—';
   const T = typeDe(D), titre = (s, t) => { L.push(''); L.push(numero(s) + '. ' + t); };
-  L.push('COMMENTAIRE TECHNICIEN — ' + (D.or || 'sans OR') + ((+D.plainteN || 1) > 1 ? ' — PLAINTE ' + D.plainteN : '') + (T !== 'std' ? ' — ' + (T === 'tpi' ? 'TPI' : 'ACTION RAPPEL') : ''));
+  L.push('COMMENTAIRE TECHNICIEN — ' + (D.or || 'sans OR') + ((+D.plainteN || 1) > 1 ? ' — PLAINTE ' + plLettre(D.plainteN) : '') + (T !== 'std' ? ' — ' + (T === 'tpi' ? 'TPI' : 'ACTION RAPPEL') : ''));
   L.push('Châssis : ' + (D.vin || '—') + '   Technicien : ' + (D.technicien || '—'));
   titre(1, 'PLAINTE CLIENT'); L.push(D.plainte || '—');
   put('Défaut reproduit', D.reproduit);
@@ -1769,7 +1883,7 @@ function recapTexte(){
 
 async function sendMail(){
   const txt = recapTexte();
-  const sujet = `Commentaire technicien — OR ${D.or || '?'}${(+D.plainteN || 1) > 1 ? ' — plainte ' + D.plainteN : ''} — châssis ${D.vin || '?'}`;
+  const sujet = `Commentaire technicien — OR ${D.or || '?'}${(+D.plainteN || 1) > 1 ? ' — plainte ' + plLettre(D.plainteN) : ''} — châssis ${D.vin || '?'}`;
   if (navigator.share){
     try { await navigator.share({ title: sujet, text: txt }); return; } catch(e){ if (e.name === 'AbortError') return; }
   }
@@ -1834,7 +1948,7 @@ async function reprendre(or, n, pl){
   try {
     if (+pl >= 1) {
       const doc = await lireDossier(or, pl);
-      if (!doc) { toast('Aucun dossier enregistré pour l\'OR ' + or + (+pl > 1 ? ' (plainte ' + pl + ')' : '') + '.', 4500); return; }
+      if (!doc) { toast('Aucun dossier enregistré pour l\'OR ' + or + (+pl > 1 ? ' (plainte ' + plLettre(pl) + ')' : '') + '.', 4500); return; }
       ouvrirPartie(versLocal(Object.assign({ plainteN: +pl }, doc)), n); return;
     }
     const l = await lirePlaintes(or);
@@ -1850,7 +1964,7 @@ function choisirPlainte(or, l, n){
   w.innerHTML = `<div class="sheet-in"><h3>OR ${esc(String(or).trim().toUpperCase())} — ${l.length} plaintes client</h3>
     <div class="hint">Une feuille par plainte. Choisissez la plainte à compléter.</div>
     ${l.map((x, i) => { const d = x.d || x.doc; return `<button type="button" class="ph pl-ch" data-i="${i}">
-      <b>Plainte ${x.n}</b> ${statutHTML(d)}<br>
+      <b>Plainte ${plLettre(x.n)}</b> ${statutHTML(d)}<br>
       <span style="font-size:13px;color:var(--mut)">${esc((d.plainte || '—').slice(0, 120))}</span></button>`; }).join('')}
     <button type="button" class="btn" id="pl-new" style="width:100%;margin-top:12px">＋ Ajouter une plainte client</button>
     <button type="button" class="btn gho" style="width:100%;margin-top:10px" data-close>Annuler</button></div>`;
@@ -1872,7 +1986,7 @@ async function nouvellePlainte(src){
   D.or = src.or; D.vin = src.vin || ''; D.site = src.site || D.site; D.technicien = src.technicien || D.technicien;
   D.plainteN = max + 1;
   persist(); go(1);
-  toast('＋ Plainte client n° ' + D.plainteN + ' — OR ' + D.or, 3500);
+  toast('＋ Plainte client ' + plLettre(D.plainteN) + ' — OR ' + D.or, 3500);
 }
 function ouvrirPartie(d, n){
   D = d;
