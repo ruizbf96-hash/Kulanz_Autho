@@ -91,7 +91,7 @@ function filtreCommentaires() {
 function ctSiteSelect() {
   var n = {}; CT.liste.forEach(function(c) { var k = c.site || ''; n[k] = (n[k] || 0) + 1; });
   var autres = Object.keys(n).filter(function(k) { return k && SITES.indexOf(k) < 0; });
-  return '<select id="ct-site" class="ct-site" onchange="CT.site=this.value;renderCommentaires()">'
+  return '<select id="ct-site" class="ct-site" onchange="CT.site=this.value;CT.pjSeul=false;renderCommentaires()">'
     + '<option value="">Tous les sites (' + CT.liste.length + ')</option>'
     + SITES.concat(autres).map(function(st) {
         return '<option value="' + esc(st) + '"' + (CT.site === st ? ' selected' : '') + '>' + esc(st) + ' (' + (n[st] || 0) + ')</option>';
@@ -100,6 +100,7 @@ function ctSiteSelect() {
 }
 function commentairesFiltres() {
   var l = CT.site ? CT.liste.filter(function(c) { return (c.site || '') === CT.site; }) : CT.liste;
+  if (CT.pjSeul) l = l.filter(ctPJEnAttente);
   if (!CT.filtre) return l;
   return l.filter(function(c) {
     return [c.or, c.vin, c.technicien, c.site, c.codeFab, c.cause]
@@ -111,6 +112,7 @@ function renderCommentaires() {
   var box = ge('ct-liste');
   if (!box) return;
   [].forEach.call(document.querySelectorAll('.ct-site-w'), function(w) { w.innerHTML = ctSiteSelect(); });
+  if (typeof G !== 'undefined' && G.role === 'team' && typeof renderDash === 'function') renderDash();
   var l = commentairesFiltres();
   if (!l.length) {
     box.innerHTML = '<div style="padding:40px 20px;text-align:center;color:var(--muted)">'
@@ -592,4 +594,48 @@ function ctMajPJ() {
   majPastilleCommentaires();
   if (CT.courant && ge('ct-pj')) { var h = ctPJBloc(CT.courant); if (ge('ct-pj').innerHTML !== h) ge('ct-pj').innerHTML = h; }
   if (ge('page-commentaires') && ge('page-commentaires').classList.contains('active')) renderCommentaires();
+}
+
+/* ---------- tableau des sites (TeamGarantie, onglet Commentaires tech) ----------
+   Une carte par site : dossiers en cours et pièces jointes en attente
+   d'archivage. Clic sur la carte = filtrer la liste sur ce site.      */
+function ctPJEnAttente(c) {
+  return typeof pjDe === 'function' && pjDe(ctCleDe(c)).some(function(m) { return m.etat !== 'archive'; });
+}
+function ctNbPJEnAttente(c) {
+  return typeof pjDe === 'function' ? pjDe(ctCleDe(c)).filter(function(m) { return m.etat !== 'archive'; }).length : 0;
+}
+function renderDashCommentaires(grid) {
+  var cur = CT.site || '';
+  var t = document.querySelector('.dash-title');
+  if (t) t.innerHTML = cur
+    ? 'Site sélectionné' + (CT.pjSeul ? ' — pièces jointes à archiver' : '') + ' — <a href="#" onclick="event.preventDefault();ctDashSite(\'\')">↩ voir tous les sites</a>'
+    : 'Choisissez un site — commentaires tech par site';
+  var html = '';
+  SITES.forEach(function(site) {
+    if (cur && site !== cur) return;
+    var l = CT.liste.filter(function(c) { return (c.site || '') === site; });
+    var enCours = l.filter(function(c) { return ctStatut(c).k !== 'ok'; }).length;
+    var arch = l.reduce(function(n, c) { return n + ctNbPJEnAttente(c); }, 0);
+    var sA = esc(site);
+    html += '<div class="d-card' + (arch ? ' pending' : '') + (cur === site ? ' sel' : '') + '" data-site="' + sA + '" onclick="ctDashSite(this.getAttribute(\'data-site\'))">'
+      + '<div class="d-name">' + sA + '</div>'
+      + '<div class="d-rappels">'
+        + '<button type="button" class="d-rappel dr-kul' + (enCours ? ' on' : '') + '" data-site="' + sA + '" onclick="event.stopPropagation();ctDashSite(this.getAttribute(\'data-site\'),false,true)" title="Dossiers dont une partie reste à remplir"><b>' + enCours + '</b> en cours</button>'
+        + '<button type="button" class="d-rappel dr-ccr' + (arch ? ' on' : '') + '" data-site="' + sA + '" onclick="event.stopPropagation();ctDashSite(this.getAttribute(\'data-site\'),true,true)" title="Vidéos et fiches DG IDEAL à archiver"><b>' + arch + '</b> en attente d\'archivage</button>'
+      + '</div>'
+      + '<div class="d-nums d-nums-mini"><span>Total <b>' + l.length + '</b></span><span>Terminés <b class="dv-ok">' + (l.length - enCours) + '</b></span></div>'
+      + '<div class="d-dot' + (arch ? ' w' : l.length ? ' ok' : '') + '"></div>'
+      + '</div>';
+  });
+  grid.innerHTML = html;
+  grid.classList.toggle('dash-plat', !!cur);
+  var dw = ge('dash-wrap'); if (dw) dw.classList.toggle('dash-plat-wrap', !!cur);
+}
+// pjSeul : n'afficher que les dossiers ayant des pièces jointes à archiver
+function ctDashSite(site, pjSeul, garder) {
+  if (!garder && site && CT.site === site && !CT.pjSeul) site = '';   // 2e clic sur la carte : tous les sites
+  CT.site = site || '';
+  CT.pjSeul = !!(site && pjSeul);
+  renderCommentaires();
 }
