@@ -76,7 +76,9 @@ function startListenerCommentaires() {
 
 function majPastilleCommentaires() {
   var el = ge('tab-commentaires-cnt');
-  if (el) el.textContent = CT.liste.length ? '(' + CT.liste.length + ')' : '';
+  var n = (typeof pjAArchiver === 'function' && typeof G !== 'undefined' && G.role === 'team') ? pjAArchiver().length : 0;
+  if (el) el.textContent = (CT.liste.length ? '(' + CT.liste.length + ')' : '') + (n ? ' · 📥 ' + n : '');
+  if (el) el.title = n ? n + ' pièce(s) jointe(s) à archiver' : '';
 }
 
 /* ---------- liste ------------------------------------------- */
@@ -568,7 +570,8 @@ function ctPJBloc(c) {
     + '</div>'
     + l.map(function(m) { return pjLigneHTML(m, team); }).join('')
     + (team ? '<div class="ct-pj-note">Archivage dans ' + esc(PJ_DOSSIER_LABEL) + '\\' + esc(c.or || '') + ' — le fichier est ensuite effacé de Firebase.'
-        + (typeof _clePrivee !== 'undefined' && !_clePrivee ? ' Clé CCR à déverrouiller pour ouvrir ou archiver.' : '') + '</div>' : '')
+        + (typeof _clePrivee !== 'undefined' && !_clePrivee ? ' Clé CCR à déverrouiller pour ouvrir ou archiver.' : '') + '</div>'
+      : '<div class="ct-pj-note">🔐 Archivage par la TeamGarantie : espace TeamGarantie → onglet <b>🔧 Commentaires tech</b>.</div>')
     + '</div>';
 }
 function ctPJPastille(c) {
@@ -586,6 +589,7 @@ function ctPJBandeau() {
     + ' <button type="button" class="pj-b pj-b-a" onclick="pjArchiverTout()">Tout archiver</button></div>';
 }
 function ctMajPJ() {
+  majPastilleCommentaires();
   if (CT.courant && ge('ct-pj')) { var h = ctPJBloc(CT.courant); if (ge('ct-pj').innerHTML !== h) ge('ct-pj').innerHTML = h; }
   if (ge('page-commentaires') && ge('page-commentaires').classList.contains('active')) renderCommentaires();
 }
