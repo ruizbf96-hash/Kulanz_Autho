@@ -142,11 +142,11 @@ function renderCommentaires() {
       + '<div class="ct-or">' + esc(c.or || c._cle)
         + ((nbOR[k] || 1) > 1 || N > 1 ? '<small class="ct-pl-n">Plainte ' + plLettre(N) + (nbOR[k] > 1 ? ' · ' + nbOR[k] + ' plaintes' : '') + '</small>' : '')
         + ctStatutHTML(c) + ctPJPastille(c) + '</div>'
-      + '<div class="ct-mid"><b>' + esc(c.vin || '—') + '</b>'
-      + '<span>' + esc(c.technicien || '—') + (c.site ? ' · ' + esc(c.site) : '') + '</span></div>'
       + '<div class="ct-plainte">' + (c.plainte ? esc(ctCourt(c.plainte, 140)) : '<span class="ct-vide">—</span>') + '</div>'
       + '<div class="ct-cause">' + (typeFeuille(c) !== 'std' ? '<span class="ct-type ct-type-' + typeFeuille(c) + '">' + TYPE_NOM[typeFeuille(c)] + '</span> ' : '')
           + esc(ctCourt(ctResume(c), 90)) + partiesPastilles(c) + '</div>'
+      + '<div class="ct-mid"><b>' + esc(String(c.vin || '—').toUpperCase()) + '</b>'
+      + '<span>' + esc(c.technicien || '—') + (c.site ? '<br>' + esc(c.site) : '') + '</span></div>'
       + '<div class="ct-date">' + (d ? d.toLocaleDateString('fr-FR') + '<br><span>'
           + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}) + '</span>' : '—')
           + (ctPeutSupprimer() ? '<button type="button" class="ct-row-suppr" data-ctx="' + i + '" title="Supprimer ce dossier">🗑 Supprimer</button>' : '') + '</div>'
@@ -155,7 +155,7 @@ function renderCommentaires() {
     // un dossier mal formé ne doit jamais vider toute la liste
     console.error('Commentaire illisible', c && (c._cle || c.or), e);
     return '<div class="ct-row" role="button" tabindex="0" data-ct="' + i + '"><div class="ct-or">' + esc((c && (c.or || c._cle)) || '?') + '</div>'
-      + '<div class="ct-mid"><b>' + esc((c && c.vin) || '—') + '</b></div><div class="ct-plainte"><span class="ct-vide">⚠ Affichage incomplet de ce dossier (' + esc(e && e.message || e) + ')</span></div><div></div><div></div></div>';
+      + '<div class="ct-plainte"><span class="ct-vide">⚠ Affichage incomplet de ce dossier (' + esc(e && e.message || e) + ')</span></div><div></div><div class="ct-mid"><b>' + esc(String((c && c.vin) || '—').toUpperCase()) + '</b></div><div></div></div>';
    }
   }).join('');
   if (bandeau) box.insertAdjacentHTML('afterbegin', bandeau);
@@ -487,7 +487,7 @@ function ficheHTML(c) {
   }).join('');
   var peutSuppr = ctPeutSupprimer();
   return '<div class="ct-head-w" id="ct-haut"><div class="ct-head">'
-      + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(c.vin))
+      + ligne('N° OR', '<b class="ct-or-g">' + esc(c.or) + '</b>') + ligne('N° de châssis', esc(String(c.vin || '').toUpperCase()))
       + ligne('Technicien', esc(c.technicien)) + ligne('Site', esc(c.site))
       + ligne('Type de feuille', '<span class="ct-type ct-type-' + T + '">' + TYPE_NOM[T] + '</span>')
       + ligne('Plainte client', '<b>' + plLettre(plainteNum(c)) + '</b> &nbsp;' + ctStatutHTML(c))
