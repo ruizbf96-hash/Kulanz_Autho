@@ -1,4 +1,4 @@
-# Versions publiées (test2)
+# Versions publiées (test2, puis production depuis la 2.8)
 
 Chaque mise en ligne sur test2 reçoit un numéro (affiché dans l'en-tête du site
 et en bas de l'écran d'accueil de l'app). Le tableau garde, pour chaque version,
@@ -7,6 +7,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.8     | 18/12/2026 | `20244ca` | `0418687` | **Mise en production** (racine + app `/atelier/`) ; DG IDEAL obligatoire en Commentaire tech, facultatif en Kulanz/CCR ; nouvelles couleurs ; export GBS partout ; dossiers V:\ séparés test/production |
 | 2.7     | 17/12/2026 | `21b9699` | `0fbd50b` | Code fabricant en partie Réparation ; nom des fichiers « OR - châssis - Plainte A - type - date » ; vidéo reçue visible dans la fiche ; tableau Commentaires tech par site |
 | 2.6     | 17/12/2026 | `71c19f6` | `a302484` | Vidéos par code QR (app) + fiche DG IDEAL jointes, chiffrées, nommées automatiquement, archivées dans Vidéos-Photos |
 | 2.5     | 17/12/2026 | `9f5bebb` | `815c6dd` | Numéro de version + mise à jour en un clic ; plaintes A/B/C ; note ServiceCam ; essai vidéo 30 s (sans envoi) ; code fabricant 3 caractères |
