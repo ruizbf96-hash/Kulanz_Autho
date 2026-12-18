@@ -779,20 +779,45 @@ function techAjouterPlainte(base, dejaConfirme) {
 function techBrouillons() {
   try { return JSON.parse(localStorage.getItem('gea_tech_brouillons') || '{}') || {}; } catch (e) { return {}; }
 }
-function techEcrireBrouillons(b) { try { localStorage.setItem('gea_tech_brouillons', JSON.stringify(b)); } catch (e) {} }
+function techEcrireBrouillons(b) {
+  var s = JSON.stringify(b);
+  try { localStorage.setItem('gea_tech_brouillons', s); return true; } catch (e) {
+    // mémoire du navigateur pleine : on libère la copie locale des demandes (simple cache) et on réessaie
+    try { localStorage.removeItem('gea_demandes'); localStorage.setItem('gea_tech_brouillons', s); return true; } catch (e2) { return false; }
+  }
+}
 function techCleBrouillon(d) {
   if (!d._bid) d._bid = 'b' + Date.now().toString(36);
   return String(d.or || '').trim() ? cleCommentaire(d.or, d.plainteN) : d._bid;
 }
-function techEnregistrerBrouillon() {
-  var d = TQ.d, b = techBrouillons(), cle = techCleBrouillon(d);
+function techEnregistrerBrouillon(auto) {
+  var d = TQ.d; if (!d) return;
+  var b = techBrouillons(), cle = techCleBrouillon(d);
   if (d._bcle && d._bcle !== cle) delete b[d._bcle];      // l'OR a été saisi depuis
-  d._bcle = cle;
+  var nouveau = d._bcle !== cle;
+  d._bcle = cle; delete d._sansAutoBr;
   b[cle] = { d: JSON.parse(JSON.stringify(d)), le: new Date().toISOString(), site: d.site || TQ.site || '' };
-  techEcrireBrouillons(b);
-  techSauveBrouillon();
+  if (!techEcrireBrouillons(b)) {
+    if (!auto || !TQ._brErr) alert('⚠ Brouillon NON enregistré : la mémoire du navigateur est pleine sur ce poste.\nEnregistrez la partie pour ne rien perdre.');
+    TQ._brErr = true; return;
+  }
+  TQ._brErr = false;
+  if (auto) {
+    // enregistrement automatique : pas de nouvel affichage pendant la saisie, sauf 1re apparition dans la liste
+    if (nouveau) techMajListeBrouillons();
+    return;
+  }
+  techMajManques();
   renderTechCorps();
   toast('💾 Brouillon enregistré' + (d.or ? ' — OR ' + d.or : ''));
+}
+function techMajListeBrouillons() {
+  var intro = document.querySelector('.t-intro'); if (!intro) return;
+  var old = document.querySelector('.t-brouillons'); if (old) old.parentNode.removeChild(old);
+  intro.insertAdjacentHTML('afterend', techBrouillonsHTML());
+  var l = document.querySelector('.t-brouillons'); if (!l) return;
+  [].forEach.call(l.querySelectorAll('[data-tbr]'), function(b) { b.onclick = function() { techOuvrirBrouillon(b.dataset.tbr); }; });
+  [].forEach.call(l.querySelectorAll('[data-tbrx]'), function(b) { b.onclick = function() { techSupprimerBrouillon(b.dataset.tbrx); }; });
 }
 function techOuvrirBrouillon(cle) {
   var e = techBrouillons()[cle]; if (!e) return;
@@ -804,6 +829,8 @@ function techOuvrirBrouillon(cle) {
 function techSupprimerBrouillon(cle) {
   if (!confirm('Supprimer ce brouillon ?')) return;
   var b = techBrouillons(); delete b[cle]; techEcrireBrouillons(b);
+  // feuille ouverte : plus d'enregistrement automatique (jusqu'au prochain « Enregistrer le brouillon »)
+  if (TQ.d && TQ.d._bcle === cle) { delete TQ.d._bcle; TQ.d._sansAutoBr = true; clearTimeout(_techBrT); }
   renderTechCorps();
 }
 function techBrouillonsHTML() {
@@ -823,8 +850,16 @@ function techBrouillonsHTML() {
       }).join('') + '</div>';
 }
 
+// Enregistrement automatique du brouillon (sur ce poste) après chaque saisie,
+// dès que le n° d'OR est rempli ou que la feuille est déjà en brouillon
+var _techBrT = null;
 function techSauveBrouillon() {
   techMajManques();
+  var d = TQ.d;
+  if (!d || TQ.edition || d._sansAutoBr) return;
+  if (!d._bcle && !String(d.or || '').trim()) return;
+  clearTimeout(_techBrT);
+  _techBrT = setTimeout(function() { if (TQ.d === d && !TQ.edition) techEnregistrerBrouillon(true); }, 800);
 }
 function techChargerBrouillon() {
   try {
