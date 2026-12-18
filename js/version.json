@@ -1,8 +1,15 @@
 {
-  "site": "2.8.3",
+  "site": "2.8.4",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.4",
+      "date": "18/12/2026",
+      "notes": [
+        "Formulaire CCS, guide et fiche nouveautés : « outil GBS 1971 » renommé « outil d'aide à la décision »"
+      ]
+    },
     {
       "v": "2.8.3",
       "date": "18/12/2026",
