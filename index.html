@@ -29,7 +29,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261218f">
+<link rel="stylesheet" href="css/app.css?v=20261218g">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -1004,6 +1004,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
       <button type="button" class="dcs-cap" onclick="dcsCapturer()">🖥 Capturer la fenêtre DCS Net</button>
     </div>
+    <div class="dcs-aide"><b>Un seul écran ?</b> Pas besoin de déplacer les fenêtres : laissez DCS Net ouvert sur l'OR (fenêtre <b>Facturation atelier</b>, <u>non réduite</u>), cliquez sur le bouton, puis dans la fenêtre de choix : onglet <b>Fenêtre</b> → cliquez sur la vignette <b>Facturation atelier</b> → <b>Partager</b>.<br><span>Autre solution : <b>Windows + Maj + S</b>, sélectionnez l'OR, puis <b>Ctrl+V</b> ici.</span></div>
     <label class="dcs-zone" id="dcs-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');dcsAjouterFichiers(event.dataTransfer.files)">
       <input type="file" accept="image/*" multiple style="display:none" onchange="dcsAjouterFichiers(this.files);this.value=''">
       <span id="dcs-zone-txt"></span>
@@ -1103,27 +1104,27 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261218f"></script>
+<script src="js/data.js?v=20261218g"></script>
 <!-- Application -->
-<script src="js/version.js?v=20261218f"></script>
-<script src="js/app.js?v=20261218f"></script>
-<script src="js/gbs.js?v=20261218f"></script>
-<script src="js/elsa-ocr.js?v=20261218f"></script>
-<script src="js/dgi-install.js?v=20261218f"></script>
-<script src="js/dgi.js?v=20261218f"></script>
-<script src="js/gbs-export.js?v=20261218f"></script>
+<script src="js/version.js?v=20261218g"></script>
+<script src="js/app.js?v=20261218g"></script>
+<script src="js/gbs.js?v=20261218g"></script>
+<script src="js/elsa-ocr.js?v=20261218g"></script>
+<script src="js/dgi-install.js?v=20261218g"></script>
+<script src="js/dgi.js?v=20261218g"></script>
+<script src="js/gbs-export.js?v=20261218g"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261218f"></script>
+<script src="js/ccr-suivi.js?v=20261218g"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261218f"></script>
-<script src="js/ccr-crypto.js?v=20261218f"></script>
-<script src="js/ccr-depot.js?v=20261218f"></script>
-<script src="js/pj-tech.js?v=20261218f"></script>
-<script src="js/dcs-ocr.js?v=20261218f"></script>
-<script src="js/qrcode-gen.js?v=20261218f"></script>
-<script src="js/feuille-a4.js?v=20261218f"></script>
-<script src="js/commentaires.js?v=20261218f"></script>
-<script src="js/tech.js?v=20261218f"></script>
+<script src="js/ccr-cle.js?v=20261218g"></script>
+<script src="js/ccr-crypto.js?v=20261218g"></script>
+<script src="js/ccr-depot.js?v=20261218g"></script>
+<script src="js/pj-tech.js?v=20261218g"></script>
+<script src="js/dcs-ocr.js?v=20261218g"></script>
+<script src="js/qrcode-gen.js?v=20261218g"></script>
+<script src="js/feuille-a4.js?v=20261218g"></script>
+<script src="js/commentaires.js?v=20261218g"></script>
+<script src="js/tech.js?v=20261218g"></script>
 
 <script>
 // ══════════════════════════════════════════════════
