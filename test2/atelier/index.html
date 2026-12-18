@@ -617,8 +617,8 @@ const STEPS = [
       ${chk('videoPiece','Vidéo pièce réalisée','Déposée sur ServiceCam')}
       ${vidBloc('piece')}
       <div style="height:16px"></div>
-      ${chk('dgIdeal','Contrôle DG Ideal effectué')}
-      <div class="lb">N° DG Ideal</div>
+      ${chk('dgIdeal','Contrôle DG Ideal effectué','Obligatoire : rechercher la fiche pédagogique DG IDEAL ; si OUI, indiquer son N°.',1)}
+      <div class="lb">N° DG Ideal <span class="ex">— obligatoire si OUI</span></div>
       ${inp('dgIdealNum','')}
       ${sigBloc('Tech', 'Fin du diagnostic — nom et signature du technicien', 'Nom du technicien')}` },
 
@@ -751,6 +751,8 @@ function manques(D, P){
     if ((D.planLance === 'non' || D.planAbouti === 'non') && !D.causes.trim()) add(4,'Causes envisagées et motifs d\'exclusion');
     if (!D.cause.trim())      add(5,'Cause du défaut retenue');
     if (!D.nature.length)     add(5,'Nature du défaut');
+    if (!repondu(D.dgIdeal))  add(5,'Contrôle DG IDEAL : OUI ou NON');
+    else if (D.dgIdeal === 'oui' && !(D.dgIdealNum || '').trim()) add(5,'N° de la DG IDEAL');
     if (!D.travaux.trim())    add(6,'Description détaillée des travaux');
     if (!repondu(D.videoCad)) add(6,'Vidéo CàD de la pièce d\'origine');
   }
