@@ -55,10 +55,12 @@ function dcsPreparer(src) {
       x.drawImage(img, 0, 0, c.width, c.height);
       var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
       for (var i = 0; i < p.length; i += 4) {
-        // canal le plus clair : le fond turquoise des en-têtes devient clair, le texte noir reste noir
-        var g = Math.max(p[i], p[i + 1], p[i + 2]);
-        g = g > 150 ? 255 : g < 60 ? 0 : (g - 60) * 255 / 90;
-        p[i] = p[i + 1] = p[i + 2] = g;
+        // fond turquoise des en-têtes → blanc ; le reste en niveaux de gris : le texte noir ET bleu
+        // (N°OR, conseiller, plainte dans DCS Net) reste foncé
+        var r = p[i], g = p[i + 1], b = p[i + 2];
+        var v = (g > 110 && b > 110 && g - r > 50) ? 255 : 0.299 * r + 0.587 * g + 0.114 * b;
+        v = Math.min(255, Math.max(0, (v - 40) * 255 / 160));
+        p[i] = p[i + 1] = p[i + 2] = v;
       }
       x.putImageData(d, 0, 0);
       ok(c);
@@ -99,13 +101,73 @@ function dcsFormatRef(r) { // 000915089BA → 000 915 089 BA
   return r.length >= 9 ? (r.slice(0, 3) + ' ' + r.slice(3, 6) + ' ' + r.slice(6, 9) + (r.length > 9 ? ' ' + r.slice(9) : '')) : r;
 }
 
+// Conseiller (CCS) : tolère « CC5 / CGS », « EOUIPE », noms collés (« PaulDUPONT »)
+function dcsCCS(plat) {
+  var STOP = /^([EÉ][QO0]U[I1l|!]?P[EÉ€]?S?|CAISSE|ORV|VIN|IMMAT|N[°º]|NOR|DATE|TEL|T[EÉ]L)\b/i;
+  function lire(reste) {
+    var mots = [], ws = reste.replace(/^[\s|:.\-–—_]*(\d{1,3})?[\s|:.\-–—_]*/, '').split(/\s+/);
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i].replace(/^[|:.\-–—_]+|[|:\-–—_]+$/g, '');
+      if (!w || STOP.test(w) || /\d/.test(w) || /[|\[\]{}()]/.test(w) || mots.length >= 5) break;
+      if (!/^[A-Za-zÀ-ÿ'’.\-]+$/.test(w)) break;
+      mots.push(w);
+    }
+    return mots.join(' ').replace(/([a-zà-ÿ])([A-ZÀ-Þ]{2,})/g, '$1 $2').replace(/\s+/g, ' ').trim();
+  }
+  var nom = '', m = plat.match(/(?:^|[^A-Za-z])C\s?[CG]\s?[S5$](?![A-Za-z])(.{0,80})/i);
+  if (m) nom = lire(m[1]);
+  if (!nom) {
+    var m2 = plat.match(/N\s*[°º"o0*]?\s*[O0]\s*R\s*[:|.]?\s*\d{5,7}\b(.{0,60}?)[EÉ][QO0]U[I1l|!]?P[EÉ€]/i);
+    if (m2) { var m3 = m2[1].match(/\d{1,3}\s+([A-Za-zÀ-ÿ'’.\- ]{3,})$/); if (m3) nom = lire(m3[1]); }
+  }
+  return nom.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 3 ? nom : '';
+}
+
+// Plainte : lignes de texte du tableau de la 1re intervention, avant ses lignes pièces
+function dcsPlainte(lignes) {
+  var reLigne = /^(N ?\d{6,9}|[0-9A-Z]{8,14}|[0-9A-Z]{3} [0-9A-Z]{3} [0-9A-Z]{3}(?: [A-Z]{1,3})?)\s+\S.*?\d+[.,]\d{2}\s*\S{0,3}$/i;
+  var reImput = /\b9\d{3,4} ?[A-Z]{0,2}\b/;
+  var reFin = /^(9\d{3,4} ?[A-Z]{0,2}\s|IMPUTATIONS|Facturation)/i;
+  var reEntete = /R[ée]f[ée]rence.*D[ée]signation|Quantit[ée]|Prix Unitaire|Liste des interventions/i;
+  var reBanal = /^(\*+|GARANTIE( CONSTRUCTEUR)?)$/i;
+  var dansInterv = false, txt = [];
+  for (var i = 0; i < lignes.length; i++) {
+    var l = lignes[i];
+    if (!dansInterv) {
+      // ligne d'intervention : « A DIAGNOSTIC … 90000G » (compte d'imputation, pas de date)
+      if (reImput.test(l) && !/^\d/.test(l) && !/\d{2}[\/.]\d{2}[\/.]\d{4}/.test(l) && /[A-Za-zÀ-ÿ]{3}/.test(l.replace(reImput, ''))) dansInterv = true;
+      continue;
+    }
+    if (reLigne.test(l) || reFin.test(l)) break;
+    if (reEntete.test(l)) continue;
+    var c = l.replace(/^[^A-Za-zÀ-ÿ0-9]*\b[A-Za-z]?\.?\s+(?=[A-ZÀ-Ü]{2})/, '').replace(/\s*\*+\s*$/, '').trim();
+    if (/^\b[lI1|]Q\s*[:n°º]*\s*\d{9,10}\b/.test(c) || reBanal.test(c)) continue;
+    if ((c.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length >= 2) txt.push(c);
+    if (txt.length >= 4) break;
+  }
+  if (txt.length) return txt.join(' ').toUpperCase();
+  // Repli : « LE CLIENT … » / « LA CLIENTE … »
+  var debut = -1;
+  lignes.forEach(function (l, k) { if (debut < 0 && /\bL[AE] CLIENTE?\b|\bCLIENT SIGNALE\b/i.test(l)) debut = k; });
+  if (debut < 0) return '';
+  var bloc = [];
+  for (var j = debut; j < lignes.length && bloc.length < 6; j++) {
+    var x = lignes[j];
+    if (j > debut && (/^\*+$/.test(x.replace(/\s/g, '')) || /GARANTIE|^IQ\b/i.test(x) || /\d+[.,]\d{2}\s*$/.test(x))) break;
+    bloc.push(x.replace(/^.*?(L[AE] CLIENTE?)/i, '$1'));
+  }
+  return bloc.join(' ').replace(/\s*\*+\s*$/, '').trim().toUpperCase();
+}
+
 function dcsAnalyser(texte) {
   var t = String(texte || '').replace(/\r/g, '');
   var plat = t.replace(/\s+/g, ' ');
   var r = { pieces: [] };
 
   // N° OR (6 chiffres) : après « N°OR »
-  var m = plat.match(/N\s*[°º"o0*]?\s*[O0]\s*R\s*[:|.]?\s*(\d{5,7})/i);
+  var m = plat.match(/N\s*[°º"o0*]?\s*[O0]\s*R\s*[:|.]?\s*(\d{5,7})/i)
+    || plat.match(/\b[O0]\s*R\s*N\s*[°º"o0*•.]?\s*[:|.]?\s*(\d{5,7})/i)   // « OR N° 652811 »
+    || plat.match(/\bG[I1l]DA[A-Z]{3,8}\s+(?:N\S{0,3}\s+)?(\d{6})\b/);     // code site puis numéro
   if (m) r.or = m[1].slice(-6);
 
   // Châssis
@@ -120,8 +182,7 @@ function dcsAnalyser(texte) {
   if (m) { r.date_liv = m[1] + '/' + m[2] + '/' + m[3]; r.km = m[4].replace(/[ .]/g, ''); }
 
   // Conseiller (CCS) : « CCS 19 Jeremy LE BRECH EQUIPE »
-  m = plat.match(/CCS\s*[|:]?\s*\d{0,3}\s+([A-Za-zÀ-ÿ'’\-]+(?:\s+[A-Za-zÀ-ÿ'’\-]+){0,4}?)\s+[EÉ]QU[I1l]PE/i);
-  if (m) r.conseiller = m[1].replace(/\s+/g, ' ').trim();
+  r.conseiller = dcsCCS(plat);
 
   // Modèle (« SKODA ELROQ 85 210/82 E1P » avant la date de livraison)
   m = plat.match(/\b((?:SKODA|ŠKODA|VW|VOLKSWAGEN|AUDI|SEAT|CUPRA)\b[^|]{2,40}?)\s+\d{2}[\/.]\d{2}[\/.]\d{4}/i);
@@ -131,20 +192,10 @@ function dcsAnalyser(texte) {
   m = plat.match(/\b([A-Z]{6,14})\s+N\s*[°º"o0*]?\s*[O0]\s*R\b/);
   if (m) r.code_site = m[1];
 
-  // Plainte client : de « LE CLIENT … » jusqu'à « *** » ou « GARANTIE »
-  var lignes = t.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); });
-  var debut = -1;
-  lignes.forEach(function (l, i) { if (debut < 0 && /\bLE CLIENT\b|\bCLIENT SIGNALE\b/i.test(l)) debut = i; });
-  if (debut >= 0) {
-    var bloc = [];
-    for (var i = debut; i < lignes.length && bloc.length < 6; i++) {
-      var l = lignes[i];
-      if (i > debut && (/^\*+$/.test(l.replace(/\s/g, '')) || /GARANTIE|^IQ\b/i.test(l) || /\d+[.,]\d{2}\s*$/.test(l))) break;
-      bloc.push(l.replace(/^.*?(LE CLIENT)/i, '$1'));
-    }
-    r.plainte = bloc.join(' ').replace(/\s*\*+\s*$/, '').trim().toUpperCase();
-  }
-
+  // Plainte client : texte du tableau sous la 1re intervention (avant les lignes pièces),
+  // sinon de « LE CLIENT … » jusqu'à « *** » ou « GARANTIE »
+  var lignes = t.split('\n').map(function (l) { return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+  r.plainte = dcsPlainte(lignes);
   // N° IQ (9 chiffres)
   m = plat.match(/\bI\s?Q\s*[:n°º]*\s*(\d{9})\b/i);
   if (m) r.iq = m[1];
