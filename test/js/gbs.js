@@ -243,8 +243,8 @@ function gbsCalcul(onglet, a, ctx) {
 function gbsResumeTexte(r) {
   if (!r) return '';
   r = gbsNormRes(r);
-  if (r.etat === 'incomplet') return 'Outil d\'aide : réponses incomplètes';
-  if (r.etat === 'incoherent') return 'Outil d\'aide : incohérence de saisie';
+  if (r.etat === 'incomplet') return 'Outil d\'aide à la décision : réponses incomplètes';
+  if (r.etat === 'incoherent') return 'Outil d\'aide à la décision : incohérence de saisie';
   return r.cols.map(function (c) { return c.nom + ' : ' + c.res + (c.motifs.length ? ' (' + c.motifs.join(' ; ') + ')' : ''); }).join(' · ')
     + (r.opteven ? ' · OPTEVEN visible dans ELSA (prime sur la Kulanz)' : '');
 }
@@ -283,7 +283,7 @@ function gbsLabelHtml(l) {
 function gbsQuestionHtml(q, onglet) {
   var cls = 'field gbs-q' + (q.horsGbs ? ' gbs-hors' : '') + (q.parent ? ' gbs-enfant' : '');
   var h = '<div class="' + cls + '" id="gbs-q-' + q.name + '" data-onglets="' + (q.onglets || '') + '">'
-    + '<label>' + gbsLabelHtml(q.label) + (q.horsGbs && q.name !== 'gbs_marque' ? ' <span class="gbs-tag">hors outil d\'aide</span>' : '') + '</label>'
+    + '<label>' + gbsLabelHtml(q.label) + (q.horsGbs && q.name !== 'gbs_marque' ? ' <span class="gbs-tag">hors outil d\'aide à la décision</span>' : '') + '</label>'
     + gbsRadios(q)
     + '<div class="knok-item" id="knok-item-' + q.name + '" style="display:none;margin-top:8px"></div>'
     + '</div>';
@@ -309,7 +309,7 @@ renderKulanzForm = function (site) {
 
   var h = '<div id="entretien-banner" class="info-box" style="display:none;background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber);margin-bottom:14px;font-weight:600">'
     + '⚠️ Sous réserve que l\'entretien soit à jour.</div>'
-    + '<div class="gbs-intro">Questions de l\'<strong>outil d\'aide intégré</strong> (v' + GBS_VERSION + ') — le résultat Kulanz / CIG se calcule en direct en bas de la section.'
+    + '<div class="gbs-intro">Questions de l\'<strong>outil d\'aide à la décision</strong> (v' + GBS_VERSION + ') — le résultat Kulanz / CIG se calcule en direct en bas de la section.'
     + ' La <strong>date de mise en circulation</strong> (point 1) sert à calculer l\'âge du véhicule.</div>';
   h += '<div class="kq-barre"><div class="kq-prog" id="kq-prog"></div>'
     + '</div>';
@@ -393,7 +393,7 @@ function gbsNormRes(r) {
 function gbsResultatHtml(r, compact) {
   r = gbsNormRes(r);
   var h = '<div class="gbs-res' + (compact ? ' gbs-compact' : '') + '">'
-    + '<div class="gbs-res-t">Résultat de l\'outil d\'aide intégré — ' + esc(r.onglet) + (r.age !== null && r.age !== undefined ? ' · véhicule de ' + String(r.age).replace('.', ',') + ' an(s)' : '') + '</div>';
+    + '<div class="gbs-res-t">Résultat de l\'outil d\'aide à la décision — ' + esc(r.onglet) + (r.age !== null && r.age !== undefined ? ' · véhicule de ' + String(r.age).replace('.', ',') + ' an(s)' : '') + '</div>';
   if (r.etat === 'incomplet') {
     h += '<div class="gbs-msg gbs-msg-w">Merci de répondre à toutes les questions (' + r.manquantes.length + ' manquante' + (r.manquantes.length > 1 ? 's' : '') + ')'
       + (compact ? '' : ' : ' + esc(r.manquantes.slice(0, 4).join(' · ')) + (r.manquantes.length > 4 ? '…' : '')) + '</div>';
@@ -447,7 +447,7 @@ collectKulanzMotifs = function () {
   var a = gbsReponsesFormulaire();
   if (!gbsAuMoinsUneReponse(a)) return [];
   var r = gbsResultatFormulaire();
-  var out = ['Résultat outil d\'aide (' + r.onglet + ') — ' + gbsResumeTexte(r)];
+  var out = ['Résultat outil d\'aide à la décision (' + r.onglet + ') — ' + gbsResumeTexte(r)];
   if (r.etat === 'incoherent') r.incoherences.forEach(function (t) { out.push(t); });
   if (r.etudeCCR) out.push('Une étude commerciale via le CCR (budget France) reste envisageable');
   return out;
@@ -485,7 +485,7 @@ collectKulanzMotifs = function () {
       var lib = {}; (KULANZ_BY_BRAND[SITE_BRAND[d.site] || 'VW'] || []).forEach(function (q) { lib[q.label] = 1; });
       d.fields.forEach(function (f) { if (lib[f.l] && f.v) f.v = gbsLib(f.v); });
       var a = gbsReponsesFormulaire();
-      if (gbsAuMoinsUneReponse(a)) d.fields.push({ l: 'Résultat outil d\'aide', v: gbsResumeTexte(gbsResultatFormulaire()) });
+      if (gbsAuMoinsUneReponse(a)) d.fields.push({ l: 'Résultat outil d\'aide à la décision', v: gbsResumeTexte(gbsResultatFormulaire()) });
     } else {
       var rs = gbsResumeCCR();
       if (rs) d.fields.push({ l: 'Résumé Kulanz / CIG', v: rs.texte });
