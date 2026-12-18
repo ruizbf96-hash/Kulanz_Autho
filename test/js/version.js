@@ -4,7 +4,7 @@
    celle chargée dans le navigateur (mise à jour OU retour à une
    version précédente), un bandeau propose « Mettre à jour ».
    ============================================================= */
-var GEA_VERSION = '2.8.7', GEA_VERSION_DATE = '18/12/2026';
+var GEA_VERSION = '2.8.8', GEA_VERSION_DATE = '18/12/2026';
 
 function versionLire() {
   return fetch('js/version.json?x=' + Date.now(), { cache: 'no-store' }).then(function(r) {

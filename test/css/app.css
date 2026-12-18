@@ -1044,7 +1044,7 @@ header.header-hidden .h-top{cursor:pointer}
 .ct-bar input{padding:9px 13px;border:1px solid var(--line);border-radius:10px;
   font-size:13px;min-width:260px;flex:1;max-width:420px}
 .ct-info{font-size:12.5px;color:var(--muted)}
-.ct-th,.ct-row{display:grid;grid-template-columns:110px 1.1fr 1.3fr 1.6fr 92px;gap:14px;align-items:center}
+.ct-th,.ct-row{display:grid;grid-template-columns:minmax(150px,190px) 1.4fr 1.5fr minmax(170px,1fr) 92px;gap:14px;align-items:center}
 .ct-th{padding:0 14px 8px;font-size:11px;font-weight:800;letter-spacing:.06em;
   text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line)}
 .ct-row{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);
@@ -1481,3 +1481,10 @@ button.h-logo:hover{opacity:.75}
 .nav-tabs:has(#tab-commentaires:not([style*="none"])):has(.grp-kc.active) + .grp-bandeau{display:block;background:linear-gradient(90deg,#0A7280,#2C5AA0)}
 .nav-tabs:has(#tab-commentaires:not([style*="none"])):has(.grp-ct.active) + .grp-bandeau{display:block;background:linear-gradient(90deg,#B45309,#D97706)}
 .nav-tabs:has(.grp-kc.active) + .grp-bandeau .gb-kc,.nav-tabs:has(.grp-ct.active) + .grp-bandeau .gb-ct{display:inline}
+
+/* Liste Commentaires tech : véhicule + technicien à droite, châssis en majuscules */
+.ct-row .ct-or .ct-st{white-space:normal;max-width:100%;display:table;margin:5px 0 0}
+.ct-mid,.ct-th-d{text-align:right}
+.ct-mid b{font-family:'IBM Plex Mono',ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;font-size:13px}
+.ct-mid span{display:block;line-height:1.35;margin-top:2px}
+@media(max-width:760px){.ct-mid{text-align:left}}

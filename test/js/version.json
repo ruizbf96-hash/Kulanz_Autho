@@ -1,8 +1,17 @@
 {
-  "site": "2.8.7",
-  "app": "2.8",
+  "site": "2.8.8",
+  "app": "2.9",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.8",
+      "date": "18/12/2026",
+      "notes": [
+        "Commentaires tech : châssis et technicien affichés à droite de la liste, châssis toujours en MAJUSCULES, statut sous le n° d'OR (plus de chevauchement)",
+        "N° de châssis mis automatiquement en majuscules (sans espaces) pendant la saisie, sur le site et dans l'app atelier",
+        "App atelier 2.9 : les vidéos envoyées restent 14 jours sur le téléphone, bouton « ▶ Revoir » et liste « Mes vidéos sur ce téléphone »"
+      ]
+    },
     {
       "v": "2.8.7",
       "date": "18/12/2026",

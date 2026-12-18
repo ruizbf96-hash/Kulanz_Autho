@@ -618,7 +618,7 @@ function brancherForm() {
   if (!d.site && TQ.site) d.site = TQ.site;
   [].forEach.call(document.querySelectorAll('[data-tk]'), function(el) {
     el.value = d[el.dataset.tk] || '';
-    el.oninput = function() { d[el.dataset.tk] = el.value; techSauveBrouillon(); if (el.dataset.tk === 'or') { techMajPlaintesBientot(); techMajNomSC(); } if (/^(or|vin|dgIdealNum)$/.test(el.dataset.tk)) techMajPJBientot(); };
+    el.oninput = function() { if (el.dataset.tk === 'vin') techMaj(el); d[el.dataset.tk] = el.value; techSauveBrouillon(); if (el.dataset.tk === 'or') { techMajPlaintesBientot(); techMajNomSC(); } if (/^(or|vin|dgIdealNum)$/.test(el.dataset.tk)) techMajPJBientot(); };
   });
   [].forEach.call(document.querySelectorAll('[data-tpl]'), function(b) {
     b.onclick = function() { techOuvrirPlainte(+b.dataset.tpl); };
@@ -772,6 +772,13 @@ function techAjouterPlainte(base, dejaConfirme) {
   });
 }
 
+// châssis : majuscules automatiques, sans espaces (le curseur reste en place)
+function techMaj(el) {
+  var v = el.value.toUpperCase().replace(/\s+/g, '');
+  if (v === el.value) return;
+  var pos = el.selectionStart; el.value = v;
+  try { el.setSelectionRange(pos, pos); } catch (e) {}
+}
 /* ---------- brouillons (sur ce poste) -----------------------
    « Enregistrer le brouillon » garde la feuille en cours, même
    incomplète, pour la reprendre plus tard ; plusieurs dossiers
@@ -1121,7 +1128,7 @@ function techEnvoyesHTML() {
     + 'Cliquez une ligne pour relire la fiche ou l\'imprimer.</div>'
     + '<div class="ct-bar"><span class="ct-site-w"></span><input type="text" id="ct-search" oninput="filtreCommentaires()" '
     + 'placeholder="🔍 N° OR, châssis, technicien, code fabricant…"></div>'
-    + '<div class="ct-th"><div>N° OR</div><div>Véhicule et technicien</div><div>Réclamation client</div><div>Cause retenue</div><div>Reçu le</div></div>'
+    + '<div class="ct-th"><div>N° OR</div><div>Réclamation client</div><div>Cause retenue</div><div class="ct-th-d">Véhicule et technicien</div><div>Reçu le</div></div>'
     + '<div id="ct-liste"></div>';
 }
 function brancherEnvoyes() { if (typeof renderCommentaires === 'function') renderCommentaires(); }
