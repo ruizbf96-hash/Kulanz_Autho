@@ -1,4 +1,6 @@
-# Versions publiées (test2, puis production depuis la 2.8)
+# Versions publiées (test, puis production depuis la 2.8)
+
+Depuis la 2.8.1, le site de test est à l'adresse `/test/` (l'ancien `/test2/` a été renommé).
 
 Chaque mise en ligne sur test2 reçoit un numéro (affiché dans l'en-tête du site
 et en bas de l'écran d'accueil de l'app). Le tableau garde, pour chaque version,
@@ -7,6 +9,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.8.1   | 18/12/2026 | `339701d` | `0488748` | Documents CCR : `V:\GARANTIE\Demandes CCR\<KVPS>-Demandes CCR <site>\<châssis>` ; vidéos / DG IDEAL : `V:\GARANTIE\Vidéos-Photos\<KVPS>-VIDEO-PHOTO <site>\<châssis>` ; ancien /test/ supprimé, /test2/ renommé /test/ |
 | 2.8     | 18/12/2026 | `20244ca` | `0418687` | **Mise en production** (racine + app `/atelier/`) ; DG IDEAL obligatoire en Commentaire tech, facultatif en Kulanz/CCR ; nouvelles couleurs ; export GBS partout ; dossiers V:\ séparés test/production |
 | 2.7     | 17/12/2026 | `21b9699` | `0fbd50b` | Code fabricant en partie Réparation ; nom des fichiers « OR - châssis - Plainte A - type - date » ; vidéo reçue visible dans la fiche ; tableau Commentaires tech par site |
 | 2.6     | 17/12/2026 | `71c19f6` | `a302484` | Vidéos par code QR (app) + fiche DG IDEAL jointes, chiffrées, nommées automatiquement, archivées dans Vidéos-Photos |
