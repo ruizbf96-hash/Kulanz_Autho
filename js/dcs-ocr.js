@@ -123,40 +123,110 @@ function dcsCCS(plat) {
   return nom.replace(/[^A-Za-zÀ-ÿ]/g, '').length >= 3 ? nom : '';
 }
 
-// Plainte : lignes de texte du tableau de la 1re intervention, avant ses lignes pièces
-function dcsPlainte(lignes) {
-  var reLigne = /^(N ?\d{6,9}|[0-9A-Z]{8,14}|[0-9A-Z]{3} [0-9A-Z]{3} [0-9A-Z]{3}(?: [A-Z]{1,3})?)\s+\S.*?\d+[.,]\d{2}\s*\S{0,3}$/i;
+// Plainte : lignes de texte du tableau (colonne Désignation) au-dessus des lignes pièces.
+// Repères, du plus sûr au moins sûr : en-tête « Référence / Désignation / Quantité… »,
+// ligne d'intervention (« A DIAGNOSTIC … 90000G »), « Liste des interventions »,
+// sinon « LE CLIENT … », sinon les lignes de texte juste au-dessus de la 1re ligne pièce.
+function dcsPlainteTableau(lignes) {
+  var reLigne = /^\S{0,3}\s*(N ?\d{6,9}|[0-9A-Z]{8,14}|[0-9A-Z]{3} [0-9A-Z]{3} [0-9A-Z]{3}(?: [A-Z]{1,3})?)\s+\S.*?\d+[.,]\d{2}\s*\S{0,3}$/i;
   var reImput = /\b9\d{3,4} ?[A-Z]{0,2}\b/;
-  var reFin = /^(9\d{3,4} ?[A-Z]{0,2}\s|IMPUTATIONS|Facturation)/i;
-  var reEntete = /R[ée]f[ée]rence.*D[ée]signation|Quantit[ée]|Prix Unitaire|Liste des interventions/i;
-  var reBanal = /^(\*+|GARANTIE( CONSTRUCTEUR)?)$/i;
-  var dansInterv = false, txt = [];
-  for (var i = 0; i < lignes.length; i++) {
-    var l = lignes[i];
-    if (!dansInterv) {
-      // ligne d'intervention : « A DIAGNOSTIC … 90000G » (compte d'imputation, pas de date)
-      if (reImput.test(l) && !/^\d/.test(l) && !/\d{2}[\/.]\d{2}[\/.]\d{4}/.test(l) && /[A-Za-zÀ-ÿ]{3}/.test(l.replace(reImput, ''))) dansInterv = true;
-      continue;
+  var reFin = /^(9\d{3,4} ?[A-Z]{0,2}\s|IMPUTATIONS)/i;
+  var reEntete = /R[ée]f[ée]rence|D[ée]signation|Quantit[ée]|Prix\s*Unit|%\s*Remise|Code\s*TVA|Montant/i;
+  var reListe = /Liste\s+des\s+interventions/i;
+  var reBanal = /^(\*+|GARANTIE( CONSTRUCTEUR)?|[-_=. ]*)$/i;
+  var reIQ = /^[lI1|]\s?Q\s*[:n°º]*\s*\d{9,10}\b/i;
+  var n = lignes.length, i;
+  var premierePiece = -1;
+  for (i = 0; i < n; i++) if (reLigne.test(lignes[i])) { premierePiece = i; break; }
+  var fin = premierePiece >= 0 ? premierePiece : n;
+  function nettoie(l) {
+    return l.replace(/^[^A-Za-zÀ-ÿ0-9]*\b[A-Za-z]?\.?\s+(?=[A-ZÀ-Ü]{2})/, '').replace(/^[|:.\-–—_\s]+/, '').replace(/\s*\*+\s*$/, '').trim();
+  }
+  function collecter(debut) {
+    var txt = [];
+    for (var k = debut; k < fin && txt.length < 4; k++) {
+      var l = lignes[k];
+      if (reFin.test(l)) break;
+      if (reEntete.test(l) || reListe.test(l)) continue;
+      var c = nettoie(l);
+      if (reIQ.test(c) || reBanal.test(c)) continue;
+      if ((c.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length >= 2) txt.push(c);
     }
-    if (reLigne.test(l) || reFin.test(l)) break;
-    if (reEntete.test(l)) continue;
-    var c = l.replace(/^[^A-Za-zÀ-ÿ0-9]*\b[A-Za-z]?\.?\s+(?=[A-ZÀ-Ü]{2})/, '').replace(/\s*\*+\s*$/, '').trim();
-    if (/^\b[lI1|]Q\s*[:n°º]*\s*\d{9,10}\b/.test(c) || reBanal.test(c)) continue;
-    if ((c.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length >= 2) txt.push(c);
-    if (txt.length >= 4) break;
+    return txt.join(' ').toUpperCase();
   }
-  if (txt.length) return txt.join(' ').toUpperCase();
-  // Repli : « LE CLIENT … » / « LA CLIENTE … »
-  var debut = -1;
-  lignes.forEach(function (l, k) { if (debut < 0 && /\bL[AE] CLIENTE?\b|\bCLIENT SIGNALE\b/i.test(l)) debut = k; });
+  var res = '';
+  // 1) dernier en-tête de tableau avant la 1re ligne pièce
+  var ent = -1;
+  for (i = 0; i < fin; i++) if (reEntete.test(lignes[i]) && (lignes[i].match(reEntete) || []).length && /R[ée]f[ée]rence|D[ée]signation|Quantit/i.test(lignes[i])) ent = i;
+  if (ent >= 0) res = collecter(ent + 1);
+  // 2) ligne d'intervention
+  if (!res) {
+    for (i = 0; i < fin; i++) {
+      var l = lignes[i];
+      if (reImput.test(l) && !/^\d/.test(l) && !/\d{2}[\/.]\d{2}[\/.]\d{4}/.test(l) && /[A-Za-zÀ-ÿ]{3}/.test(l.replace(reImput, ''))) { res = collecter(i + 1); break; }
+    }
+  }
+  // 3) « Liste des interventions »
+  if (!res) for (i = 0; i < fin; i++) if (reListe.test(lignes[i])) { res = collecter(i + 2); break; }
+  // 4) « LE CLIENT … » / « LA CLIENTE … »
+  if (!res) {
+    for (i = 0; i < n; i++) if (/\bL[AE] CLIENTE?\b|\bCLIENT SIGNALE\b/i.test(lignes[i])) {
+      var bloc = [];
+      for (var j = i; j < n && bloc.length < 6; j++) {
+        var x = lignes[j];
+        if (j > i && (/^\*+$/.test(x.replace(/\s/g, '')) || /GARANTIE|^IQ\b/i.test(x) || /\d+[.,]\d{2}\s*$/.test(x))) break;
+        bloc.push(x.replace(/^.*?(L[AE] CLIENTE?)/i, '$1'));
+      }
+      res = bloc.join(' ').replace(/\s*\*+\s*$/, '').trim().toUpperCase();
+      break;
+    }
+  }
+  // 5) lignes de texte juste au-dessus de la 1re ligne pièce
+  if (!res && premierePiece > 0) {
+    var deb = premierePiece;
+    while (deb > 0 && premierePiece - deb < 4 && !reEntete.test(lignes[deb - 1]) && !reImput.test(lignes[deb - 1]) && !/^[A-J]\s+[A-Z]{3,}\s+\S*\d/.test(lignes[deb - 1]) && !/N\s*[°º]?\s*[O0]\s*R\b|\bVIN\b/i.test(lignes[deb - 1])) deb--;
+    res = collecter(deb);
+  }
+  return res;
+}
+
+// Libellé de l'intervention A (ex. « Diagnostic : bruit avd en roulant »), à droite des icônes OR / FAC,
+// sous l'en-tête « LIBELLE » de la liste « Interventions »
+function dcsNettoyerLibelle(l) {
+  var reImput = /\b9\d{3,4} ?[A-Z]{0,2}\b/;
+  var reStatut = /\s(CLOTUREE|CL[O0]TUR[EÉ]E|PIECES? SERVIES?|EN COURS|OUVERTE?|TERMINEE|FACTUREE)\b.*$/i;
+  var mots = (' ' + l).replace(reStatut, '').replace(reImput, '').trim().split(/\s+/), k = 0;
+  // icônes lues comme « OR) [Fac) », « +OR », « 0R », lettre de l'intervention
+  while (k < mots.length && (/[\[\]\(\)|{}©®]/.test(mots[k]) || /^\+?(O|0)R\W*$|^\+?FAC\W*$|^\+$/i.test(mots[k]) || /^[A-J]\W?$/.test(mots[k]) || !/[A-Za-zÀ-ÿ0-9]/.test(mots[k]))) k++;
+  return mots.slice(k).join(' ').replace(/\s*[:;.,\-]+\s*$/, '').trim();
+}
+function dcsLibelle(lignes) {
+  var reEntete = /R[ée]f[ée]rence|D[ée]signation|Quantit[ée]|Prix\s*Unit/i;
+  var reImput = /\b9\d{3,4} ?[A-Z]{0,2}\b/;
+  var i, k, debut = -1;
+  for (i = 0; i < lignes.length; i++) if (/(^|\W)LIBELL[EÉ](\W|$)/i.test(lignes[i])) { debut = i + 1; break; }
+  if (debut < 0) for (i = 0; i < lignes.length - 1; i++) if (/^[A-J]$/.test(lignes[i])) { debut = i + 1; break; }
+  if (debut < 0) for (i = 0; i < lignes.length; i++) {
+    var l = lignes[i];
+    if (reImput.test(l) && !/^\d/.test(l) && !/\d{2}[\/.]\d{2}[\/.]\d{4}/.test(l) && /[A-Za-zÀ-ÿ]{3}/.test(l.replace(reImput, ''))) { debut = i; break; }
+  }
   if (debut < 0) return '';
-  var bloc = [];
-  for (var j = debut; j < lignes.length && bloc.length < 6; j++) {
-    var x = lignes[j];
-    if (j > debut && (/^\*+$/.test(x.replace(/\s/g, '')) || /GARANTIE|^IQ\b/i.test(x) || /\d+[.,]\d{2}\s*$/.test(x))) break;
-    bloc.push(x.replace(/^.*?(L[AE] CLIENTE?)/i, '$1'));
+  for (k = debut; k < lignes.length && k < debut + 4; k++) {
+    if (/^[A-J]$/.test(lignes[k])) continue;
+    if (reEntete.test(lignes[k])) break;
+    var c = dcsNettoyerLibelle(lignes[k]);
+    if (/[A-Za-zÀ-ÿ]{3,}/.test(c)) return c;
   }
-  return bloc.join(' ').replace(/\s*\*+\s*$/, '').trim().toUpperCase();
+  return '';
+}
+// Plainte = libellé de l'intervention (+ texte du tableau s'il y en a) ;
+// libellé générique d'un seul mot (« DIAGNOSTIC ») → texte du tableau seul
+function dcsPlainte(lignes) {
+  var lib = dcsLibelle(lignes), tab = dcsPlainteTableau(lignes);
+  var libUtile = (lib.match(/[A-Za-zÀ-ÿ]{3,}/g) || []).length >= 2;
+  if (libUtile && tab && tab.toUpperCase().indexOf(lib.toUpperCase()) < 0) return (lib + ' — ' + tab).toUpperCase();
+  if (libUtile) return lib.toUpperCase();
+  return tab || lib.toUpperCase();
 }
 
 function dcsAnalyser(texte) {
