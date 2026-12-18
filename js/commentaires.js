@@ -582,7 +582,7 @@ function ctPJBloc(c) {
     + (team && reste ? '<button type="button" class="pj-b pj-b-a" onclick="pjArchiverDossier(\'' + esc(ctCleDe(c)) + '\')">📥 Archiver tout (' + reste + ')</button>' : '')
     + '</div>'
     + l.map(function(m) { return pjLigneHTML(m, team); }).join('')
-    + (team ? '<div class="ct-pj-note">Archivage dans ' + esc(PJ_DOSSIER_LABEL) + '\\' + esc(c.or || '') + ' — le fichier est ensuite effacé de Firebase.'
+    + (team ? '<div class="ct-pj-note">Archivage dans ' + esc(PJ_DOSSIER_LABEL) + '\\' + esc(((typeof KVPS_MAP !== 'undefined' && KVPS_MAP[c.site]) || 'KVPS') + '-VIDEO-PHOTO ' + String(c.site || 'site').replace(/œ/g, 'oe')) + '\\' + esc(String(c.vin || c.or || '').toUpperCase()) + ' — le fichier est ensuite effacé de Firebase.'
         + (typeof _clePrivee !== 'undefined' && !_clePrivee ? ' Clé CCR à déverrouiller pour ouvrir ou archiver.' : '') + '</div>'
       : '<div class="ct-pj-note">🔐 Archivage par la TeamGarantie : espace TeamGarantie → onglet <b>🔧 Commentaires tech</b>.</div>')
     + '</div>';

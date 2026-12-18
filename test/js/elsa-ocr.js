@@ -41,14 +41,15 @@ function elsaAnalyser(texte) {
     if (/^[A-Z0-9]{6}$/.test(tt) && /\d/.test(tt)) r.type = tt;
     for (var j = Math.max(iAn + 1, 0); j < toks.length - 1; j++) {
       var m4 = elsaLettres(toks[j]);
-      if (/^[A-Z]{4}$/.test(m4) && /^[A-Z0-9]{3}$/.test(toks[j + 1])) { r.moteur = m4; r.boite = toks[j + 1]; break; }
+      if (/^[A-Z]{3,4}$/.test(m4) && /^[A-Z0-9]{3}$/.test(toks[j + 1])) { r.moteur = m4; r.boite = toks[j + 1]; break; }
     }
   }
   // Plan B : libellés du bloc « Données véhicule »
   var U = T.toUpperCase();
   // Lignes « LRM » / « LBV » : complètent l'en-tête ; si les deux lectures diffèrent, on le signale
   r.doute = {};
-  var mL = U.match(/\bLRM\b\s*:?\s*([A-Z0-9]{4})\b/), mB = U.match(/\bLBV\b\s*:?\s*([A-Z0-9]{3})\b/);
+  // moteur : 3 lettres (anciens, ex. BXE) ou 4 (ex. DFGA)
+  var mL = U.match(/\bL[RA]M\b\s*:?\s*([A-Z0-9]{3,4})\b/), mB = U.match(/\bL[BE8]V\b\s*:?\s*([A-Z0-9]{3})\b/);
   if (mL) { var lrm = elsaLettres(mL[1]); if (!r.moteur) r.moteur = lrm; else if (lrm !== r.moteur) r.doute.moteur = lrm; }
   if (mB) { if (!r.boite) r.boite = mB[1]; else if (mB[1] !== r.boite) r.doute.boite = mB[1]; }
   if (!r.libelle) { var mM = T.match(/Mod[eè]le\s*:?\s*([^\n]{3,40})/i); if (mM) r.libelle = mM[1].trim(); }
@@ -107,6 +108,31 @@ function elsaCapturer() {
     });
   }).catch(function () { elsaRevenir(); });
 }
+// Préparation propre à ElsaPro : agrandie, en simple niveaux de gris.
+// (Le seuillage fort de DCS Net abîme le petit texte gris des champs ElsaPro :
+// « 1K212A » devenait « 1K2125 », « BXE » n'était pas reconnu.)
+function elsaPreparer(src) {
+  return new Promise(function (ok, ko) {
+    var img = new Image();
+    img.onload = function () {
+      var f = img.width < 1000 ? 3 : img.width < 2200 ? 2 : 1;
+      var c = document.createElement('canvas');
+      c.width = img.width * f; c.height = img.height * f;
+      var x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, c.width, c.height);
+      var d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        var g = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+        p[i] = p[i + 1] = p[i + 2] = g;
+      }
+      x.putImageData(d, 0, 0);
+      ok(c);
+    };
+    img.onerror = function () { ko(new Error('image')); };
+    img.src = src;
+  });
+}
 function elsaLire() {
   var etat = ge('elsa-etat');
   ge('elsa-appliquer').style.display = 'none';
@@ -114,7 +140,7 @@ function elsaLire() {
   dcsChargerTesseract(function (st, p) {
     if (st === 'recognizing text') etat.innerHTML = '<span class="dcs-spin"></span> Lecture… ' + Math.round(p * 100) + ' %';
   }).then(function (w) {
-    return dcsPreparer(_elsa.images[0]).then(function (c) { return w.recognize(c); });
+    return elsaPreparer(_elsa.images[0]).then(function (c) { return w.recognize(c); });
   }).then(function (res) {
     _elsa.texte = res.data.text;
     _elsa.resultat = elsaAnalyser(_elsa.texte);
@@ -132,7 +158,8 @@ var ELSA_CHAMPS = [
   { k: 'moteur', l: 'Moteur (LRM)' }, { k: 'boite', l: 'Boîte (LBV)' }
 ];
 function elsaAfficher(r) {
-  var chForm = (gv('chassis') || '').toUpperCase();
+  var tech = typeof dgiEspaceTech === 'function' && dgiEspaceTech();
+  var chForm = typeof dgiChassisCourant === 'function' ? dgiChassisCourant() : (gv('chassis') || '').toUpperCase();
   var h = '<table class="dcs-tab"><tr><th>Champ</th><th>Lu sur ElsaPro (modifiable)</th></tr>';
   ELSA_CHAMPS.forEach(function (c) {
     var v = r[c.k] || '';
@@ -156,9 +183,15 @@ function elsaAppliquer() {
   var g = function (k) { return (ge('elsa-v-' + k).value || '').trim(); };
   var veh = { vin: g('vin').toUpperCase(), libelle: g('libelle'), modele: g('modele').toUpperCase(), type: g('type').toUpperCase(),
     moteur: elsaLettres(g('moteur')).replace(/[^A-Z]/g, '').slice(0, 4), boite: g('boite').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) };
-  var chForm = (gv('chassis') || '').toUpperCase();
-  if (veh.vin && chForm && veh.vin !== chForm && !confirm('Le châssis lu sur ElsaPro (' + veh.vin + ') est différent de celui de la demande (' + chForm + ').\n\nUtiliser quand même ce véhicule pour la recherche ?')) return;
-  if (veh.vin && !chForm) { sv('chassis', veh.vin); try { ge('chassis').dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* ignoré */ } }
+  var tech = typeof dgiEspaceTech === 'function' && dgiEspaceTech();
+  var chForm = typeof dgiChassisCourant === 'function' ? dgiChassisCourant() : (gv('chassis') || '').toUpperCase();
+  if (veh.vin && chForm && veh.vin !== chForm && !confirm('Le châssis lu sur ElsaPro (' + veh.vin + ') est différent de celui ' + (tech ? 'du commentaire' : 'de la demande') + ' (' + chForm + ').\n\nUtiliser quand même ce véhicule pour la recherche ?')) return;
+  if (veh.vin && !chForm && tech) {
+    TQ.d.vin = veh.vin;
+    var iv = document.querySelector('[data-tk="vin"]'); if (iv) iv.value = veh.vin;
+    if (typeof techSauveBrouillon === 'function') techSauveBrouillon();
+    if (typeof techMajManques === 'function') techMajManques();
+  } else if (veh.vin && !chForm) { sv('chassis', veh.vin); try { ge('chassis').dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { /* ignoré */ } }
   G._dgiVeh = veh;
   fermerElsaCapture();
   if (typeof dgiMajVehicule === 'function') dgiMajVehicule();

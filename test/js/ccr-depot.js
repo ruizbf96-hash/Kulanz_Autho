@@ -575,7 +575,7 @@ function archiverDemande(d, silencieux) {
     return demandesRef.child(cleDemande(d)).update(up);
   }).then(function () {
     if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) dans ' + cheminAffiche(d));
-    if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier (test2)
+    if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier
     if (typeof dgiDossier === 'function') dgiDossier(d);   // raccourci vers la fiche DG IDEAL
     return n;
   });
@@ -609,7 +609,7 @@ function archiverTout() {
 // Bandeau : documents encore dans le cloud
 function renderAlerteArchives() {
   var b = ge('ccr-archive-banner'); if (!b) return;
-  if (G.role !== 'team' || !depotActif()) { b.style.display = 'none'; return; }
+  if (G.role !== 'team' || !depotActif() || (typeof espaceCommentaireTech === 'function' && espaceCommentaireTech())) { b.style.display = 'none'; return; }
   var dem = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
   if (!dem.length) { b.style.display = 'none'; return; }
   var nDocs = 0, vieux = 0, taille = 0;

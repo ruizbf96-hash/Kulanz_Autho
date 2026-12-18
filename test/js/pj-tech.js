@@ -10,7 +10,7 @@
        pjm_tech(_test)/<clé dossier>/<fid>  → description (petite)
        pjd_tech(_test)/<fid>/<i>            → morceaux chiffrés
    • la TeamGarantie déverrouille la clé, archive le fichier dans
-     le dossier Vidéos-Photos (un sous-dossier par OR), puis les
+     le dossier Vidéos-Photos (<KVPS>-VIDEO-PHOTO <site>\<châssis>), puis les
      morceaux sont effacés de Firebase.
 
    Ce fichier est chargé par le site ET par l'application atelier.
@@ -225,15 +225,55 @@ function pjNomLibre(dir, nom, n) {
   if (n > 1) { var i = nom.lastIndexOf('.'); essai = i > 0 ? nom.slice(0, i) + ' (' + n + ')' + nom.slice(i) : nom + ' (' + n + ')'; }
   return dir.getFileHandle(essai).then(function () { return pjNomLibre(dir, nom, n + 1); }, function () { return essai; });
 }
+// Rangement : V:\GARANTIE\Vidéos-Photos\<KVPS>-VIDEO-PHOTO <site>\<châssis>
+//   ex. 02153-VIDEO-PHOTO VW Illkirch\WVWZZZ1KZPW000123
+// Le dossier du site existe déjà : retrouvé par son n° KVPS (début du nom, de
+// préférence avec la marque) ; seul le dossier du châssis est créé.
+var _pjSiteReel = {};
+function pjSiteSansLig(site) { return String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE'); }
+function pjDossierSite(racine, site) {
+  var k = (typeof KVPS_MAP !== 'undefined' && KVPS_MAP[site]) || '';
+  var marque = pjSiteSansLig(site).split(' ')[0].toUpperCase(), cle = k + '|' + marque;
+  var defaut = pjNomPropre((k ? k + '-' : '') + 'VIDEO-PHOTO ' + pjSiteSansLig(site));
+  if (_pjSiteReel[cle]) return Promise.resolve(_pjSiteReel[cle]);
+  if (!k || !racine.values) return Promise.resolve(defaut);
+  var it = racine.values(), noms = [];
+  function suivant() {
+    return it.next().then(function (r) {
+      if (r.done) return;
+      if (r.value.kind === 'directory' && r.value.name.indexOf(k + '-') === 0) noms.push(r.value.name);
+      return suivant();
+    });
+  }
+  return suivant().then(function () {
+    var bon = noms.filter(function (n) { return n.toUpperCase().indexOf(marque) !== -1; })[0] || noms[0];
+    if (bon) _pjSiteReel[cle] = bon;
+    return bon || defaut;
+  }, function () { return defaut; });
+}
+function pjChemin(racine, m) {
+  var ch = pjNomPropre(String(m.vin || '').toUpperCase()) || pjNomPropre('OR ' + (m.or || 'SANS-OR'));
+  return pjDossierSite(racine, m.site).then(function (s) { return s + '/' + ch; });
+}
+function pjOuvrirChemin(racine, chemin, creer) {
+  return chemin.split('/').reduce(function (p, n) {
+    return p.then(function (dir) { return dir.getDirectoryHandle(n, { create: !!creer }); });
+  }, Promise.resolve(racine));
+}
+// écrit le fichier ; rend { nom, dossier } (dossier = chemin sous Vidéos-Photos)
 function pjEcrire(racine, m, f) {
-  var nom;
-  return racine.getDirectoryHandle(pjNomPropre(m.or || 'SANS-OR') || 'SANS-OR', { create: true }).then(function (dir) {
+  var nom, chemin;
+  return pjChemin(racine, m).then(function (c) { chemin = c; return pjOuvrirChemin(racine, c, true); }).then(function (dir) {
     return pjNomLibre(dir, pjNomPropre(f.name) || 'piece-jointe').then(function (n) {
       nom = n; return dir.getFileHandle(n, { create: true });
     });
   }).then(function (fh) { return fh.createWritable(); })
     .then(function (w) { return w.write(f).then(function () { return w.close(); }); })
-    .then(function () { return nom; });
+    .then(function () { return { nom: nom, dossier: chemin }; });
+}
+// chemin affiché du dossier d'archive (ancien rangement : un dossier par OR)
+function pjCheminAffiche(m) {
+  return PJ_DOSSIER_LABEL + '\\' + String(m.archiveDossier || m.or || '').replace(/\//g, '\\');
 }
 // archive une liste de pièces jointes (clic TeamGarantie)
 function pjArchiver(liste) {
@@ -247,9 +287,9 @@ function pjArchiver(liste) {
       if (i >= liste.length) return;
       var m = liste[i++];
       toast('Archivage ' + i + '/' + liste.length + '…', 2500);
-      return pjLire(m).then(function (f) { return pjEcrire(racine, m, f); }).then(function (nom) {
+      return pjLire(m).then(function (f) { return pjEcrire(racine, m, f); }).then(function (r) {
         return pjDb().ref(N.m + '/' + m._cle + '/' + m._fid).update({
-          etat: 'archive', archiveLe: new Date().toISOString(), archivePar: qui, archiveNom: nom
+          etat: 'archive', archiveLe: new Date().toISOString(), archivePar: qui, archiveNom: r.nom, archiveDossier: r.dossier
         }).then(function () { return pjDb().ref(N.d + '/' + m._fid).remove(); });
       }).then(function () { ok++; }, function (e) { ko++; console.warn('Archivage', m._fid, e); }).then(suivant);
     }
@@ -295,10 +335,11 @@ function pjLigneHTML(m, team) {
 
 // fichier déjà archivé : on le relit dans le dossier Vidéos-Photos (V:\)
 function pjVoirArchive(m) {
-  if (!m.archiveNom) { toast('Archivé dans ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '')); return; }
-  if (typeof window.showDirectoryPicker !== 'function') { toast('Archivé : ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '') + '\\' + m.archiveNom, 6000); return; }
+  if (!m.archiveNom) { toast('Archivé dans ' + pjCheminAffiche(m)); return; }
+  if (typeof window.showDirectoryPicker !== 'function') { toast('Archivé : ' + pjCheminAffiche(m) + '\\' + m.archiveNom, 6000); return; }
   pjDossierAutorise().then(function (racine) {
-    return racine.getDirectoryHandle(pjNomPropre(m.or || 'SANS-OR') || 'SANS-OR');
+    return m.archiveDossier ? pjOuvrirChemin(racine, m.archiveDossier, false)
+      : racine.getDirectoryHandle(pjNomPropre(m.or || 'SANS-OR') || 'SANS-OR');   // ancien rangement
   }).then(function (dir) { return dir.getFileHandle(m.archiveNom); })
     .then(function (h) { return h.getFile(); })
     .then(function (f) {
@@ -307,6 +348,6 @@ function pjVoirArchive(m) {
       setTimeout(function () { URL.revokeObjectURL(u); }, 10 * 60 * 1000);
     }).catch(function (e) {
       if (e && e.name === 'AbortError') return;
-      toast('⚠ Fichier introuvable dans ' + PJ_DOSSIER_LABEL + '\\' + (m.or || '') + ' : ' + m.archiveNom, 6000);
+      toast('⚠ Fichier introuvable dans ' + pjCheminAffiche(m) + ' : ' + m.archiveNom, 6000);
     });
 }

@@ -187,6 +187,8 @@ function initFirebase() {
 }
 
 function startListener() {
+  // Espace Technicien (session anonyme) : aucun accès aux demandes clients
+  if (G.role === 'tech') return;
   if (G.fbListening || !demandesRef || !db) return;
   G.fbListening = true;
   demandesRef.on('value', function(snap) {
@@ -375,6 +377,11 @@ function ouvrirApp() {
 
   if (G.role === 'team') {
     ge('h-role').textContent = '🔐 TeamGarantie';
+    if (ge('tab-commentaires')) ge('tab-commentaires').style.display = 'block';
+    if (ge('h-cg')) ge('h-cg').style.display = '';
+    if (ge('menu-cg')) ge('menu-cg').style.display = '';
+    if (typeof startListenerCommentaires === 'function') startListenerCommentaires();
+    if (typeof startListenerPJ === 'function') startListenerPJ();
     var _bd = ge('btn-debloquer'); if (_bd) _bd.style.display = '';
     // TeamGarantie: accès total — formulaire + historique + tous les sites
     ge('site-bar').style.display = 'none'; // le choix du site se fait avec les cartes « Vue d'ensemble »
@@ -452,10 +459,25 @@ function changerMonMdp() {
     });
 }
 
+// clic sur « Team Garantie GEA » (en-tête) : retour à l'accueil
+function retourAccueil() {
+  var perdu = false;
+  if (typeof TQ !== 'undefined' && (G.role === 'tech' || TQ.edition) && typeof techFormEntame === 'function' && techFormEntame()) perdu = true;
+  if (G._dirty && typeof gv === 'function' && (gv('chassis') || gv('or_number') || gv('plainte_client'))) perdu = true;
+  if (perdu && !confirm('Revenir à l\'accueil ?\nLa saisie en cours, non enregistrée, sera perdue.')) return;
+  if (typeof fermerMenuHaut === 'function') fermerMenuHaut();
+  deconnecter();
+}
 function deconnecter() {
+  ['h-cg','menu-cg'].forEach(function(id){ var e = ge(id); if (e) e.style.display = 'none'; });
   deconnecterUsager();
   if (typeof setOffline === 'function') setOffline(false);
   G.role = ''; G.site = ''; G.fbListening = false;
+  if (typeof techOublierSession === 'function') techOublierSession();
+  if (typeof TQ !== 'undefined' && TQ.edition) {
+    TQ.edition = null;
+    var tt = ge('tab-tech'); if (tt) { tt.style.display = 'none'; tt.textContent = '🔧 Commentaire technicien'; }
+  }
   var mh2 = ge('main-header') || document.querySelector('header');
   if (mh2) mh2.style.display = 'none';
   // Recréer l'anti-flash pour la prochaine connexion
@@ -493,6 +515,29 @@ function showPage(page, tabEl) {
   [].forEach.call(document.querySelectorAll('.nav-tab'), function(t) { t.classList.remove('active'); });
   // 'demandes' et 'histo' partagent la même page (page-histo) avec un mode différent
   var realPage = (page === 'demandes') ? 'histo' : page;
+  // TeamGarantie : tableau des sites masqué pendant la modification d'un commentaire tech
+  var dwx = ge('dash-wrap'); if (dwx && G.role === 'team') dwx.classList.toggle('on', page !== 'tech');
+  if (page === 'tech') {
+    ge('page-tech').classList.add('active');
+    if (tabEl) tabEl.classList.add('active');
+    ge('type-bar').style.display = 'none';
+    var nft = ge('nav-filtres'); if (nft) nft.style.display = 'none';
+    renderTech();
+    if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
+    return;
+  }
+  if (page === 'commentaires') {
+    ge('page-commentaires').classList.add('active');
+    if (tabEl) tabEl.classList.add('active');
+    ge('type-bar').style.display = 'none';
+    var nf = ge('nav-filtres'); if (nf) nf.style.display = 'none';
+    renderCommentaires();
+    if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
+    return;
+  }
+  if (typeof renderAlertesCCR === 'function') renderAlertesCCR();
+  if (G.role === 'team') renderDash();   // en revenant des commentaires : tableau des demandes
+  var nf2 = ge('nav-filtres'); if (nf2) nf2.style.display = '';
   if (page === 'demandes') G.histoMode = 'pending';
   else if (page === 'histo') G.histoMode = 'treated';
   ge('page-'+realPage).classList.add('active');
@@ -1569,7 +1614,7 @@ function envoyerFormulaire(confirme) {
     corps += 'Rubrique: ' + (ge('rub-val')?ge('rub-val').value:'') + '\n';
     corps += 'Designation piece: ' + (ge('desig-val')?ge('desig-val').value:'') + '\n';
     corps += 'Code dommage: ' + (ge('dom-val')?ge('dom-val').value:'') + '\n';
-    if (typeof dgiActif === 'function' && dgiActif()) corps += 'DG IDEAL: ' + (dgiValeur().dg_ideal === 'OUI' ? 'OUI - ' + dgiValeur().dg_ideal_num : 'NON') + '\n';
+    if (typeof dgiActif === 'function' && dgiActif() && dgiValeur().dg_ideal) corps += 'DG IDEAL: ' + (dgiValeur().dg_ideal === 'OUI' ? 'OUI - ' + dgiValeur().dg_ideal_num : 'NON') + '\n';
     corps += 'Code avarie: ' + (ge('ava-val')?ge('ava-val').value:'') + '\n';
     corps += 'Emplacement: ' + (gv('emplacement')||'') + '\n\n';
     corps += 'PIECES A FOURNIR:\n';
@@ -1631,7 +1676,7 @@ function envoyerFormulaire(confirme) {
       kilometrage: gv('kilometrage'), date_or: gv('date_or'), kvps: gv('kvps'),
       statut: 'Demande envoyée', commentaire_team: '', commerce: null
     };
-    if (_kulSrc) { newD.kulanz_id = String(_kulSrc.id); newD.dossier_docs = sousDossier(_kulSrc); }
+    if (_kulSrc) { newD.kulanz_id = String(_kulSrc.id); if (_kulSrc.dossier_docs) newD.dossier_docs = _kulSrc.dossier_docs; }
     // Conserver TOUS les champs du formulaire (plainte, emplacement, réponses KULANZ, codes séparés…)
     (function(snap){ for (var k in snap) if (snap.hasOwnProperty(k) && !(k in newD)) newD[k]=snap[k]; })(formSnapshot());
     // Mode modification : réutiliser l'id et la date d'origine
@@ -2406,6 +2451,8 @@ function viderConfirm() {
 function renderDash() {
   var grid = ge('dash-grid');
   if (!grid || G.role !== 'team') return;
+  // onglet « Commentaires tech » : tableau des commentaires par site (et non des demandes Kulanz / CCR)
+  if (typeof renderDashCommentaires === 'function' && ge('page-commentaires') && ge('page-commentaires').classList.contains('active')) { renderDashCommentaires(grid); return; }
   if (!G.demandes) G.demandes = [];
   var totalWait = 0;
   var html = '';

@@ -1,7 +1,7 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
 const CACHE = 'commentaire-tech-prod-v1';
-const PREFIXE = 'commentaire-tech-prod-';   // test2 et production ont chacun leurs caches
+const PREFIXE = 'commentaire-tech-prod-';   // test et production ont chacun leurs caches
 // outil de lecture du châssis : cache à part, gardé d'une version à l'autre
 const OCR_CACHE = 'ocr-tesseract-5.1.1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './lib/qrcode.js', '../js/feuille-a4.js', '../js/ccr-cle.js', '../js/ccr-crypto.js', '../js/pj-tech.js'];

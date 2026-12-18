@@ -14,7 +14,7 @@
 // ── Réglages ─────────────────────────────────────────────────────────
 var ALERTE_ORANGE_JOURS = 3;   // sans mise à jour depuis 3 jours → orange
 var ALERTE_ROUGE_JOURS  = 7;   // sans mise à jour depuis 7 jours → rouge
-var V_ROOT_LABEL        = 'V:\\GARANTIE\\'; // dossier qui contient le dossier CCR choisi (le navigateur ne connaît que le nom de ce dernier)
+var V_ROOT_LABEL        = 'V:\\GARANTIE\\Demandes CCR\\'; // dossier commun : un dossier par site (« 02153-Demandes CCR VW Illkirch »), puis un par châssis
 // Statuts qui passent automatiquement à « Documentation reçue » quand on dépose des docs
 var CCR_AUTO_DOC_RECUE  = ['Demande envoyée', 'Complément requis'];
 // Prénom affiché dans « Responsable » pour chaque compte TeamGarantie
@@ -128,10 +128,16 @@ function majFiltreStatuts(type) {
 }
 
 // ── Bandeau d'alerte TeamGarantie ────────────────────────────────────
+// Les bandeaux Kulanz/CCR ne concernent pas l'espace Commentaire technicien
+function espaceCommentaireTech() {
+  if (G.role === 'tech') return true;
+  var t = ge('page-tech'), c = ge('page-commentaires');
+  return !!((t && t.classList.contains('active')) || (c && c.classList.contains('active')));
+}
 function renderAlertesCCR() {
   if (typeof renderAlerteArchives === 'function') renderAlerteArchives();
   var b = ge('ccr-alert-banner'); if (!b) return;
-  if (G.role !== 'team') { b.style.display = 'none'; return; }
+  if (G.role !== 'team' || espaceCommentaireTech()) { b.style.display = 'none'; return; }
   var retard = (G.demandes || []).filter(ccrEnRetard);
   if (!retard.length) { b.style.display = 'none'; return; }
   var rouges = retard.filter(function (d) { return joursDepuis(derniereMaj(d)) >= ALERTE_ROUGE_JOURS; }).length;
@@ -162,7 +168,7 @@ function voirRetardsCCR() {
 // ═══════════════════════════════════════════════════════════════════
 // DOSSIER PARTAGÉ V:\  (File System Access API — Chrome / Edge)
 // Le « handle » du dossier choisi est mémorisé dans IndexedDB : on ne
-// le choisit qu'une fois par poste.
+// le choisit qu'une fois par poste (un pour le test, un pour la production).
 // ═══════════════════════════════════════════════════════════════════
 var _vRoot = null;
 
@@ -176,7 +182,7 @@ function idb(op, val) {
     req.onsuccess = function () {
       var tx = req.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
       var st = tx.objectStore('kv');
-      var r = (op === 'get') ? st.get('vroot') : st.put(val, 'vroot');
+      var r = (op === 'get') ? st.get(G.test ? 'vroot' : 'vroot_prod') : st.put(val, G.test ? 'vroot' : 'vroot_prod');
       r.onsuccess = function () { resolve(r.result); };
       r.onerror = function () { reject(r.error); };
     };
@@ -199,7 +205,7 @@ function etatAccesV() {
 
 function choisirDossierV() {
   if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour déposer des documents.'); return; }
-  window.showDirectoryPicker({ id: 'gea-ccr', mode: 'readwrite' }).then(function (h) {
+  window.showDirectoryPicker({ id: G.test ? 'gea-ccr' : 'gea-ccr-prod', mode: 'readwrite' }).then(function (h) {
     _vRoot = h;
     return idb('put', h);
   }).then(function () {
@@ -225,18 +231,9 @@ function autoriserDossierV() {
   }).catch(function (e) { console.warn('Permission:', e); choisirDossierV(); });
 }
 
-// Crée (si absents) les dossiers de tous les sites sous le dossier CCR choisi
-var _dossiersSitesFaits = false;
-function creerDossiersSites() {
-  return chargerDossierV().then(function (root) {
-    if (!root) return;
-    var noms = {};
-    Object.keys(CCR_DOSSIER_SITE).forEach(function (k) { noms[dossierSite(k)] = 1; });
-    return Object.keys(noms).reduce(function (p, n) {
-      return p.then(function () { return root.getDirectoryHandle(n, { create: true }); });
-    }, Promise.resolve()).then(function () { _dossiersSitesFaits = true; });
-  }).catch(function (e) { console.warn('Dossiers des sites:', e); });
-}
+// Les dossiers des sites existent déjà sous V:\GARANTIE\Demandes CCR : rien à créer d'avance
+var _dossiersSitesFaits = true;
+function creerDossiersSites() { return Promise.resolve(); }
 
 function nomPropre(s) {
   return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -244,23 +241,41 @@ function nomPropre(s) {
 
 function annee(d) { var ts = tsCreation(d); return String(ts ? new Date(ts).getFullYear() : new Date().getFullYear()); }
 
-// Dossier de la demande — un dossier par site (KVPS) sous le dossier CCR choisi :
-//   V:\GARANTIE\CCR\AUDI HOENHEIM\<réf>_OR<n>_<châssis>
-// Nom du dossier de chaque site (tel qu'il existe sur V:) — à adapter si besoin.
-var CCR_DOSSIER_SITE = {
-  'Audi Hœnheim':  'AUDI HOENHEIM',
-  'Audi Obernai':  'AUDI OBERNAI',
-  'SEAT Hœnheim':  'SEAT HOENHEIM',
-  'SEAT Illkirch': 'SEAT ILLKIRCH',
-  'SKODA Hœnheim': 'SKODA HOENHEIM',
-  'SKODA Obernai': 'SKODA OBERNAI',
-  'VW Bischheim':  'VW BISCHHEIM',
-  'VW Illkirch':   'VW ILLKIRCH',
-  'VW Obernai':    'VW OBERNAI'
-};
-var CCR_SOUS_DOSSIER_ANNEE = false; // true → ajoute un dossier <année> sous le site
+// Dossier de la demande, sous le dossier commun V:\GARANTIE\Demandes CCR :
+//   <KVPS>-Demandes CCR <site>\<châssis>
+//   ex. 02153-Demandes CCR VW Illkirch\WVWZZZ1KZPW000123
+// Le dossier du site existe déjà : on le retrouve par son n° KVPS (début du nom) ;
+// seul le dossier du châssis est créé. S'il manque, le dossier du site est créé
+// avec le nom ci-dessous.
+var CCR_SOUS_DOSSIER_ANNEE = false; // gardé pour compatibilité (non utilisé)
+var _siteDossierReel = {};          // KVPS + marque → nom réel trouvé sur V:\
+function kvpsSite(site) { return (typeof KVPS_MAP !== 'undefined' && KVPS_MAP[site]) || ''; }
+function siteSansLigature(site) { return String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE'); }
+function cleSiteDossier(site) { return kvpsSite(site) + '|' + siteSansLigature(site).split(' ')[0].toUpperCase(); }
 function dossierSite(site) {
-  return nomPropre(CCR_DOSSIER_SITE[site] || String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE').toUpperCase());
+  var reel = _siteDossierReel[cleSiteDossier(site)];
+  if (reel) return reel;
+  var k = kvpsSite(site);
+  return nomPropre((k ? k + '-' : '') + 'Demandes CCR ' + siteSansLigature(site));
+}
+// Cherche sur V:\ le dossier du site : nom commençant par son KVPS (de préférence
+// avec la marque, ex. SEAT Illkirch et VW Illkirch ont le même KVPS 02153)
+function trouverDossierSite(root, site) {
+  var k = kvpsSite(site), cle = cleSiteDossier(site);
+  if (!k || _siteDossierReel[cle] || !root.values) return Promise.resolve();
+  var marque = cle.split('|')[1], noms = [];
+  var it = root.values();
+  function suivant() {
+    return it.next().then(function (r) {
+      if (r.done) return;
+      if (r.value.kind === 'directory' && r.value.name.indexOf(k + '-') === 0) noms.push(r.value.name);
+      return suivant();
+    });
+  }
+  return suivant().then(function () {
+    var bon = noms.filter(function (n) { return n.toUpperCase().indexOf(marque) !== -1; })[0] || noms[0];
+    if (bon) _siteDossierReel[cle] = bon;
+  }).catch(function (e) { console.warn('Dossier du site:', e); });
 }
 // Référence utilisée pour le NOM DU DOSSIER : celle de la CCR ; pour une Kulanz, la
 // référence CCR qu'elle aura si elle devient une CCR (même format CCR-aammjj-XXX).
@@ -297,20 +312,22 @@ function kulanzSourceCCR(chassis, or) {
 
 // Ancien nom sans référence (« _OR716109_… ») : on ne le réutilise pas
 function dossierSansRef(ch) { return /(^|\/)_OR/.test(String(ch || '')); }
+// Ancienne organisation (« VW ILLKIRCH/CCR-…_OR…_châssis ») : remplacée par <KVPS>-Demandes CCR <site>/<châssis>
+function dossierNouveauFormat(ch) { return /^\d{5}-/.test(String(ch || '')); }
 function sousDossier(d) {
-  if (d.dossier_docs && !dossierSansRef(d.dossier_docs)) return d.dossier_docs;
-  return dossierSite(d.site) + '/' + (CCR_SOUS_DOSSIER_ANNEE ? annee(d) + '/' : '')
-    + nomPropre(refDossier(d) + '_OR' + (d.or || '') + '_' + (d.chassis || ''));
+  if (d.dossier_docs && dossierNouveauFormat(d.dossier_docs) && !dossierSansRef(d.dossier_docs)) return d.dossier_docs;
+  var ch = String(d.chassis || '').toUpperCase().trim();
+  return dossierSite(d.site) + '/' + nomPropre(ch || ('OR' + (d.or || '') + ' sans chassis'));
 }
 function cheminAffiche(d) {
   var nom = _vRoot ? String(_vRoot.name || '') : '…';
-  var base = V_ROOT_LABEL.replace(/\\$/, '');                       // V:\GARANTIE
+  var base = V_ROOT_LABEL.replace(/\\$/, '');                       // V:\GARANTIE\Demandes CCR
   // Le navigateur ne donne que le NOM du dossier choisi : on ne complète le chemin
   // que pour les dossiers attendus (GARANTIE, CCR…), sinon on affiche « …\<nom> ».
   var racine = !nom ? base
     : /:/.test(nom) ? nom.replace(/\\$/, '')
     : nom.toUpperCase() === base.split('\\').pop().toUpperCase() ? base
-    : /^CCR/i.test(nom) ? base + '\\' + nom
+    : /^(CCR|test)/i.test(nom) ? base.replace(/[^\\]*$/, '') + nom
     : '…\\' + nom;
   return racine + '\\' + sousDossier(d).replace(/\//g, '\\');
 }
@@ -318,6 +335,15 @@ function cheminAffiche(d) {
 function ouvrirSousDossier(d, creer) {
   return chargerDossierV().then(function (root) {
     if (!root) throw new Error('Aucun dossier V: choisi');
+    // chemin déjà enregistré : gardé seulement si le dossier du site existe bien sur V:\
+    var deja = d.dossier_docs && dossierNouveauFormat(d.dossier_docs) ? d.dossier_docs.split('/')[0] : '';
+    return (deja ? root.getDirectoryHandle(deja).then(function () { return true; }, function () { return false; }) : Promise.resolve(false))
+      .then(function (ok) {
+        if (ok) return root;
+        if (deja) d.dossier_docs = '';   // l'appelant enregistrera le bon chemin juste après
+        return trouverDossierSite(root, d.site).then(function () { return root; });
+      });
+  }).then(function (root) {
     var parts = sousDossier(d).split('/');
     var p = Promise.resolve(root);
     parts.forEach(function (n) {
@@ -392,7 +418,7 @@ function deposerDocuments(files) {
           var s = ge('sp-statut'); if (s) { s.value = 'Documentation reçue'; onStatutChange(); }
         }
         if (update.responsable) { var r = ge('sp-responsable'); if (r && !r.value) r.value = update.responsable; }
-        if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier (test2)
+        if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier
         if (typeof dgiDossier === 'function') dgiDossier(d);   // raccourci vers la fiche DG IDEAL
       });
     });
@@ -547,7 +573,7 @@ function rafraichirDocsSP() {
   etatAccesV().then(function (etat) {
     var actions;
     if (etat === 'none') {
-      actions = '<button type="button" class="sp-docs-btn" onclick="choisirDossierV()">📁 Choisir le dossier CCR sur ' + esc(V_ROOT_LABEL) + ' (une seule fois)</button>';
+      actions = '<button type="button" class="sp-docs-btn" onclick="choisirDossierV()">📁 Choisir le dossier ' + esc(V_ROOT_LABEL.replace(/\\$/, '')) + (G.test ? ' (ou un dossier de test)' : '') + ' — une seule fois</button>';
     } else if (etat !== 'granted') {
       actions = '<button type="button" class="sp-docs-btn" onclick="autoriserDossierV()">🔓 Autoriser l\'accès au dossier « ' + esc(_vRoot ? _vRoot.name : '') + ' »</button>'
         + '<div style="font-size:11px;color:#888;margin-top:4px">Le navigateur redemande l\'autorisation à chaque session. <a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';

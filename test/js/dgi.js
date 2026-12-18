@@ -4,7 +4,7 @@
 //
 // Dès que le code dommage est connu :
 //   ① bouton « Ouvrir ElsaPro » (châssis copié) ; ② recherche avec le bouton DGI
-//   d'ElsaPro ; ③ question obligatoire « DG IDEAL : Oui / Non » et, si Oui,
+//   d'ElsaPro ; ③ question facultative (aide) « DG IDEAL : Oui / Non » et, si Oui,
 //   le n° de la DG IDEAL (collé depuis DGI).
 // La réponse est enregistrée avec la demande (Kulanz et CCR), mise dans les e-mails
 // et le récapitulatif, affichée dans le panneau TeamGarantie, et notée dans le
@@ -107,27 +107,46 @@ function dgiMarques(vin) {
   return 'VW';
 }
 function dgiMajVehicule() {
-  var el = ge('dgi-veh-lu'); if (!el) return;
+  if (ge('t-dgi-veh') && ge('dgi-veh-lu') !== ge('t-dgi-veh')) dgiMajVehiculeDans(ge('t-dgi-veh'));
+  dgiMajVehiculeDans(ge('dgi-veh-lu'));
+}
+function dgiMajVehiculeDans(el) {
+  if (!el) return;
   var v = G._dgiVeh;
   if (!v) { el.className = 'dgi-veh-lu'; el.innerHTML = 'Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l\'écran.'; return; }
   el.className = 'dgi-veh-lu ok';
   el.innerHTML = '✔ ' + (v.libelle ? '<b>' + esc(v.libelle) + '</b> · ' : '')
     + (v.type ? 'type <b>' + esc(v.type) + '</b> · ' : '') + 'code modèle <b>' + esc(v.modele || '?') + '</b> · moteur <b>' + esc(v.moteur || '?') + '</b> · boîte <b>' + esc(v.boite || '?') + '</b>';
 }
+// Espace Technicien ou demande Kulanz : châssis de référence pour la DG IDEAL
+function dgiEspaceTech() { return G.role === 'tech' && typeof TQ !== 'undefined' && TQ.d; }
+function dgiChassisCourant() {
+  return String((dgiEspaceTech() ? TQ.d.vin : gv('chassis')) || '').trim().toUpperCase();
+}
 function dgiChercher() {
   var code = dgiCode();
   if (!code) { toast('⚠ Choisissez d\'abord le code dommage'); return; }
+  dgiLancer(code);
+}
+function dgiLancer(code) {
   var v = G._dgiVeh;
   if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches de ce code dommage.\n\nChercher quand même ?')) return;
   v = v || {};
-  var vin = v.vin || (gv('chassis') || '').toUpperCase();
+  var vin = v.vin || dgiChassisCourant();
   var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), mv: vin.length === 17 ? vin.slice(6, 8) : '', e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
   // Script DGI ≥ 3.10 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
   if (document.documentElement.getAttribute('data-dgi')) {
     document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
     return;
   }
-  // Sinon : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
+  // Script absent : l'assistant d'installation s'ouvre (sauf si ce poste a choisi « ne plus proposer »)
+  var nePlus = false; try { nePlus = localStorage.getItem('gea_dgi_sans') === '1'; } catch (e) { /* ignoré */ }
+  if (!nePlus && typeof dgiInstaller === 'function') { dgiInstaller(function () { dgiChercherGBS(d); }); return; }
+  dgiChercherGBS(d);
+}
+// Sans script DGI : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
+function dgiChercherGBS(d) {
+  var code = d.c;
   var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
     + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
   // Secours si la recherche automatique ne se lance pas (navigateur sans script DGI) : code dommage copié
@@ -154,9 +173,17 @@ function dgiOuvrirFiche() {
 // Script DGI (≥ 3.8) : un clic sur une fiche proposée dans son panneau remplit la réponse « Oui » + n°
 document.addEventListener('click', function (e) {
   var a = e.target && e.target.closest && e.target.closest('#gbs-auto-panel a[data-fiche]');
-  if (!a || !dgiActif()) return;
+  if (!a) return;
   var n = dgiNettoyer(a.textContent || a.getAttribute('href') || '');
   if (!n) return;
+  if (dgiEspaceTech()) {
+    TQ.d.dgIdeal = 'oui'; TQ.d.dgIdealNum = n;
+    if (typeof techSauveBrouillon === 'function') techSauveBrouillon();
+    if (typeof brancherForm === 'function' && document.querySelector('[data-tk="dgIdealNum"]')) brancherForm();
+    toast('✔ DG IDEAL ' + n + ' reprise dans le commentaire');
+    return;
+  }
+  if (!dgiActif()) return;
   var oui = document.querySelector('[name="dg_ideal"][value="OUI"]'); if (oui) oui.checked = true;
   dgiReponse();
   if (ge('dg_ideal_num')) { ge('dg_ideal_num').value = n; ge('dg_ideal_num').classList.remove('field-error'); }
@@ -166,7 +193,7 @@ document.addEventListener('click', function (e) {
 // Si le châssis de la demande change, le véhicule lu ne correspond plus
 setInterval(function () {
   var v = G._dgiVeh; if (!v || !v.vin) return;
-  var ch = (gv('chassis') || '').trim().toUpperCase();
+  var ch = dgiChassisCourant();
   if (ch && ch !== v.vin) { G._dgiVeh = null; dgiMajVehicule(); }
 }, 1000);
 
@@ -191,32 +218,14 @@ setInterval(function () {
   var _collect = collectData;
   collectData = function () {
     var d = _collect.apply(this, arguments);
-    if (dgiActif()) {
+    if (dgiActif() && dgiValeur().dg_ideal) {   // pas de ligne vide si la question n'a pas été répondue
       var t = dgiTexte(dgiValeur()), i = -1;
       d.fields.forEach(function (f, k) { if (f.l === 'Code dommage') i = k; });
       d.fields.splice(i + 1, 0, { l: 'DG IDEAL', v: t });
     }
     return d;
   };
-  // Contrôle avant l'envoi : réponse obligatoire (et n° si Oui)
-  var _envoyer = envoyerFormulaire;
-  envoyerFormulaire = function (confirme) {
-    if (dgiActif()) {
-      var v = dgiValeur();
-      if (!v.dg_ideal) {
-        var q = document.querySelector('.dgi-q'); if (q) q.classList.add('field-error');
-        alert('⚠ DG IDEAL : indiquez si une DG IDEAL existe pour ce dommage (Oui / Non).\n\n① Capture ElsaPro (sélection du véhicule) → ② Chercher la DG IDEAL → ③ répondez.');
-        try { ge('dgi-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignoré */ }
-        return;
-      }
-      if (v.dg_ideal === 'OUI' && !v.dg_ideal_num) {
-        var n = ge('dg_ideal_num'); if (n) { n.classList.add('field-error'); n.focus(); }
-        alert('⚠ DG IDEAL : collez le n° de la DG IDEAL trouvée.');
-        return;
-      }
-    }
-    return _envoyer.apply(this, arguments);
-  };
+  // DG IDEAL : simple aide, la réponse n'est pas obligatoire pour envoyer la demande
   // Nouvelle demande : on efface la réponse
   if (typeof nouvelleDemande === 'function') {
     var _nv = nouvelleDemande;

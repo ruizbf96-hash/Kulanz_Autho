@@ -1,8 +1,17 @@
 {
-  "site": "2.8",
+  "site": "2.8.1",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.1",
+      "date": "18/12/2026",
+      "notes": [
+        "Documents CCR rangés dans V:\\GARANTIE\\Demandes CCR\\<KVPS>-Demandes CCR <site>\\<châssis> : le dossier du site existant est retrouvé par son KVPS, seul le dossier du châssis est créé",
+        "Vidéos et fiches DG IDEAL archivées dans V:\\GARANTIE\\Vidéos-Photos\\<KVPS>-VIDEO-PHOTO <site>\\<châssis> (dossier du site retrouvé par son KVPS)",
+        "Le site de test est maintenant à l'adresse /test/ (l'ancien /test2/ est supprimé)"
+      ]
+    },
     {
       "v": "2.8",
       "date": "18/12/2026",

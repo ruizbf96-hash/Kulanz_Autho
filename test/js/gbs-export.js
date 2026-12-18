@@ -15,10 +15,10 @@
 //
 // Les lignes sont retrouvées par leur LIBELLÉ (« 4a. », « Kilom… ») :
 // le remplissage reste valable quand l'outil est mis à jour.
-// Actif seulement sur /test2/ (ou avec ?gbs=1).
+// Actif partout (test et production) ; ?gbs=0 le désactive.
 // ═══════════════════════════════════════════════════════════════════
 
-var GBS_EXPORT = /\/test2\//.test(location.pathname) || /[?&]gbs=1\b/.test(location.search);
+var GBS_EXPORT = !/[?&]gbs=0\b/.test(location.search);   // actif partout (désactivable avec ?gbs=0)
 var GBS_DOSSIER_LABEL = 'V:\\GARANTIE\\Demandes CCR';
 
 // Valeurs exactes attendues par les formules de l'outil
