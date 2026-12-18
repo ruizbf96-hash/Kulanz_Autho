@@ -10,7 +10,7 @@
        pjm_tech(_test)/<clé dossier>/<fid>  → description (petite)
        pjd_tech(_test)/<fid>/<i>            → morceaux chiffrés
    • la TeamGarantie déverrouille la clé, archive le fichier dans
-     le dossier Vidéos-Photos (<KVPS>-VIDEO-PHOTO <site>\<châssis>), puis les
+     le dossier Vidéos-Photos (<KVPS>-VIDEO-PHOTO <site>\<n° OR>), puis les
      morceaux sont effacés de Firebase.
 
    Ce fichier est chargé par le site ET par l'application atelier.
@@ -225,10 +225,10 @@ function pjNomLibre(dir, nom, n) {
   if (n > 1) { var i = nom.lastIndexOf('.'); essai = i > 0 ? nom.slice(0, i) + ' (' + n + ')' + nom.slice(i) : nom + ' (' + n + ')'; }
   return dir.getFileHandle(essai).then(function () { return pjNomLibre(dir, nom, n + 1); }, function () { return essai; });
 }
-// Rangement : V:\GARANTIE\Vidéos-Photos\<KVPS>-VIDEO-PHOTO <site>\<châssis>
-//   ex. 02153-VIDEO-PHOTO VW Illkirch\WVWZZZ1KZPW000123
+// Rangement : V:\GARANTIE\Vidéos-Photos\<KVPS>-VIDEO-PHOTO <site>\<n° OR>
+//   ex. 02153-VIDEO-PHOTO VW Illkirch\653660
 // Le dossier du site existe déjà : retrouvé par son n° KVPS (début du nom, de
-// préférence avec la marque) ; seul le dossier du châssis est créé.
+// préférence avec la marque) ; seul le dossier de l'OR est créé.
 var _pjSiteReel = {};
 function pjSiteSansLig(site) { return String(site || 'Autre site').replace(/œ/g, 'oe').replace(/Œ/g, 'OE'); }
 function pjDossierSite(racine, site) {
@@ -252,7 +252,8 @@ function pjDossierSite(racine, site) {
   }, function () { return defaut; });
 }
 function pjChemin(racine, m) {
-  var ch = pjNomPropre(String(m.vin || '').toUpperCase()) || pjNomPropre('OR ' + (m.or || 'SANS-OR'));
+  // un dossier par n° d'OR (toutes les plaintes A, B… de l'OR ensemble)
+  var ch = pjNomPropre(String(m.or || '').trim()) || pjNomPropre(String(m.vin || '').toUpperCase()) || 'SANS-OR';
   return pjDossierSite(racine, m.site).then(function (s) { return s + '/' + ch; });
 }
 function pjOuvrirChemin(racine, chemin, creer) {

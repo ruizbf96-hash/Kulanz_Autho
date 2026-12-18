@@ -1465,3 +1465,19 @@ button.h-logo:hover{opacity:.75}
 .dcs-aide{background:#E6F4F6;border-left:4px solid #0E8C9B;border-radius:6px;padding:8px 10px;font-size:12.5px;line-height:1.45;color:#1f3b40;margin:0 0 10px}
 .dcs-aide span{color:#45606a}
 .dcs-fac{font-weight:400;opacity:.75;font-size:.9em}
+
+/* Onglets TeamGarantie : 2 activités bien séparées par la couleur
+   Kulanz / CCR = bleu pétrole · Commentaires tech (atelier) = orange ambré */
+.nav-tab.grp-kc{border-top:3px solid #0E8C9B}
+.nav-tab.grp-ct{border-top:3px solid #D97706}
+.nav-tab.grp-kc.active{background:#E3F4F6;color:#0A6874}
+.nav-tab.grp-ct.active{background:#FFF4E0;color:#92400E}
+.nav-tab.grp-ct:hover:not(.active){background:#FFF8EC;color:#92400E}
+#tab-commentaires{margin-left:22px;position:relative}
+#tab-commentaires::before{content:'';position:absolute;left:-13px;top:6px;bottom:4px;width:2px;border-radius:2px;background:#e2ddd2}
+.grp-bandeau{display:none;padding:6px 26px;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#fff}
+.grp-bandeau i{font-style:normal;font-weight:600;letter-spacing:0;text-transform:none;opacity:.9}
+.grp-bandeau span{display:none}
+.nav-tabs:has(#tab-commentaires:not([style*="none"])):has(.grp-kc.active) + .grp-bandeau{display:block;background:linear-gradient(90deg,#0A7280,#2C5AA0)}
+.nav-tabs:has(#tab-commentaires:not([style*="none"])):has(.grp-ct.active) + .grp-bandeau{display:block;background:linear-gradient(90deg,#B45309,#D97706)}
+.nav-tabs:has(.grp-kc.active) + .grp-bandeau .gb-kc,.nav-tabs:has(.grp-ct.active) + .grp-bandeau .gb-ct{display:inline}
