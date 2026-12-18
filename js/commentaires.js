@@ -298,10 +298,10 @@ function extraitCommentaire(c) {
     ['TPI', (net(c.tpiNum) || 'n° non renseigné')
       + (c.tpiConstate === 'oui' ? ', plainte constatée' : c.tpiConstate === 'non' ? ', plainte non constatée' : '')
       + (c.tpiApplicable === 'oui' ? ', applicable' : c.tpiApplicable === 'non' ? ', non applicable' : '')],
-    ['Mise à jour', c.tpiType === 'maj' ? ['SVM ' + net(c.svm), net(c.versionAvant) && net(c.versionApres) ? 'version ' + net(c.versionAvant) + ' → ' + net(c.versionApres) : ''].filter(function(x) { return x && x !== 'SVM '; }).join(', ') : ''],
-    ['Codes défaut', c.tpiType === 'rep' ? codes : ''],
-    ['Éléments déposés', c.tpiType === 'rep' ? net(c.deposes) : ''],
-    ['Travaux', c.tpiType === 'rep' ? net(c.travaux) : ''],
+    ['Mise à jour', tpiMaj(c.tpiType) ? ['SVM ' + net(c.svm), net(c.versionAvant) && net(c.versionApres) ? 'version ' + net(c.versionAvant) + ' → ' + net(c.versionApres) : ''].filter(function(x) { return x && x !== 'SVM '; }).join(', ') : ''],
+    ['Codes défaut', tpiRep(c.tpiType) ? codes : ''],
+    ['Éléments déposés', tpiRep(c.tpiType) ? net(c.deposes) : ''],
+    ['Travaux', tpiRep(c.tpiType) ? net(c.travaux) : ''],
     ['DRT / IOAR', drt]
   ] : T === 'rappel' ? [
     ['Plainte client', net(c.plainte)],
@@ -363,6 +363,10 @@ function fermerCommentaire() { ge('ct-modal').style.display = 'none'; CT.courant
 // cases OUI / NON / N/A (les anciens dossiers ont true / false)
 function triV(v) { return v === true ? 'oui' : (v === 'oui' || v === 'non' || v === 'na') ? v : ''; }
 // type de feuille : TPI, Action rappel ou standard (choisi à l'étape 2)
+// type de TPI : mise à jour, réparation, ou les deux (certaines TPI demandent les deux)
+function tpiMaj(t) { return t === 'maj' || t === 'mr'; }
+function tpiRep(t) { return t === 'rep' || t === 'mr'; }
+var TPI_LIB = { maj: 'Mise à jour', rep: 'Réparation', mr: 'Mise à jour + réparation' };
 function typeFeuille(d) {
   d = d || {};
   return triV(d.tpi) === 'oui' ? 'tpi' : triV(d.rappel) === 'oui' ? 'rappel' : 'std';
@@ -372,7 +376,7 @@ var TYPE_NOM = { std: 'Standard', tpi: 'TPI', rappel: 'Action rappel' };
 function ctResume(c) {
   var T = typeFeuille(c);
   if (T === 'tpi') return 'TPI' + (c.tpiNum ? ' n° ' + c.tpiNum : '')
-    + (c.tpiType === 'maj' ? ' — mise à jour' + (c.versionApres ? ' (→ ' + c.versionApres + ')' : '') : c.tpiType === 'rep' ? ' — réparation' : '');
+    + (TPI_LIB[c.tpiType] ? ' — ' + TPI_LIB[c.tpiType].toLowerCase() + (tpiMaj(c.tpiType) && c.versionApres ? ' (→ ' + c.versionApres + ')' : '') : '');
   if (T === 'rappel') return 'Action rappel' + (c.rappelProbleme ? ' — ' + String(c.rappelProbleme).replace(/\s+/g, ' ') : '');
   return c.cause || '';
 }
@@ -467,15 +471,17 @@ function ficheHTML(c) {
         ligne('N° de TPI', esc(c.tpiNum))
         + ligne('La plainte client a été constatée', ouiNon(c.tpiConstate))
         + ligne('La TPI est applicable selon sa description', ouiNon(c.tpiApplicable))
-        + ligne('Type de TPI', c.tpiType === 'maj' ? '<b>Mise à jour</b>' : c.tpiType === 'rep' ? '<b>Réparation</b>' : '')];
-  F.TT = c.tpiType === 'maj'
-    ? ['Travaux TPI — mise à jour',
-        ligne('Code SVM', esc(c.svm)) + ligne('Version du calculateur concerné', esc(c.versionAvant)) + ligne('Nouvelle version', '<b>' + esc(c.versionApres) + '</b>')]
-    : ['Travaux TPI — réparation',
-        '<div class="ct-sl">Codes défaut</div>' + tabCodes
+        + ligne('Type de TPI', TPI_LIB[c.tpiType] ? '<b>' + TPI_LIB[c.tpiType] + '</b>' : '')];
+  var ttMaj = ligne('Code SVM', esc(c.svm)) + ligne('Version du calculateur concerné', esc(c.versionAvant)) + ligne('Nouvelle version', '<b>' + esc(c.versionApres) + '</b>');
+  var ttRep = '<div class="ct-sl">Codes défaut</div>' + tabCodes
         + '<div class="ct-sl">Éléments déposés</div>' + bloc(c.deposes)
         + '<div class="ct-sl">Description des travaux</div>' + bloc(c.travaux)
-        + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '')];
+        + ligne('Opérations complémentaires', ops.length ? ops.join('<br>') : '');
+  F.TT = c.tpiType === 'mr'
+    ? ['Travaux TPI — mise à jour + réparation',
+        '<div class="ct-sl">1 — Mise à jour</div>' + ttMaj + '<div class="ct-sl">2 — Réparation</div>' + ttRep]
+    : c.tpiType === 'maj' ? ['Travaux TPI — mise à jour', ttMaj]
+    : ['Travaux TPI — réparation', ttRep];
   F.A = ['Action rappel — problème constaté', bloc(c.rappelProbleme)];
   F.W = ['Travaux additionnels suite à l\'action rappel', '<div class="ct-sl">Description des travaux</div>' + bloc(c.travaux)];
 

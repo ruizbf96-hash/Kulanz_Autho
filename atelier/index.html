@@ -421,8 +421,12 @@ function blank(){
 /* 3 types de feuille, choisis à l'étape 2 :
    TPI cochée → feuille TPI · Action rappel cochée → feuille Action rappel · sinon standard.
    Étapes propres : 11 évaluation TPI, 12 travaux TPI, 13 problème constaté, 14 travaux additionnels. */
+// type de TPI : mise à jour, réparation, ou les deux (certaines TPI demandent les deux)
+const tpiMaj = t => t === 'maj' || t === 'mr', tpiRep = t => t === 'rep' || t === 'mr';
+const TPI_LIB = { maj:'Mise à jour', rep:'Réparation', mr:'Mise à jour + réparation' };
+const TPI_OPTS = [['maj','Mise à jour'],['rep','Réparation'],['mr','Les deux']];
 const typeDe = d => { d = d || {}; return triV(d.tpi) === 'oui' ? 'tpi' : triV(d.rappel) === 'oui' ? 'rappel' : 'std'; };
-const TYPE_NOM = { std:'Standard — diagnostic complet', tpi:'TPI — évaluation, puis mise à jour ou réparation', rappel:'Action rappel — travaux additionnels' };
+const TYPE_NOM = { std:'Standard — diagnostic complet', tpi:'TPI — évaluation, puis mise à jour et/ou réparation', rappel:'Action rappel — travaux additionnels' };
 const ETAPES = {
   std:    { diag:[1,2,3,4,5], trav:[6,7],  ctrl:[8] },
   tpi:    { diag:[1,2,11],    trav:[12,7], ctrl:[8] },
@@ -669,17 +673,18 @@ const STEPS = [
       <div class="hint">La TPI doit correspondre à la plainte client et s'appliquer au véhicule selon sa description.</div>
       ${q('La plainte client a été constatée','tpiConstate')}
       ${q('La TPI est applicable selon sa description','tpiApplicable')}
-      ${choix('tpiType','La TPI est de type',[['maj','Mise à jour'],['rep','Réparation']])}
+      ${choix('tpiType','La TPI est de type',TPI_OPTS)}
       ${sigBloc('Tech', 'Fin du diagnostic — nom et signature du technicien', 'Nom du technicien')}` },
 
   { n:12, t:'Travaux TPI',
     html: () => `
-      ${choix('tpiType','La TPI est de type',[['maj','Mise à jour'],['rep','Réparation']])}
-      ${D.tpiType === 'maj' ? `
+      ${choix('tpiType','La TPI est de type',TPI_OPTS)}
+      ${!D.tpiType ? `<div class="note warn"><b>Type de TPI</b>Choisissez : mise à jour, réparation ou les deux.</div>` : ''}
+      ${tpiMaj(D.tpiType) ? `${D.tpiType === 'mr' ? '<div class="note type-tpi"><b>1 — Mise à jour</b></div>' : ''}
       <div class="lb">Code SVM</div>${inp('svm','')}
       <div class="lb">Version du calculateur concerné</div>${inp('versionAvant','')}
-      <div class="lb">Nouvelle version</div>${inp('versionApres','')}`
-      : D.tpiType === 'rep' ? `
+      <div class="lb">Nouvelle version</div>${inp('versionApres','')}` : ''}
+      ${tpiRep(D.tpiType) ? `${D.tpiType === 'mr' ? '<div class="note type-tpi" style="margin-top:14px"><b>2 — Réparation</b></div>' : ''}
       <div class="lb">Codes défaut <span class="ex">— si applicable</span></div>
       ${[0,1,2].map(i => `<div class="row" style="margin-bottom:9px">
         <input class="fld" data-code="${i}" data-f="c" placeholder="Code" style="flex:0 0 38%" autocapitalize="characters" spellcheck="false">
@@ -695,7 +700,7 @@ const STEPS = [
       <div data-dep="purge" class="hide" style="margin:-4px 0 11px">${inp('purgeTxt','Quel système')}</div>
       ${chk('etalonnage','Étalonnage')}
       <div data-dep="etalonnage" class="hide" style="margin:-4px 0 11px">${inp('etalonnageTxt','Lequel')}</div>`
-      : `<div class="note warn"><b>Type de TPI</b>Choisissez : mise à jour ou réparation.</div>`}` },
+      : ''}` },
 
   { n:13, t:'Action rappel — problème constaté',
     html: () => `
@@ -745,11 +750,14 @@ function manques(D, P){
     if (!repondu(D.tpiConstate))   add(11,'Plainte client constatée');
     if (!repondu(D.tpiApplicable)) add(11,'TPI applicable selon sa description');
     if (!D.tpiType) { add(11,'Type de TPI : mise à jour ou réparation'); add(12,'Type de TPI : mise à jour ou réparation'); }
-    else if (D.tpiType === 'maj') {
-      if (!(D.svm || '').trim())          add(12,'Code SVM');
-      if (!(D.versionAvant || '').trim()) add(12,'Version du calculateur concerné');
-      if (!(D.versionApres || '').trim()) add(12,'Nouvelle version');
-    } else if (!D.travaux.trim()) add(12,'Description des travaux');
+    else {
+      if (tpiMaj(D.tpiType)) {
+        if (!(D.svm || '').trim())          add(12,'Code SVM');
+        if (!(D.versionAvant || '').trim()) add(12,'Version du calculateur concerné');
+        if (!(D.versionApres || '').trim()) add(12,'Nouvelle version');
+      }
+      if (tpiRep(D.tpiType) && !D.travaux.trim()) add(12,'Description des travaux');
+    }
   } else if (T === 'rappel') {
     if (!(D.rappelProbleme || '').trim()) add(13,'Problème constaté');
     if (!D.travaux.trim()) add(14,'Description des travaux');
@@ -811,7 +819,7 @@ function render(){
         ${D.plainte ? `<br><b>Plainte</b> ${esc(D.plainte.slice(0, 140))}` : ''}
         ${D.technicien ? `<br><b>Diagnostic</b> ${esc(D.technicien)}` : ''}</div>
       ${!D.or || !D.vin ? `<div class="row" style="margin-top:9px">${inp('or','N° OR')}${inp('vin','N° de châssis (VIN)')}</div>` : ''}
-      ${typeDe(D) === 'tpi' ? `<div class="note" style="margin-top:10px"><b>TPI ${esc(D.tpiNum || '')}</b>${D.tpiType === 'maj' ? 'Mise à jour' : D.tpiType === 'rep' ? 'Réparation' : 'Type à choisir'}</div>`
+      ${typeDe(D) === 'tpi' ? `<div class="note" style="margin-top:10px"><b>TPI ${esc(D.tpiNum || '')}</b>${TPI_LIB[D.tpiType] || 'Type à choisir'}</div>`
         : typeDe(D) === 'rappel' ? `<div class="note" style="margin-top:10px"><b>Action rappel — problème constaté</b>${nl(D.rappelProbleme)}</div>`
         : D.cause ? `<div class="note" style="margin-top:10px"><b>Cause retenue au diagnostic</b>${nl(D.cause)}${D.refPiece ? '<br>Pièce : ' + esc(D.refPiece) : ''}</div>` : ''}
       ${P.n === 3 && D.travaux ? `<div class="note" style="margin-top:10px"><b>Travaux effectués</b>${nl(D.travaux)}</div>` : ''}
@@ -851,7 +859,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.9', APP_VERSION_DATE = '18/12/2026';
+const APP_VERSION = '2.9.1', APP_VERSION_DATE = '18/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2083,10 +2091,10 @@ function recapTexte(){
     titre(11, 'ÉVALUATION DE LA TPI');
     put('Plainte client constatée', tx(D.tpiConstate));
     put('TPI applicable selon sa description', tx(D.tpiApplicable));
-    put('Type', D.tpiType === 'maj' ? 'mise à jour' : D.tpiType === 'rep' ? 'réparation' : '');
-    titre(12, 'TRAVAUX TPI' + (D.tpiType === 'maj' ? ' — MISE À JOUR' : D.tpiType === 'rep' ? ' — RÉPARATION' : ''));
-    if (D.tpiType === 'maj') { put('Code SVM', D.svm); put('Version du calculateur', D.versionAvant); put('Nouvelle version', D.versionApres); }
-    else {
+    put('Type', (TPI_LIB[D.tpiType] || '').toLowerCase());
+    titre(12, 'TRAVAUX TPI' + (TPI_LIB[D.tpiType] ? ' — ' + TPI_LIB[D.tpiType].toUpperCase() : ''));
+    if (tpiMaj(D.tpiType)) { put('Code SVM', D.svm); put('Version du calculateur', D.versionAvant); put('Nouvelle version', D.versionApres); }
+    if (tpiRep(D.tpiType)) {
       D.codes.filter(c => c.c || c.l).forEach(c => L.push('  ' + c.c + ' — ' + c.l));
       put('Éléments déposés', D.deposes); L.push(D.travaux || '—'); ops();
     }
@@ -2284,10 +2292,10 @@ function extrait(c){
     ['TPI', (net(c.tpiNum) || 'n° non renseigné')
       + (c.tpiConstate === 'oui' ? ', plainte constatée' : c.tpiConstate === 'non' ? ', plainte non constatée' : '')
       + (c.tpiApplicable === 'oui' ? ', applicable' : c.tpiApplicable === 'non' ? ', non applicable' : '')],
-    ['Mise à jour', c.tpiType === 'maj' ? [net(c.svm) ? 'SVM ' + net(c.svm) : '', net(c.versionAvant) && net(c.versionApres) ? 'version ' + net(c.versionAvant) + ' → ' + net(c.versionApres) : ''].filter(Boolean).join(', ') : ''],
-    ['Codes défaut', c.tpiType === 'rep' ? codes : ''],
-    ['Éléments déposés', c.tpiType === 'rep' ? net(c.deposes) : ''],
-    ['Travaux', c.tpiType === 'rep' ? net(c.travaux) : ''],
+    ['Mise à jour', tpiMaj(c.tpiType) ? [net(c.svm) ? 'SVM ' + net(c.svm) : '', net(c.versionAvant) && net(c.versionApres) ? 'version ' + net(c.versionAvant) + ' → ' + net(c.versionApres) : ''].filter(Boolean).join(', ') : ''],
+    ['Codes défaut', tpiRep(c.tpiType) ? codes : ''],
+    ['Éléments déposés', tpiRep(c.tpiType) ? net(c.deposes) : ''],
+    ['Travaux', tpiRep(c.tpiType) ? net(c.travaux) : ''],
     ['DRT / IOAR', drt]
   ] : T === 'rappel' ? [
     ['Plainte client', net(c.plainte)],

@@ -15,6 +15,8 @@
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function triV(v) { return v === true ? 'oui' : (v === 'oui' || v === 'non' || v === 'na') ? v : ''; }
+  function tpiMaj(t) { return t === 'maj' || t === 'mr'; }
+  function tpiRep(t) { return t === 'rep' || t === 'mr'; }
   function typeFeuille(d) {
     d = d || {};
     return triV(d.tpi) === 'oui' ? 'tpi' : triV(d.rappel) === 'oui' ? 'rappel' : 'std';
@@ -193,17 +195,17 @@
         + '<div class="prow"><span style="flex:1;font-weight:700">La plainte client a été constatée</span>' + pyn(c.tpiConstate) + '</div>'
         + '<div class="prow"><span style="flex:1;font-weight:700">La TPI est applicable selon sa description</span>' + pyn(c.tpiApplicable) + '</div>'
         + '<div class="prow" style="border-bottom:none"><span style="flex:1;font-weight:700">La TPI est de type</span>'
-        + bx(c.tpiType === 'maj') + '<span class="pl">MISE À JOUR → ' + N.eTT + '.1</span>' + bx(c.tpiType === 'rep') + '<span class="pl">RÉPARATION → ' + N.eTT + '.2</span></div>'
+        + bx(tpiMaj(c.tpiType)) + '<span class="pl">MISE À JOUR → ' + N.eTT + '.1</span>' + bx(tpiRep(c.tpiType)) + '<span class="pl">RÉPARATION → ' + N.eTT + '.2</span></div>'
         + ptxt('OBSERVATIONS', 'facultatif', '', 4, 1), 1, 0);
     var STT = pstp('TT', 'Travaux TPI',
-        '<div class="plb" style="margin-top:2px">' + bx(c.tpiType === 'maj') + ' ' + N.eTT + '.1 — MISE À JOUR</div>'
+        '<div class="plb" style="margin-top:2px">' + bx(tpiMaj(c.tpiType)) + ' ' + N.eTT + '.1 — MISE À JOUR</div>'
         + '<div style="border:1.5px solid #141413;padding:2px 8px;margin-bottom:4px">'
         + prow('CODE SVM', c.svm) + prow('VERSION CALCULATEUR', c.versionAvant)
         + '<div class="prow" style="border-bottom:none"><span class="pl5">NOUVELLE VERSION</span><span class="pv" style="flex:1">' + esc(c.versionApres || '') + '</span></div></div>'
-        + '<div class="plb">' + bx(c.tpiType === 'rep') + ' ' + N.eTT + '.2 — RÉPARATION</div>'
+        + '<div class="plb">' + bx(tpiRep(c.tpiType)) + ' ' + N.eTT + '.2 — RÉPARATION</div>'
         + '<div class="plb" style="margin-top:0">CODES DÉFAUT <span class="pex">— si applicable</span></div>' + codesTab
-        + ptxt('ÉLÉMENTS DÉPOSÉS', 'ex. : dépose filtre à air → tuyau d\'admission → …', c.tpiType === 'rep' ? c.deposes : '', 2)
-        + ptxt('DESCRIPTION DES TRAVAUX', 'cheminement complet, dans l\'ordre des opérations', c.tpiType === 'rep' ? c.travaux : '', 3, 1)
+        + ptxt('ÉLÉMENTS DÉPOSÉS', 'ex. : dépose filtre à air → tuyau d\'admission → …', tpiRep(c.tpiType) ? c.deposes : '', 2)
+        + ptxt('DESCRIPTION DES TRAVAUX', 'cheminement complet, dans l\'ordre des opérations', tpiRep(c.tpiType) ? c.travaux : '', 3, 1)
         + '<div class="plb">OPÉRATIONS COMPLÉMENTAIRES <span class="pex">— cocher et préciser</span></div>' + opsTxt, 1, 1);
     var SA = pstp('A', 'Action rappel — problème constaté',
         '<div class="phelp">Travaux additionnels suite à l\'action rappel : décrire le problème constaté.</div>'
