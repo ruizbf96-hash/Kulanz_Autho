@@ -1,8 +1,17 @@
 {
-  "site": "2.8.1",
+  "site": "2.8.2",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.2",
+      "date": "18/12/2026",
+      "notes": [
+        "Capture DCS Net : N° OR, conseiller et plainte de nouveau lus (le texte bleu n'est plus effacé), lecture du conseiller et de la plainte plus tolérante",
+        "Fenêtre DCS Net : aide « Un seul écran ? » (onglet Fenêtre → Facturation atelier, ou Windows + Maj + S puis Ctrl+V)",
+        "Fiches nouveautés CCS et Technicien (PDF) mises à jour"
+      ]
+    },
     {
       "v": "2.8.1",
       "date": "18/12/2026",
