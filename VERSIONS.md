@@ -9,6 +9,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.8.9   | 18/12/2026 | `0ceac29` | `2971832` | TPI : choix « Les deux » (mise à jour + réparation) — site, app 2.9.1, fiche, feuille A4 |
 | 2.8.8   | 18/12/2026 | `0748286` | `13a1407` | Liste Commentaires tech : châssis + technicien à droite, châssis en majuscules ; saisie châssis en majuscules (site + app) ; app atelier 2.9 : vidéos revues 14 jours sur le téléphone |
 | 2.8.7   | 18/12/2026 | `31eefe7` | `e2938d8` | Brouillon Commentaire tech enregistré automatiquement ; fenêtre clé au-dessus de la fiche ; archives vidéos par n° d'OR ; couleurs Kulanz / CCR vs Commentaires tech (2.8.6 incluse) |
 | 2.8.5   | 18/12/2026 | `d39db82` | `4039281` | « Remplir depuis DCS Net » indiqué comme facultatif (bouton, fenêtre, guide, fiche CCS) |
