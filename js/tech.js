@@ -510,7 +510,7 @@ function techFormHTML() {
       + tLb('Constat visuel') + tChips('constat',['Fuite','Écoulement','Rupture','Usure','Néant'])
       + '<div style="margin-top:12px">' + tChk('videoPiece','Vidéo pièce réalisée') + tVidPJ('piece') + '</div>'
       + '<div class="t-dgi">'
-        + '<div class="t-dgi-h"><b>DG IDEAL</b> — rechercher la fiche pédagogique avant de conclure</div>'
+        + '<div class="t-dgi-h"><b>DG IDEAL</b> <b class="t-oblig">— obligatoire</b> : rechercher la fiche pédagogique avant de conclure, répondre OUI / NON et, si OUI, indiquer le N° de la DG IDEAL</div>'
         + '<div class="t-dgi-row">'
           + '<input class="t-fld" data-tk="codeDommage" placeholder="Code dommage (ex. 5431)" style="max-width:190px">'
           + '<button type="button" class="dgi-btn dgi-btn-cap" onclick="ouvrirElsaCapture()">📸 ① Capture ElsaPro</button>'
@@ -519,7 +519,7 @@ function techFormHTML() {
         + '<div class="t-dgi-row" style="margin-top:8px"><span class="dgi-veh-lu" id="t-dgi-veh"></span></div>'
         + '<div class="dgi-script" id="t-dgi-script"></div>'
         + '<div class="t-dgi-row" style="margin-top:9px">'
-          + tChk('dgIdeal','Contrôle DG Ideal effectué')
+          + tChk('dgIdeal','Contrôle DG Ideal effectué',1)
           + '<input class="t-fld" data-tk="dgIdealNum" placeholder="N° de la DG IDEAL (ex. SKODA-2114-NS-DXDB)">'
           + '<button type="button" class="t-btn" onclick="techOuvrirFicheDGI()">📄 Ouvrir la fiche</button>'
         + '</div>'
@@ -873,6 +873,8 @@ function techManques() {
         m.push('Causes envisagées et motifs d\'exclusion');
       if (vide('cause')) m.push('Cause du défaut retenue');
       if (!(d.nature || []).length) m.push('Nature du défaut');
+      if (!rep('dgIdeal')) m.push('Contrôle DG IDEAL : OUI ou NON');
+      else if (d.dgIdeal === 'oui' && vide('dgIdealNum')) m.push('N° de la DG IDEAL');
     }
   } else if (P.k === 'trav') {
     if (T === 'tpi') {
