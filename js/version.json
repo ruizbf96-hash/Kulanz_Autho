@@ -1,8 +1,15 @@
 {
-  "site": "2.8.2",
+  "site": "2.8.3",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.3",
+      "date": "18/12/2026",
+      "notes": [
+        "Capture DCS Net : plainte client = libellé de l'intervention (ex. « Diagnostic : bruit avd en roulant »), complété par le texte du tableau s'il y en a"
+      ]
+    },
     {
       "v": "2.8.2",
       "date": "18/12/2026",
