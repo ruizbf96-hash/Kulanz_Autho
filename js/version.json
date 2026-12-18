@@ -1,8 +1,15 @@
 {
-  "site": "2.8.8",
-  "app": "2.9",
+  "site": "2.8.9",
+  "app": "2.9.1",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.9",
+      "date": "18/12/2026",
+      "notes": [
+        "TPI : nouveau choix « Les deux » (mise à jour + réparation) — les deux parties s'affichent l'une après l'autre (site, app atelier 2.9.1, fiche TeamGarantie et feuille A4)"
+      ]
+    },
     {
       "v": "2.8.8",
       "date": "18/12/2026",

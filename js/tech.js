@@ -448,10 +448,10 @@ function techFormHTML() {
       + '<div class="t-grid2 t-drt">' + tChk('drt','DRT / IOAR nécessaire',1)
       + '<div id="t-drtnum" class="t-hide">' + tInp('drtNum','N° DRT / IOAR') + '</div></div>'
       + '<div class="t-type t-type-' + TYPE + '">Type de feuille : <b>'
-      + { std: 'Standard — diagnostic complet', tpi: 'TPI — évaluation, puis mise à jour ou réparation', rappel: 'Action rappel — travaux additionnels' }[TYPE]
+      + { std: 'Standard — diagnostic complet', tpi: 'TPI — évaluation, puis mise à jour et/ou réparation', rappel: 'Action rappel — travaux additionnels' }[TYPE]
       + '</b></div>');
 
-  var CHOIX_TPI = tChoix('tpiType', 'La TPI est de type', [['maj', 'Mise à jour (MAJ)'], ['rep', 'Réparation']]);
+  var CHOIX_TPI = tChoix('tpiType', 'La TPI est de type', [['maj', 'Mise à jour (MAJ)'], ['rep', 'Réparation'], ['mr', 'Les deux']]);
   var CODES = [0,1,2].map(function(i) {
           return '<div class="t-code"><span>' + (i+1) + '</span>'
             + '<input class="t-fld" data-tcode="' + i + '" data-f="c" placeholder="Code">'
@@ -467,19 +467,23 @@ function techFormHTML() {
       tQ('La plainte client a été constatée','tpiConstate')
       + tQ('La TPI est applicable selon sa description','tpiApplicable')
       + CHOIX_TPI);
-  E.TT = tEtape('§', 'Travaux TPI' + (d.tpiType === 'maj' ? ' — mise à jour' : d.tpiType === 'rep' ? ' — réparation' : ''),
+  E.TT = tEtape('§', 'Travaux TPI' + (TPI_LIB[d.tpiType] ? ' — ' + TPI_LIB[d.tpiType].toLowerCase() : ''),
       CHOIX_TPI
-      + (d.tpiType === 'maj'
-        ? '<div class="t-grid3">'
+      + (!d.tpiType ? '<div class="t-warn">Choisissez le type de TPI : mise à jour, réparation ou les deux.</div>' : '')
+      + (tpiMaj(d.tpiType)
+        ? (d.tpiType === 'mr' ? '<div class="t-sous">1 — Mise à jour</div>' : '')
+          + '<div class="t-grid3">'
           + '<div>' + tLb('Code SVM') + tInp('svm','') + '</div>'
           + '<div>' + tLb('Version du calculateur concerné') + tInp('versionAvant','') + '</div>'
           + '<div>' + tLb('Nouvelle version') + tInp('versionApres','') + '</div></div>'
-        : d.tpiType === 'rep'
-        ? tLb('Codes défaut','— si applicable') + CODES
+        : '')
+      + (tpiRep(d.tpiType)
+        ? (d.tpiType === 'mr' ? '<div class="t-sous">2 — Réparation</div>' : '')
+          + tLb('Codes défaut','— si applicable') + CODES
           + tLb('Éléments déposés','— ex. : filtre à air → tuyau d\'admission → boîtier papillon') + tTa('deposes','',2)
           + tLb('Description des travaux','— cheminement complet, dans l\'ordre des opérations') + tTa('travaux','',6)
           + tLb('Opérations complémentaires') + OPS
-        : '<div class="t-warn">Choisissez le type de TPI : mise à jour ou réparation.</div>'));
+        : ''));
   // feuille Action rappel
   E.A = tEtape('§', 'Action rappel — problème constaté',
       tLb('Problème constaté','— texte libre') + tTa('rappelProbleme','',5));
@@ -921,11 +925,14 @@ function techManques() {
   } else if (P.k === 'trav') {
     if (T === 'tpi') {
       if (!d.tpiType) m.push('Type de TPI : mise à jour ou réparation');
-      else if (d.tpiType === 'maj') {
-        if (vide('svm')) m.push('Code SVM');
-        if (vide('versionAvant')) m.push('Version du calculateur concerné');
-        if (vide('versionApres')) m.push('Nouvelle version');
-      } else if (vide('travaux')) m.push('Description des travaux');
+      else {
+        if (tpiMaj(d.tpiType)) {
+          if (vide('svm')) m.push('Code SVM');
+          if (vide('versionAvant')) m.push('Version du calculateur concerné');
+          if (vide('versionApres')) m.push('Nouvelle version');
+        }
+        if (tpiRep(d.tpiType) && vide('travaux')) m.push('Description des travaux');
+      }
     } else if (T === 'rappel') {
       if (vide('travaux')) m.push('Description des travaux');
     } else {
