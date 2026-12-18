@@ -1,8 +1,16 @@
 {
-  "site": "2.8.6",
+  "site": "2.8.7",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.7",
+      "date": "18/12/2026",
+      "notes": [
+        "Vidéos et fiches DG IDEAL archivées dans un dossier au n° d'OR : V:\\GARANTIE\\Vidéos-Photos\\<KVPS>-VIDEO-PHOTO <site>\\<n° OR>",
+        "TeamGarantie : couleurs pour séparer les 2 activités (onglets et bandeau bleu pétrole Kulanz / CCR, orange Commentaires tech)"
+      ]
+    },
     {
       "v": "2.8.6",
       "date": "18/12/2026",
