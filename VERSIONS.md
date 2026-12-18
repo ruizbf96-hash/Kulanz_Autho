@@ -9,6 +9,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.8.3   | 18/12/2026 | `50aee4a` | `e318af4` | Lecture DCS Net : plainte client = libellé de l'intervention (icônes OR / FAC), complété par le texte du tableau |
 | 2.8.2   | 18/12/2026 | `1d39827` | `e75111a` | Lecture DCS Net : texte bleu conservé (N° OR, conseiller, plainte), lecture conseiller / plainte plus tolérante ; aide « Un seul écran ? » ; fiches nouveautés PDF mises à jour |
 | 2.8.1   | 18/12/2026 | `339701d` | `0488748` | Documents CCR : `V:\GARANTIE\Demandes CCR\<KVPS>-Demandes CCR <site>\<châssis>` ; vidéos / DG IDEAL : `V:\GARANTIE\Vidéos-Photos\<KVPS>-VIDEO-PHOTO <site>\<châssis>` ; ancien /test/ supprimé, /test2/ renommé /test/ |
 | 2.8     | 18/12/2026 | `20244ca` | `0418687` | **Mise en production** (racine + app `/atelier/`) ; DG IDEAL obligatoire en Commentaire tech, facultatif en Kulanz/CCR ; nouvelles couleurs ; export GBS partout ; dossiers V:\ séparés test/production |
