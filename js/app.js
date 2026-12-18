@@ -1676,7 +1676,7 @@ function envoyerFormulaire(confirme) {
       kilometrage: gv('kilometrage'), date_or: gv('date_or'), kvps: gv('kvps'),
       statut: 'Demande envoyée', commentaire_team: '', commerce: null
     };
-    if (_kulSrc) { newD.kulanz_id = String(_kulSrc.id); newD.dossier_docs = sousDossier(_kulSrc); }
+    if (_kulSrc) { newD.kulanz_id = String(_kulSrc.id); if (_kulSrc.dossier_docs) newD.dossier_docs = _kulSrc.dossier_docs; }
     // Conserver TOUS les champs du formulaire (plainte, emplacement, réponses KULANZ, codes séparés…)
     (function(snap){ for (var k in snap) if (snap.hasOwnProperty(k) && !(k in newD)) newD[k]=snap[k]; })(formSnapshot());
     // Mode modification : réutiliser l'id et la date d'origine
