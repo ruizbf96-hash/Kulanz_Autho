@@ -1,8 +1,15 @@
 {
-  "site": "2.8.4",
+  "site": "2.8.5",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.5",
+      "date": "18/12/2026",
+      "notes": [
+        "« Remplir depuis DCS Net » indiqué comme facultatif (bouton, fenêtre, guide, fiche CCS) : la saisie à la main reste possible"
+      ]
+    },
     {
       "v": "2.8.4",
       "date": "18/12/2026",
