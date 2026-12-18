@@ -29,7 +29,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261218l">
+<link rel="stylesheet" href="css/app.css?v=20261218m">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -371,7 +371,7 @@
 
     <!-- Section 1 : véhicule -->
     <div class="f-section">
-      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div><button type="button" class="dcs-btn" onclick="ouvrirDCS()" title="Lire une capture de l'écran OR de DCS Net">📸 Remplir depuis DCS Net</button></div>
+      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div><button type="button" class="dcs-btn" onclick="ouvrirDCS()" title="Facultatif : lire une capture de l'écran OR de DCS Net (sinon, remplissez à la main)">📸 Remplir depuis DCS Net <span class="dcs-fac">(facultatif)</span></button></div>
       <div class="f-body">
         <div class="grid2">
           <div class="field ac-wrap">
@@ -998,8 +998,8 @@
 <!-- Remplir depuis une capture DCS Net (lecture dans le navigateur) -->
 <div id="dcs-modal">
   <div class="vm-box" style="max-width:680px;width:100%;max-height:92vh;overflow:auto;text-align:left">
-    <div class="vm-title">📸 Remplir depuis DCS Net</div>
-    <div class="vm-sub">Ouvrez l'OR dans DCS Net (écran avec N°OR, VIN, interventions), puis capturez-le.<br>
+    <div class="vm-title">📸 Remplir depuis DCS Net <span class="dcs-fac">(facultatif)</span></div>
+    <div class="vm-sub"><b>Facultatif — simple aide pour gagner du temps :</b> vous pouvez aussi fermer cette fenêtre et remplir le formulaire à la main.<br>Ouvrez l'OR dans DCS Net (écran avec N°OR, VIN, interventions), puis capturez-le.<br>
       🔒 La capture est lue <strong>dans votre navigateur</strong> : rien n'est envoyé sur Internet. Le nom, l'adresse et le téléphone du client ne sont pas repris.</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
       <button type="button" class="dcs-cap" onclick="dcsCapturer()">🖥 Capturer la fenêtre DCS Net</button>
@@ -1104,27 +1104,27 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261218l"></script>
+<script src="js/data.js?v=20261218m"></script>
 <!-- Application -->
-<script src="js/version.js?v=20261218l"></script>
-<script src="js/app.js?v=20261218l"></script>
-<script src="js/gbs.js?v=20261218l"></script>
-<script src="js/elsa-ocr.js?v=20261218l"></script>
-<script src="js/dgi-install.js?v=20261218l"></script>
-<script src="js/dgi.js?v=20261218l"></script>
-<script src="js/gbs-export.js?v=20261218l"></script>
+<script src="js/version.js?v=20261218m"></script>
+<script src="js/app.js?v=20261218m"></script>
+<script src="js/gbs.js?v=20261218m"></script>
+<script src="js/elsa-ocr.js?v=20261218m"></script>
+<script src="js/dgi-install.js?v=20261218m"></script>
+<script src="js/dgi.js?v=20261218m"></script>
+<script src="js/gbs-export.js?v=20261218m"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261218l"></script>
+<script src="js/ccr-suivi.js?v=20261218m"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261218l"></script>
-<script src="js/ccr-crypto.js?v=20261218l"></script>
-<script src="js/ccr-depot.js?v=20261218l"></script>
-<script src="js/pj-tech.js?v=20261218l"></script>
-<script src="js/dcs-ocr.js?v=20261218l"></script>
-<script src="js/qrcode-gen.js?v=20261218l"></script>
-<script src="js/feuille-a4.js?v=20261218l"></script>
-<script src="js/commentaires.js?v=20261218l"></script>
-<script src="js/tech.js?v=20261218l"></script>
+<script src="js/ccr-cle.js?v=20261218m"></script>
+<script src="js/ccr-crypto.js?v=20261218m"></script>
+<script src="js/ccr-depot.js?v=20261218m"></script>
+<script src="js/pj-tech.js?v=20261218m"></script>
+<script src="js/dcs-ocr.js?v=20261218m"></script>
+<script src="js/qrcode-gen.js?v=20261218m"></script>
+<script src="js/feuille-a4.js?v=20261218m"></script>
+<script src="js/commentaires.js?v=20261218m"></script>
+<script src="js/tech.js?v=20261218m"></script>
 
 <script>
 // ══════════════════════════════════════════════════
