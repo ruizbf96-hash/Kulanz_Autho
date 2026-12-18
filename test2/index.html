@@ -29,7 +29,7 @@
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css?v=20261217j">
+<link rel="stylesheet" href="css/app.css?v=20261218a">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -600,12 +600,12 @@
               </div>
               <div class="dgi-script" id="dgi-script"></div>
               <div class="dgi-q">
-                <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="req">*</span></span>
+                <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="dgi-fac">(facultatif — aide)</span></span>
                 <label><input type="radio" name="dg_ideal" value="OUI" onchange="dgiReponse()"> Oui</label>
                 <label><input type="radio" name="dg_ideal" value="NON" onchange="dgiReponse()"> Non</label>
               </div>
               <div class="dgi-num" id="dgi-num-wrap" style="display:none">
-                <label for="dg_ideal_num">N° de la DG IDEAL <span class="req">*</span></label>
+                <label for="dg_ideal_num">N° de la DG IDEAL <span class="dgi-fac">(facultatif)</span></label>
                 <div class="dgi-num-row"><input type="text" id="dg_ideal_num" name="dg_ideal_num" placeholder="Cliquez la fiche trouvée, ou collez son n° (ex. SKODA-2114-NS-DXDB)" oninput="dgiNumSaisie(this)" autocomplete="off">
                 <button type="button" class="dgi-fiche-btn" onclick="dgiOuvrirFiche()" title="Ouvre la fiche pédagogique GBS (session GBS ouverte nécessaire)">📄 Ouvrir la fiche</button></div>
               </div>
@@ -1095,27 +1095,27 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js?v=20261217j"></script>
+<script src="js/data.js?v=20261218a"></script>
 <!-- Application -->
-<script src="js/version.js?v=20261217j"></script>
-<script src="js/app.js?v=20261217j"></script>
-<script src="js/gbs.js?v=20261217j"></script>
-<script src="js/elsa-ocr.js?v=20261217j"></script>
-<script src="js/dgi-install.js?v=20261217j"></script>
-<script src="js/dgi.js?v=20261217j"></script>
-<script src="js/gbs-export.js?v=20261217j"></script>
+<script src="js/version.js?v=20261218a"></script>
+<script src="js/app.js?v=20261218a"></script>
+<script src="js/gbs.js?v=20261218a"></script>
+<script src="js/elsa-ocr.js?v=20261218a"></script>
+<script src="js/dgi-install.js?v=20261218a"></script>
+<script src="js/dgi.js?v=20261218a"></script>
+<script src="js/gbs-export.js?v=20261218a"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
-<script src="js/ccr-suivi.js?v=20261217j"></script>
+<script src="js/ccr-suivi.js?v=20261218a"></script>
 <!-- Dépôt chiffré des documents CCR (option B) -->
-<script src="js/ccr-cle.js?v=20261217j"></script>
-<script src="js/ccr-crypto.js?v=20261217j"></script>
-<script src="js/ccr-depot.js?v=20261217j"></script>
-<script src="js/pj-tech.js?v=20261217j"></script>
-<script src="js/dcs-ocr.js?v=20261217j"></script>
-<script src="js/qrcode-gen.js?v=20261217j"></script>
-<script src="js/feuille-a4.js?v=20261217j"></script>
-<script src="js/commentaires.js?v=20261217j"></script>
-<script src="js/tech.js?v=20261217j"></script>
+<script src="js/ccr-cle.js?v=20261218a"></script>
+<script src="js/ccr-crypto.js?v=20261218a"></script>
+<script src="js/ccr-depot.js?v=20261218a"></script>
+<script src="js/pj-tech.js?v=20261218a"></script>
+<script src="js/dcs-ocr.js?v=20261218a"></script>
+<script src="js/qrcode-gen.js?v=20261218a"></script>
+<script src="js/feuille-a4.js?v=20261218a"></script>
+<script src="js/commentaires.js?v=20261218a"></script>
+<script src="js/tech.js?v=20261218a"></script>
 
 <script>
 // ══════════════════════════════════════════════════
