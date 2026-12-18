@@ -332,15 +332,15 @@ function selSite(){
 /* Projet Kulanz_Autho — Realtime Database, plan Spark.
    La clé API n'est pas un secret : elle est publique par nature.
    Ce qui protège la base, ce sont ses règles.
-   NOEUD : « commentaires_tech_test » tant qu'on travaille sur
-   test2. Pour la production, mettre « commentaires_tech ».
+   NOEUD : « commentaires_tech_test » sur /test/ et /test2/,
+   « commentaires_tech » en production (choisi selon l'adresse).
    Le n° d'OR sert de clé : la team garantie retrouve le
    commentaire par l'OR, et un ré-envoi écrase la même fiche.  */
 const FB = {
   enabled: true,
   apiKey: 'AIzaSyDUf2WrUO6Lo4I2Dj9hLcEW70tZMHyx3sw',
   dbUrl:  'https://kulanz-autho-default-rtdb.europe-west1.firebasedatabase.app',
-  noeud:  'commentaires_tech_test'
+  noeud:  /\/test2?\//.test(location.pathname) ? 'commentaires_tech_test' : 'commentaires_tech'
 };
 
 /* ---------- petits utilitaires ------------------------------ */
@@ -844,7 +844,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.7.1', APP_VERSION_DATE = '17/12/2026';
+const APP_VERSION = '2.8', APP_VERSION_DATE = '18/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);

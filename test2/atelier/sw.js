@@ -1,6 +1,7 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-v35';
+const CACHE = 'commentaire-tech-test2-v36';
+const PREFIXE = 'commentaire-tech-test2-';   // test2 et production ont chacun leurs caches
 // outil de lecture du châssis : cache à part, gardé d'une version à l'autre
 const OCR_CACHE = 'ocr-tesseract-5.1.1';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './lib/qrcode.js', '../js/feuille-a4.js', '../js/ccr-cle.js', '../js/ccr-crypto.js', '../js/pj-tech.js'];
@@ -11,7 +12,7 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OCR_CACHE).map(k => caches.delete(k))))
+    .then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== OCR_CACHE && (k.indexOf(PREFIXE) === 0 || /^commentaire-tech-v\d+$/.test(k))).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 

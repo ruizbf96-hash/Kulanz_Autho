@@ -1,0 +1,64 @@
+{
+  "site": "2.8",
+  "app": "2.8",
+  "date": "18/12/2026",
+  "historique": [
+    {
+      "v": "2.8",
+      "date": "18/12/2026",
+      "notes": [
+        "Mise en production : suivi Kulanz / CCR, dépôt chiffré, Commentaires tech, app atelier, vidéos et fiches DG IDEAL",
+        "DG IDEAL : obligatoire dans la feuille Commentaire tech, aide facultative dans Kulanz / CCR",
+        "Nouvelles couleurs : Diagnostic orange ambré, Travaux vert, Contrôle final bleu, badge TPI bleu nuit",
+        "Export GBS actif partout ; dossiers d'archivage V:\\ séparés entre test et production"
+      ]
+    },
+    {
+      "v": "2.7.1",
+      "date": "17/12/2026",
+      "notes": [
+        "App : bouton 🎤 Dicter réparé (démarre au toucher, écrit en direct, toucher à nouveau pour arrêter, messages clairs si le micro est bloqué)"
+      ]
+    },
+    {
+      "v": "2.7",
+      "date": "17/12/2026",
+      "notes": [
+        "Code fabricant déplacé dans la partie Travaux / Réparation (site, app, feuille imprimée)",
+        "Nom des fichiers : « OR 654321 - châssis - Plainte A - Vidéo CàD - date »",
+        "Fiche : « Vidéo réalisée » = OUI dès qu'une vidéo est reçue, bouton ▶ Voir (même après archivage)",
+        "Onglet Commentaires tech : tableau par site (en cours / à archiver), liste plus robuste"
+      ]
+    },
+    {
+      "v": "2.6",
+      "date": "17/12/2026",
+      "notes": [
+        "Vidéo réalisée OUI → code QR : l'app s'ouvre sur la bonne vidéo (OR, plainte, châssis pré-remplis)",
+        "Vidéos plainte client, pièce et CàD : chiffrées, nommées automatiquement (ex. « 654321 Plainte A - Vidéo CàD - 17-12-2026 »), réception affichée en direct",
+        "Fiche DG IDEAL (PDF) jointe au dossier, chiffrée et renommée",
+        "TeamGarantie : pièces jointes dans la fiche, archivage dans V:\\GARANTIE\\Vidéos-Photos\\test2 (un dossier par OR), puis effacement de Firebase",
+        "Note ServiceCam raccourcie"
+      ]
+    },
+    {
+      "v": "2.5",
+      "date": "17/12/2026",
+      "notes": [
+        "Numéro de version visible + mise à jour (ou retour à une version précédente) en un clic",
+        "Plusieurs plaintes client par OR, nommées A, B, C, chacune avec son statut",
+        "Note ServiceCam pour les vidéos longues ou détaillées (nom : N° OR + plainte)",
+        "App : essai de vidéo courte (30 s, sans envoi), bouton Dicter sur tous les champs",
+        "Code fabricant : 3 caractères ; DRT / IOAR aligné ; bandeaux Kulanz masqués côté technicien"
+      ]
+    },
+    {
+      "v": "2.4",
+      "date": "16/12/2026",
+      "notes": [
+        "Commentaire technicien : 3 types de feuille (standard, TPI, action rappel), DRT / IOAR, km",
+        "Modification par partie (site et mobile), suppression avec 2 confirmations"
+      ]
+    }
+  ]
+}

@@ -168,7 +168,7 @@ function voirRetardsCCR() {
 // ═══════════════════════════════════════════════════════════════════
 // DOSSIER PARTAGÉ V:\  (File System Access API — Chrome / Edge)
 // Le « handle » du dossier choisi est mémorisé dans IndexedDB : on ne
-// le choisit qu'une fois par poste.
+// le choisit qu'une fois par poste (un pour le test, un pour la production).
 // ═══════════════════════════════════════════════════════════════════
 var _vRoot = null;
 
@@ -182,7 +182,7 @@ function idb(op, val) {
     req.onsuccess = function () {
       var tx = req.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
       var st = tx.objectStore('kv');
-      var r = (op === 'get') ? st.get('vroot') : st.put(val, 'vroot');
+      var r = (op === 'get') ? st.get(G.test ? 'vroot' : 'vroot_prod') : st.put(val, G.test ? 'vroot' : 'vroot_prod');
       r.onsuccess = function () { resolve(r.result); };
       r.onerror = function () { reject(r.error); };
     };
@@ -205,7 +205,7 @@ function etatAccesV() {
 
 function choisirDossierV() {
   if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour déposer des documents.'); return; }
-  window.showDirectoryPicker({ id: 'gea-ccr', mode: 'readwrite' }).then(function (h) {
+  window.showDirectoryPicker({ id: G.test ? 'gea-ccr' : 'gea-ccr-prod', mode: 'readwrite' }).then(function (h) {
     _vRoot = h;
     return idb('put', h);
   }).then(function () {

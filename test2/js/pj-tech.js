@@ -18,7 +18,10 @@
 
 var PJ_BLOC = 512 * 1024;            // caractères par morceau (texte base64)
 var PJ_MAX_DGI = 10 * 1024 * 1024;   // fiche DG IDEAL : 10 Mo au plus
-var PJ_DOSSIER_LABEL = 'V:\\GARANTIE\\Vidéos-Photos\\test2';
+// test (/test/, /test2/ ou ?test=1) et production : dossiers d'archivage séparés
+var PJ_TEST = /\/test2?\//.test(location.pathname) || /[?&]test=1\b/.test(location.search);
+var PJ_DOSSIER_LABEL = PJ_TEST ? 'V:\\GARANTIE\\Vidéos-Photos\\test2' : 'V:\\GARANTIE\\Vidéos-Photos';
+var PJ_IDB_CLE = PJ_TEST ? 'racine' : 'racine_prod';   // dossier mémorisé sur ce poste
 
 // nom affiché et nom du fichier, selon la pièce jointe
 var PJ_TYPES = {
@@ -184,7 +187,7 @@ function pjIdb(op, val) {
     req.onsuccess = function () {
       var tx = req.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite');
       var st = tx.objectStore('kv');
-      var r = (op === 'get') ? st.get('racine') : st.put(val, 'racine');
+      var r = (op === 'get') ? st.get(PJ_IDB_CLE) : st.put(val, PJ_IDB_CLE);
       r.onsuccess = function () { resolve(r.result); };
       r.onerror = function () { reject(r.error); };
     };
@@ -198,7 +201,7 @@ function pjChargerDossier() {
 function pjChoisirDossier() {
   if (typeof window.showDirectoryPicker !== 'function') { toast('⚠ Utilisez Chrome ou Edge pour archiver.'); return Promise.reject(new Error('fs')); }
   toast('Choisissez le dossier ' + PJ_DOSSIER_LABEL, 4000);
-  return window.showDirectoryPicker({ id: 'gea-videos', mode: 'readwrite' }).then(function (h) {
+  return window.showDirectoryPicker({ id: PJ_TEST ? 'gea-videos' : 'gea-videos-prod', mode: 'readwrite' }).then(function (h) {
     _pjRoot = h; return pjIdb('put', h).then(function () { pjRafraichir(); return h; });
   });
 }

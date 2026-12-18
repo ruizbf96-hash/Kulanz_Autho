@@ -4,12 +4,32 @@
 <meta charset="UTF-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Team Garantie GEA – VW</title>
+<script>
+(function () {
+  // Téléphone en « Version pour ordinateur » : la page est mise en page sur ~980 px et tout devient minuscule.
+  // On la remet à l'échelle de l'écran réel pour garder l'affichage de l'application.
+  function caler() {
+    try {
+      if (!window.matchMedia('(pointer: coarse)').matches) return;
+      var paysage = window.innerWidth > window.innerHeight;
+      var ecran = paysage ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+      if (!ecran || Math.min(screen.width, screen.height) >= 820 || !window.innerWidth) return;
+      var z = window.innerWidth / ecran;
+      document.documentElement.style.zoom = z > 1.3 ? z.toFixed(3) : '';
+    } catch (e) { /* ignoré */ }
+  }
+  caler();
+  document.addEventListener('DOMContentLoaded', caler);
+  window.addEventListener('load', caler);
+  window.addEventListener('resize', caler);
+})();
+</script>
+<title>Team Garantie GEA</title>
 <meta name="description" content="Application de gestion des demandes Garantie Kulanz et CCR – GEA Auto">
 <meta name="theme-color" content="#0E8F9E">
 
 <!-- Styles -->
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=20261218c">
 
 <script>
 /* Anti-flash : masque l'app et n'affiche que le login tant que JS n'a pas démarré */
@@ -28,22 +48,38 @@
 <div id="login-page">
   <div class="lp-wrap">
     <div>
-      <div class="lp-logo">Team Garantie <span>GEA – VW</span></div>
+      <div class="lp-logo">Team Garantie <span>GEA</span></div>
       <div class="lp-sub">Gestion des demandes Garantie</div>
     </div>
 
     <!-- Étape 1 : choix du profil -->
     <div id="lp-step1" style="width:100%">
-      <div class="lp-cards">
-        <div class="lp-card" onclick="showStep2()">
-          <div class="lp-card-icon user">👤</div>
-          <div class="lp-card-title">Usager</div>
-          <div class="lp-card-desc">Créer et suivre vos demandes Kulanz / CCR</div>
+      <div class="lp-cards lp-groupes">
+        <div class="lp-groupe">
+          <div class="lp-groupe-t">🏭 Atelier</div>
+          <div class="lp-card" onclick="showStep2()">
+            <div class="lp-card-icon user">👤</div>
+            <div class="lp-card-title">CCS</div>
+            <div class="lp-card-desc">Création et suivi des demandes Kulanz / CCR</div>
+          </div>
+          <div class="lp-card" onclick="loginTech()">
+            <div class="lp-card-icon tech">🔧</div>
+            <div class="lp-card-title">Technicien</div>
+            <div class="lp-card-desc">Feuille commentaire technicien</div>
+          </div>
         </div>
-        <div class="lp-card" onclick="showLoginTeam()">
-          <div class="lp-card-icon team">🛡️</div>
-          <div class="lp-card-title">TeamGarantie</div>
-          <div class="lp-card-desc">Valider les demandes, accéder à l'historique complet</div>
+        <div class="lp-groupe tg">
+          <div class="lp-groupe-t">🛡️ Garantie</div>
+          <div class="lp-card lp-card-team" onclick="showLoginTeam()">
+            <div class="lp-card-icon team">📋</div>
+            <div class="lp-card-title">TeamGarantie</div>
+            <div class="lp-card-desc">Validation Kulanz / CCR · Commentaires tech · Vidéos</div>
+          </div>
+          <a class="lp-card lp-card-cg" href="https://ruizbf96-hash.github.io/gea-controle-garantie.html/" target="_blank" rel="noopener">
+            <div class="lp-card-icon cg">🔍</div>
+            <div class="lp-card-title">TeamGarantie</div>
+            <div class="lp-card-desc">Contrôle dossiers garantie ↗</div>
+          </a>
         </div>
       </div>
       <div style="text-align:center;margin-top:18px">
@@ -54,6 +90,7 @@
           📖 Guide d'utilisation
         </a>
       </div>
+      <div class="lp-version">TeamGarantieGEA v2.7</div>
     </div>
 
     <!-- Étape 2 : usager (site puis identifiants) -->
@@ -157,11 +194,12 @@
 </div>
 
 <!-- ══ SUCCESS OVERLAY ══ -->
-<div id="success-overlay">
+<div id="success-overlay" onclick="if(event.target===this)fermerSucces()">
   <div class="success-box">
+    <button type="button" class="success-close" onclick="fermerSucces()" title="Fermer">✕</button>
     <div class="success-icon" style="font-size:52px">✅</div>
-    <h2>Demande envoyée !</h2>
-    <p>Votre demande a été transmise à <strong>teamgarantie@geauto.fr</strong></p>
+    <h2 id="success-titre">Demande envoyée !</h2>
+    <p id="success-sous">La TeamGarantie est prévenue automatiquement par e-mail. Vous recevrez la réponse par e-mail.</p>
     <div class="success-details" id="success-details"></div>
     <p style="font-size:11px;color:var(--muted)">Votre demande est enregistrée. Son suivi se fait dans l'onglet « Historique ».</p>
 
@@ -199,33 +237,33 @@
 <!-- ══ HEADER ══ -->
 <header id="main-header">
   <div class="h-top">
-    <div class="h-logo">Team Garantie <span>GEA – VW</span></div>
+    <button type="button" class="h-logo" onclick="retourAccueil()" title="Revenir à l'accueil">Team Garantie <span>GEA</span></button><button type="button" class="h-ver" id="h-ver" onclick="versionInfo()" title="Version du site — nouveautés et mises à jour">v2.7</button>
     <div class="h-right">
-      <a href="tuto.html" target="_blank">📖 Guide</a>
+      <a class="h-cg" id="h-cg" href="https://ruizbf96-hash.github.io/gea-controle-garantie.html/" target="_blank" rel="noopener" style="display:none" title="Ouvrir le site Contrôle garantie">🔍 Contrôle garantie ↗</a>
+      <button type="button" class="h-dgi" id="h-dgi" onclick="dgiInstaller()" title="Bouton DGI : fiches pédagogiques GBS sur cette page">⬇ Installer DGI</button>
       <div class="h-site-label">
-        <span>Site sélectionné</span>
+        <span>Site</span>
         <span id="h-site-name">—</span>
-      </div>
-      <div class="h-db">
-        <div class="h-db-dot" id="db-dot"></div>
-        <span class="h-db-txt">DB</span>
       </div>
       <div class="h-alert" id="h-alert">
         <span class="h-alert-dot"></span>
         <span id="h-alert-txt">En attente</span>
       </div>
       <div class="h-user" id="h-user">
-        <span class="h-role" id="h-role"></span>
-        <button class="btn-logout" onclick="changerMonMdp()" title="Changer mon mot de passe" style="border-color:var(--accent-line);color:var(--accent-d)">
-          🔑 Mot de passe
+        <button type="button" class="h-menu-btn" onclick="toggleMenuHaut(event)" title="Menu">
+          <span class="h-db-dot" id="db-dot" title="Connexion à la base"></span>
+          <span class="h-role" id="h-role"></span>
+          <span class="h-burger">☰</span>
         </button>
-        <button class="btn-logout" id="btn-debloquer" onclick="ouvrirDeblocage()" title="Envoyer un lien de réinitialisation à un utilisateur bloqué" style="display:none;border-color:#F0D5A8;color:#B26A00">
-          🆘 Débloquer un utilisateur
-        </button>
-        <button class="btn-logout" onclick="deconnecter()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          Déconnexion
-        </button>
+        <div class="h-menu" id="h-menu">
+          <a href="https://ruizbf96-hash.github.io/gea-controle-garantie.html/" target="_blank" rel="noopener" id="menu-cg" style="display:none">🔍 Contrôle garantie</a>
+          <a href="tuto.html" target="_blank">📖 Guide d'utilisation</a>
+          <button type="button" onclick="fermerMenuHaut();dgiInstaller()">🔧 Installer le bouton DGI</button>
+          <button type="button" onclick="fermerMenuHaut();changerMonMdp()">🔑 Changer mon mot de passe</button>
+          <button type="button" id="btn-debloquer" onclick="fermerMenuHaut();ouvrirDeblocage()" style="display:none">🆘 Débloquer un utilisateur</button>
+          <div class="h-menu-sep"></div>
+          <button type="button" class="h-menu-out" onclick="fermerMenuHaut();deconnecter()">⏏ Déconnexion</button>
+        </div>
       </div>
     </div>
   </div>
@@ -235,6 +273,50 @@
     ⚠ Mode hors ligne — connexion à la base interrompue. Les données affichées peuvent ne pas être à jour.
     <button onclick="reconnecterFirebase()" style="margin-left:8px;background:#fff;color:#C0392B;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">Réessayer</button>
   </div>
+
+  <!-- Bandeau : mode test (données séparées) -->
+  <div id="test-banner" style="display:none;background:repeating-linear-gradient(45deg,#FFE08A,#FFE08A 12px,#FFD54F 12px,#FFD54F 24px);color:#5D4300;text-align:center;padding:8px 14px;font-size:13px;font-weight:700">
+    🧪 MODE TEST — les demandes créées ici sont séparées des vraies demandes. Les e-mails commencent par [TEST].
+  </div>
+
+  <!-- Onglets -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
+    <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
+    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique <span id="tab-histo-cnt"></span></button>
+    <button class="nav-tab" id="tab-commentaires" onclick="showPage('commentaires',this)" style="display:none">🔧 Commentaires tech <span id="tab-commentaires-cnt"></span></button>
+    <button class="nav-tab" id="tab-tech" onclick="showPage('tech',this)" style="display:none">🔧 Commentaire technicien</button>
+    <!-- Recherche et filtres : fixes, à droite des onglets -->
+    <div class="histo-filters nav-filtres" id="nav-filtres">
+      <input type="text" id="f-search" oninput="filtreListe()" placeholder="🔍 Châssis, OR, conseiller…"
+        style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
+      <select id="f-stat-sel" onchange="filtreListe()">
+        <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
+      </select>
+      <span id="f-suivi-box" style="display:none;gap:10px;align-items:center;font-size:12.5px">
+        <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-retard" onchange="majFiltresSuivi()"> ⏰ En retard</label>
+        <label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="f-moi" onchange="majFiltresSuivi()"> 👤 Mes demandes</label>
+      </span>
+      <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
+      <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
+    </div>
+  </div>
+
+  <!-- Barre de la liste (Demandes / Historique) : fixe, sous les onglets -->
+  <div class="barre-liste" id="barre-liste" style="display:none">
+    <div class="histo-head">
+    <div class="histo-title" id="histo-title">Historique des demandes</div>
+  </div>
+  </div>
+
+  <!-- Partie repliable : se replie en douceur au défilement (le haut et les onglets restent fixes) -->
+  <div class="h-collapse" id="h-collapse">
+
+  <!-- Bandeau : demandes CCR sans mise à jour (TeamGarantie) -->
+  <div id="ccr-alert-banner" style="display:none;background:#FDF3E4;color:#7A4A00;border-bottom:1px solid #F0D5A8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
+
+  <!-- Bandeau : documents chiffrés à archiver sur V:\ (TeamGarantie) -->
+  <div id="ccr-archive-banner" style="display:none;background:#EAF1FB;color:#1F3F73;border-bottom:1px solid #B8CCE8;text-align:center;padding:9px 14px;font-size:13px;line-height:1.4"></div>
 
   <!-- Bandeau : documentation requise (côté usager) -->
   <div id="doc-required-banner" class="doc-banner" style="display:none"></div>
@@ -259,24 +341,17 @@
     <div class="dash-grid" id="dash-grid"></div>
   </div>
 
-  <!-- Onglets -->
-  <div class="nav-tabs">
-    <button class="nav-tab active" id="tab-form" onclick="showPage('form',this)">📝 Formulaire</button>
-    <button class="nav-tab" id="tab-demandes" onclick="showPage('demandes',this)" style="display:none">📥 Demandes <span id="tab-demandes-cnt"></span></button>
-    <button class="nav-tab" id="tab-histo" onclick="showPage('histo',this)" style="display:none">📋 Historique</button>
-  </div>
-
   <!-- Type de demande -->
   <div class="type-bar" id="type-bar">
     <div class="type-toggle">
       <button class="t-btn active" id="btn-k" onclick="setType('K')">Demande KULANZ</button>
+      <button id="btn-copy-kulanz" onclick="copyKulanz()" title="Reprend châssis, OR, km, plainte, codes… de la demande Kulanz dans une demande CCR">
+        Copier vers une demande CCR <span class="cp-fleche">➜</span>
+      </button>
       <button class="t-btn" id="btn-c" onclick="setType('C')">Demande CCR</button>
     </div>
-    <button id="btn-copy-kulanz" onclick="copyKulanz()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-      Copier les données depuis Kulanz
-    </button>
   </div>
+  </div><!-- /h-collapse -->
 </header>
 
 <!-- ══ PAGE FORMULAIRE ══ -->
@@ -288,7 +363,7 @@
 
     <!-- Section 1 : véhicule -->
     <div class="f-section">
-      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div></div>
+      <div class="f-head"><div class="f-num">1</div><div class="f-title">Identification du véhicule</div><button type="button" class="dcs-btn" onclick="ouvrirDCS()" title="Lire une capture de l'écran OR de DCS Net">📸 Remplir depuis DCS Net</button></div>
       <div class="f-body">
         <div class="grid2">
           <div class="field ac-wrap">
@@ -309,6 +384,10 @@
           <div class="field">
             <label>Date de l'OR <span class="req">*</span></label>
             <input type="date" name="date_or" oninput="saveDraft()">
+          </div>
+          <div class="field">
+            <label>Date de mise en circulation <span class="opt">(âge du véhicule — outil GBS)</span></label>
+            <input type="date" name="date_mec" oninput="saveDraft()">
           </div>
           <div class="field" id="site-field" style="display:none">
             <label>Site</label>
@@ -510,6 +589,32 @@
             <input type="text" name="ref_piece" placeholder="Ex : 8V0 123 456 A" oninput="saveDraft()">
           </div>
 
+          <!-- Fiche DGI (GBS) : apparaît dès que le code dommage est connu -->
+          <div class="dgi-box" id="dgi-box" style="display:none">
+            <div class="dgi-txt">
+              <div><strong>DG IDEAL</strong> — <span id="dgi-titre"></span></div>
+              <div class="dgi-etapes">
+                <button type="button" class="dgi-btn dgi-btn-cap" onclick="ouvrirElsaCapture()">📸 ① Capture ElsaPro</button>
+                <span class="dgi-veh-lu" id="dgi-veh-lu">Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l'écran.</span>
+                <button type="button" class="dgi-btn" id="dgi-chercher" onclick="dgiChercher()">🔎 ② Chercher la DG IDEAL</button>
+              </div>
+              <div class="dgi-script" id="dgi-script"></div>
+              <div class="dgi-q">
+                <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="dgi-fac">(facultatif — simple aide : la demande peut être envoyée sans répondre)</span></span>
+                <label><input type="radio" name="dg_ideal" value="OUI" onchange="dgiReponse()"> Oui</label>
+                <label><input type="radio" name="dg_ideal" value="NON" onchange="dgiReponse()"> Non</label>
+              </div>
+              <div class="dgi-num" id="dgi-num-wrap" style="display:none">
+                <label for="dg_ideal_num">N° de la DG IDEAL <span class="dgi-fac">(facultatif)</span></label>
+                <div class="dgi-num-row"><input type="text" id="dg_ideal_num" name="dg_ideal_num" placeholder="Cliquez la fiche trouvée, ou collez son n° (ex. SKODA-2114-NS-DXDB)" oninput="dgiNumSaisie(this)" autocomplete="off">
+                <button type="button" class="dgi-fiche-btn" onclick="dgiOuvrirFiche()" title="Ouvre la fiche pédagogique GBS (session GBS ouverte nécessaire)">📄 Ouvrir la fiche</button></div>
+              </div>
+            </div>
+            <div class="dgi-btns"><button type="button" class="dgi-btn dgi-btn3" id="dgi-elsa-btn" onclick="ouvrirElsaDGI()">🔧 Ouvrir ElsaPro</button>
+              <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiRegler()">⚙ Adresse ElsaPro</a>
+              <a href="#" class="dgi-regl" onclick="event.preventDefault();dgiInstaller()">📘 Guide d'installation DGI</a></div>
+          </div>
+
         </div>
       </div>
     </div>
@@ -528,6 +633,7 @@
       <div class="f-head"><div class="f-num">3</div><div class="f-title">Prérequis CCR</div></div>
       <div class="f-body">
         <div class="info-box">Une demande <strong>KULANZ</strong> doit avoir été effectuée avant toute demande CCR.</div>
+        <div id="ccr-kulanz-resume" class="gbs-resume"></div>
         <div class="field"><label>Demande KULANZ effectuée ?</label>
           <div class="radio-g"><label class="r-item"><input type="radio" name="kulanz_done" value="OUI"> Oui – joindre la KULANZ</label><label class="r-item"><input type="radio" name="kulanz_done" value="NON"> Non – effectuer d'abord</label></div>
         </div>
@@ -536,8 +642,9 @@
 
     <!-- Section 4 CCR — pièces -->
     <div class="f-section c-section" style="display:none">
-      <div class="f-head"><div class="f-num">4</div><div class="f-title">Pièces à fournir</div></div>
+      <div class="f-head"><div class="f-num">4</div><div class="f-title" id="ccr-p4-titre">Pièces à fournir</div></div>
       <div class="f-body">
+        <div class="ccr-p4-old">
         <div class="chk-list">
           <label class="chk-item"><input type="checkbox" name="pieces[]" value="Devis"><span class="chk-item-txt"><strong>Devis</strong> – sans forfait, sans diagnostic</span></label>
         </div>
@@ -566,6 +673,7 @@
         </div>
 
         <div class="divider" style="margin:14px 0"></div>
+        </div>
 
         <!-- IQ n° : 9 chiffres obligatoire -->
         <div class="field">
@@ -574,11 +682,32 @@
           <span class="hint" id="iq-hint">0 / 9 chiffres</span>
         </div>
 
+        <div class="ccr-p4-old">
         <div class="divider" style="margin:14px 0"></div>
 
         <div class="chk-list">
           <label class="chk-item"><input type="checkbox" name="pieces[]" value="Feuille Commentaire Technicien"><span class="chk-item-txt"><strong>Feuille Commentaire Technicien</strong> avec diagnostic</span></label>
         </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section CCR — documents justificatifs (dépôt chiffré, option B) -->
+    <div class="f-section c-section" id="ccr-depot-section" style="display:none">
+      <div class="f-head"><div class="f-num">📎</div><div class="f-title">Documents justificatifs</div></div>
+      <div class="f-body">
+        <div id="ccr-depot-on" style="display:none">
+          <div class="info-box" style="background:#EAF1FB;border:1px solid #B8CCE8;color:#2C5AA0">
+            🔒 Les fichiers sont <strong>chiffrés sur votre poste</strong> avant l'envoi : seule la TeamGarantie peut les ouvrir.
+            Le PDF de la demande est ajouté automatiquement.
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin:10px 0 6px">Chaque fichier est <strong>renommé automatiquement</strong> : <code>KVPS-type-châssis</code> (ex. <code>02154-Devis-WVWZZZ…</code>).</div>
+          <div id="ccr-zones"></div>
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:6px">
+            <span id="ccr-zones-total"></span><span>Max 10 Mo par fichier, 40 Mo au total — les photos sont réduites automatiquement</span>
+          </div>
+        </div>
+        <div id="ccr-depot-off" class="info-box">Après l'envoi de la demande, transmettez vos documents à la TeamGarantie par e-mail (un mail pré-rempli vous sera proposé).</div>
       </div>
     </div>
 
@@ -651,26 +780,34 @@
 </div>
 
 <!-- ══ PAGE HISTORIQUE ══ -->
+<div id="page-tech" class="page"></div>
+
+<div id="page-commentaires" class="page">
+  <div class="ct-bar">
+    <span class="ct-site-w"></span>
+    <input type="text" id="ct-search" oninput="filtreCommentaires()"
+      placeholder="🔍 N° OR, châssis, technicien, code fabricant…">
+    <span class="ct-info">Commentaires renseignés par les techniciens depuis l'application atelier.</span>
+  </div>
+  <div class="ct-th">
+    <div>N° OR</div><div>Véhicule et technicien</div><div>Réclamation client</div><div>Cause retenue</div><div>Reçu le</div>
+  </div>
+  <div id="ct-liste"></div>
+</div>
+
+<div id="ct-modal" class="ct-modal">
+  <div class="ct-modal-in">
+    <div class="ct-modal-h">
+      <b id="ct-modal-titre"></b>
+      <button class="btn-std" onclick="imprimerCommentaire()">🖨 Imprimer la feuille</button>
+      <button class="btn-vider" onclick="fermerCommentaire()">✕ Fermer</button>
+    </div>
+    <div class="ct-modal-corps" id="ct-modal-corps"></div>
+  </div>
+</div>
+
 <div id="page-histo" class="page">
   <div class="histo-wrap">
-    <div class="histo-head">
-      <div class="histo-title" id="histo-title">Historique des demandes</div>
-      <div class="histo-filters">
-        <input type="text" id="f-search" oninput="renderHisto()" placeholder="🔍 Châssis, OR, conseiller…"
-          style="padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;min-width:200px">
-        <select id="f-stat-sel" onchange="renderHisto()">
-          <option value="">Tous statuts</option><option>En attente</option><option>Traitée</option><option>Traitée sans participation</option><option>Complément requis</option>
-        </select>
-        <button class="btn-vider" id="btn-export-csv" onclick="exportHistoCSV()" style="display:none;background:var(--accent);color:#fff">⬇ CSV</button>
-        <button class="btn-vider" id="btn-vider-histo" onclick="viderHistorique()" style="display:none">🗑 Vider</button>
-      </div>
-    </div>
-    <div class="histo-subtabs" style="display:flex;gap:8px;margin-bottom:14px">
-      <button type="button" id="htab-kulanz" class="htab active" onclick="setHistoType('Kulanz')"
-        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--accent);color:#fff;font-weight:700;cursor:pointer">🔧 Kulanz <span id="htab-kulanz-cnt"></span></button>
-      <button type="button" id="htab-ccr" class="htab" onclick="setHistoType('CCR')"
-        style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-weight:700;cursor:pointer">📋 CCR <span id="htab-ccr-cnt"></span></button>
-    </div>
     <div class="stats-grid">
       <div class="stat-card"><div class="stat-n gold" id="s-total">0</div><div class="stat-l">Total</div></div>
       <div class="stat-card"><div class="stat-n orange" id="s-wait">0</div><div class="stat-l">En attente</div></div>
@@ -683,7 +820,6 @@
           <thead><tr>
             <th onclick="sortHisto('date')" style="cursor:pointer" title="Trier">Date <span id="sort-date"></span></th>
             <th onclick="sortHisto('site')" style="cursor:pointer" title="Trier">Site <span id="sort-site"></span></th>
-            <th>Type</th>
             <th onclick="sortHisto('or')" style="cursor:pointer" title="Trier">N° OR <span id="sort-or"></span></th>
             <th>Châssis</th>
             <th>Code dom.</th>
@@ -722,6 +858,13 @@
         <div class="sp-info"><div class="sp-info-l">Date</div><div class="sp-info-v" id="sp-date">—</div></div>
       </div>
     </div>
+    <!-- Suivi CCR : référence, documents sur V:\, historique -->
+    <div class="sp-sec" id="sp-suivi-sec" style="display:none">
+      <div class="sp-sec-title">Documents <span style="float:right;font-family:monospace;color:var(--accent-d,#0A7280)" id="sp-ref"></span></div>
+      <div id="sp-docs-box"></div>
+      <div class="sp-sec-title" style="margin-top:14px">Historique</div>
+      <div id="sp-histo-list" class="sp-histo"></div>
+    </div>
     <div class="sp-sec" id="sp-kulanz-sec" style="display:none">
       <div class="sp-sec-title">Vérifications KULANZ</div>
       <div id="sp-kulanz-list" style="font-size:12px;line-height:1.7"></div>
@@ -730,6 +873,16 @@
       <div class="sp-sec-title">Statut</div>
       <div class="field">
         <label>Nouveau statut</label>
+        <!-- Décision rapide (CCR) -->
+        <div id="sp-actions-ccr" style="display:none;margin-bottom:10px">
+          <div class="sp-actions">
+            <button type="button" data-st="Documentation reçue" onclick="choisirStatutRapide('Documentation reçue')">📄 Docs reçus</button>
+            <button type="button" data-st="Validée CCR" class="ok" onclick="choisirStatutRapide('Validée CCR')">✅ Validée CCR</button>
+            <button type="button" data-st="Traité sans participation" class="no" onclick="choisirStatutRapide('Traité sans participation')">❌ Sans participation</button>
+            <button type="button" data-st="Complément requis" class="comp" onclick="choisirStatutRapide('Complément requis')">🔄 Complément</button>
+          </div>
+          <div id="sp-actions-aide" class="sp-actions-aide" style="display:none"></div>
+        </div>
         <select class="sp-statut" id="sp-statut" onchange="onStatutChange()"></select>
         <!-- Bouton étape suivante (workflow CCR) -->
         <button type="button" id="sp-next-step" onclick="etapeSuivanteCCR()" style="display:none;width:100%;margin-top:10px;padding:9px;background:var(--accent-d,#0A7280);color:#fff;border:none;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer">➡️ Passer à l'étape suivante</button>
@@ -752,6 +905,10 @@
     </div>
     <div class="sp-sec" id="sp-commerce" style="display:none">
       <div class="sp-sec-title">Commerce de détail</div>
+      <div class="field" id="c-accord-wrap" style="display:none;margin-bottom:10px">
+        <label>N° d'accord CCR <span class="opt">(optionnel)</span></label>
+        <input type="text" id="c-accord" placeholder="Ex : numéro / référence de l'accord constructeur">
+      </div>
       <table class="commerce-table">
         <thead><tr><th>Poste</th><th>Prise en charge %</th></tr></thead>
         <tbody>
@@ -814,6 +971,93 @@
   </div>
 </div>
 
+<!-- Ajout de documents à une demande CCR existante (dépôt chiffré) -->
+<div id="ajout-modal">
+  <div class="vm-box" style="max-width:620px;width:100%;max-height:92vh;overflow:auto">
+    <div class="vm-title">📎 Ajouter des documents</div>
+    <div class="vm-sub" id="ajout-titre" style="font-family:monospace"></div>
+    <div id="ajout-cmt" style="font-size:12.5px;margin:6px 0 10px"></div>
+    <div id="ajout-zones"></div>
+    <div id="ajout-zones-total" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div>
+    <div id="ajout-progress" style="margin-top:10px"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerAjout()">Fermer</button>
+      <button class="vm-btn-confirm" id="ajout-ok" onclick="validerAjout()" style="background:#2C5AA0">🔒 Chiffrer et envoyer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remplir depuis une capture DCS Net (lecture dans le navigateur) -->
+<div id="dcs-modal">
+  <div class="vm-box" style="max-width:680px;width:100%;max-height:92vh;overflow:auto;text-align:left">
+    <div class="vm-title">📸 Remplir depuis DCS Net</div>
+    <div class="vm-sub">Ouvrez l'OR dans DCS Net (écran avec N°OR, VIN, interventions), puis capturez-le.<br>
+      🔒 La capture est lue <strong>dans votre navigateur</strong> : rien n'est envoyé sur Internet. Le nom, l'adresse et le téléphone du client ne sont pas repris.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
+      <button type="button" class="dcs-cap" onclick="dcsCapturer()">🖥 Capturer la fenêtre DCS Net</button>
+    </div>
+    <label class="dcs-zone" id="dcs-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');dcsAjouterFichiers(event.dataTransfer.files)">
+      <input type="file" accept="image/*" multiple style="display:none" onchange="dcsAjouterFichiers(this.files);this.value=''">
+      <span id="dcs-zone-txt"></span>
+    </label>
+    <div id="dcs-galerie" class="dcs-galerie"></div>
+    <div id="dcs-etat" class="dcs-etat"></div>
+    <div id="dcs-resultat"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerDCS()">Fermer</button>
+      <button class="vm-btn-confirm" id="dcs-appliquer" onclick="dcsAppliquer()" style="display:none">✔ Remplir le formulaire</button>
+    </div>
+  </div>
+</div>
+
+<!-- Capture ElsaPro → véhicule pour la recherche DG IDEAL (lecture dans le navigateur) -->
+<div id="elsa-modal" class="dcs-like">
+  <div class="vm-box" style="max-width:680px;width:100%;max-height:92vh;overflow:auto;text-align:left">
+    <div class="vm-title">📸 Capture ElsaPro — véhicule</div>
+    <div class="vm-sub">Dans ElsaPro, faites la <strong>sélection du véhicule</strong> (l'en-tête affiche châssis, modèle, moteur et boîte), puis capturez l'écran : choisissez l'onglet (ou la fenêtre) ElsaPro, vous restez sur cette page.<br>
+      🔒 La capture est lue <strong>dans votre navigateur</strong> : rien n'est envoyé sur Internet. Le nom du client et l'immatriculation ne sont pas repris.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px">
+      <button type="button" class="dcs-cap" onclick="elsaCapturer()">🖥 Capturer l'onglet ElsaPro</button>
+    </div>
+    <label class="dcs-zone" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');elsaAjouterFichiers(event.dataTransfer.files)">
+      <input type="file" accept="image/*" style="display:none" onchange="elsaAjouterFichiers(this.files);this.value=''">
+      <span id="elsa-zone-txt"></span>
+    </label>
+    <div id="elsa-galerie" class="dcs-galerie"></div>
+    <div id="elsa-etat" class="dcs-etat"></div>
+    <div id="elsa-resultat"></div>
+    <div class="vm-btns" style="margin-top:14px">
+      <button class="vm-btn-cancel" onclick="fermerElsaCapture()">Fermer</button>
+      <button class="vm-btn-confirm" id="elsa-appliquer" onclick="elsaAppliquer()" style="display:none">✔ Utiliser pour la recherche DG IDEAL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Déverrouillage de la clé privée CCR (TeamGarantie) -->
+<div id="cle-modal">
+  <div class="vm-box">
+    <div class="vm-icon">🔑</div>
+    <div class="vm-title">Déverrouiller les documents CCR</div>
+    <div class="vm-step active">
+      <div class="vm-sub">Les documents des usagers sont chiffrés. Pour les lire, il faut la <strong>clé privée</strong> TeamGarantie (fichier <code>cle-privee-ccr.json</code> sur V:\) et sa <strong>phrase secrète</strong>. La clé reste en mémoire jusqu'à la fermeture de l'onglet.</div>
+      <div id="cle-source" style="font-size:12.5px;margin:8px 0"></div>
+      <div class="field">
+        <label>Fichier de clé</label>
+        <input type="file" id="cle-fichier" accept=".json,application/json" onchange="lireFichierCle(this)">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Phrase secrète <span class="req">*</span></label>
+        <input type="password" id="cle-phrase" autocomplete="off" onkeydown="if(event.key==='Enter')validerCle()">
+        <div class="vm-pwd-err" id="cle-err"></div>
+      </div>
+      <div class="vm-btns" style="margin-top:14px">
+        <button class="vm-btn-cancel" onclick="fermerModalCle()">Annuler</button>
+        <button class="vm-btn-confirm" id="cle-ok" onclick="validerCle()" style="background:#2C5AA0">🔓 Déverrouiller</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="vider-modal">
   <div class="vm-box">
     <div class="vm-icon">🗑️</div>
@@ -851,9 +1095,27 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <!-- Données (codes dommage, avarie) -->
-<script src="js/data.js"></script>
+<script src="js/data.js?v=20261218c"></script>
 <!-- Application -->
-<script src="js/app.js"></script>
+<script src="js/version.js?v=20261218c"></script>
+<script src="js/app.js?v=20261218c"></script>
+<script src="js/gbs.js?v=20261218c"></script>
+<script src="js/elsa-ocr.js?v=20261218c"></script>
+<script src="js/dgi-install.js?v=20261218c"></script>
+<script src="js/dgi.js?v=20261218c"></script>
+<script src="js/gbs-export.js?v=20261218c"></script>
+<!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
+<script src="js/ccr-suivi.js?v=20261218c"></script>
+<!-- Dépôt chiffré des documents CCR (option B) -->
+<script src="js/ccr-cle.js?v=20261218c"></script>
+<script src="js/ccr-crypto.js?v=20261218c"></script>
+<script src="js/ccr-depot.js?v=20261218c"></script>
+<script src="js/pj-tech.js?v=20261218c"></script>
+<script src="js/dcs-ocr.js?v=20261218c"></script>
+<script src="js/qrcode-gen.js?v=20261218c"></script>
+<script src="js/feuille-a4.js?v=20261218c"></script>
+<script src="js/commentaires.js?v=20261218c"></script>
+<script src="js/tech.js?v=20261218c"></script>
 
 <script>
 // ══════════════════════════════════════════════════

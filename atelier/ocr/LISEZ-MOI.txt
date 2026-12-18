@@ -1,0 +1,5 @@
+Outil de lecture du n° de châssis (OCR), hébergé avec l'app pour fonctionner hors ligne.
+- tesseract.min.js, worker.min.js : tesseract.js 5.1.1 (licence Apache 2.0, voir LICENCE-tesseract.js.txt)
+- tesseract-core-*-lstm.wasm.js : tesseract.js-core 5.1.1 (licence Apache 2.0)
+- eng.traineddata.gz : tessdata « 4.0.0_best_int », anglais (licence Apache 2.0)
+Le téléphone n'en télécharge qu'une partie (environ 7 Mo) la première fois que l'app s'ouvre avec du réseau.
