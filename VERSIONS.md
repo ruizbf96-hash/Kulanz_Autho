@@ -9,6 +9,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.8.7   | 18/12/2026 | `31eefe7` | `e2938d8` | Brouillon Commentaire tech enregistré automatiquement ; fenêtre clé au-dessus de la fiche ; archives vidéos par n° d'OR ; couleurs Kulanz / CCR vs Commentaires tech (2.8.6 incluse) |
 | 2.8.5   | 18/12/2026 | `d39db82` | `4039281` | « Remplir depuis DCS Net » indiqué comme facultatif (bouton, fenêtre, guide, fiche CCS) |
 | 2.8.4   | 18/12/2026 | `50f5fc2` | `e10ca38` | « outil GBS 1971 » renommé « outil d'aide à la décision » (formulaire CCS, guide, fiche CCS) |
 | 2.8.3   | 18/12/2026 | `50aee4a` | `e318af4` | Lecture DCS Net : plainte client = libellé de l'intervention (icônes OR / FAC), complété par le texte du tableau |
