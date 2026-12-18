@@ -1,8 +1,16 @@
 {
-  "site": "2.8.5",
+  "site": "2.8.6",
   "app": "2.8",
   "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8.6",
+      "date": "18/12/2026",
+      "notes": [
+        "Commentaire tech : le brouillon s'enregistre tout seul après chaque saisie (dès que le n° d'OR est rempli), message d'alerte si la mémoire du navigateur est pleine",
+        "Fenêtre « Déverrouiller la clé » affichée au-dessus de la fiche Commentaire tech"
+      ]
+    },
     {
       "v": "2.8.5",
       "date": "18/12/2026",
