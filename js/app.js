@@ -1614,7 +1614,7 @@ function envoyerFormulaire(confirme) {
     corps += 'Rubrique: ' + (ge('rub-val')?ge('rub-val').value:'') + '\n';
     corps += 'Designation piece: ' + (ge('desig-val')?ge('desig-val').value:'') + '\n';
     corps += 'Code dommage: ' + (ge('dom-val')?ge('dom-val').value:'') + '\n';
-    if (typeof dgiActif === 'function' && dgiActif()) corps += 'DG IDEAL: ' + (dgiValeur().dg_ideal === 'OUI' ? 'OUI - ' + dgiValeur().dg_ideal_num : 'NON') + '\n';
+    if (typeof dgiActif === 'function' && dgiActif() && dgiValeur().dg_ideal) corps += 'DG IDEAL: ' + (dgiValeur().dg_ideal === 'OUI' ? 'OUI - ' + dgiValeur().dg_ideal_num : 'NON') + '\n';
     corps += 'Code avarie: ' + (ge('ava-val')?ge('ava-val').value:'') + '\n';
     corps += 'Emplacement: ' + (gv('emplacement')||'') + '\n\n';
     corps += 'PIECES A FOURNIR:\n';

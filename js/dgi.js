@@ -4,7 +4,7 @@
 //
 // Dès que le code dommage est connu :
 //   ① bouton « Ouvrir ElsaPro » (châssis copié) ; ② recherche avec le bouton DGI
-//   d'ElsaPro ; ③ question obligatoire « DG IDEAL : Oui / Non » et, si Oui,
+//   d'ElsaPro ; ③ question facultative (aide) « DG IDEAL : Oui / Non » et, si Oui,
 //   le n° de la DG IDEAL (collé depuis DGI).
 // La réponse est enregistrée avec la demande (Kulanz et CCR), mise dans les e-mails
 // et le récapitulatif, affichée dans le panneau TeamGarantie, et notée dans le
@@ -218,32 +218,14 @@ setInterval(function () {
   var _collect = collectData;
   collectData = function () {
     var d = _collect.apply(this, arguments);
-    if (dgiActif()) {
+    if (dgiActif() && dgiValeur().dg_ideal) {   // pas de ligne vide si la question n'a pas été répondue
       var t = dgiTexte(dgiValeur()), i = -1;
       d.fields.forEach(function (f, k) { if (f.l === 'Code dommage') i = k; });
       d.fields.splice(i + 1, 0, { l: 'DG IDEAL', v: t });
     }
     return d;
   };
-  // Contrôle avant l'envoi : réponse obligatoire (et n° si Oui)
-  var _envoyer = envoyerFormulaire;
-  envoyerFormulaire = function (confirme) {
-    if (dgiActif()) {
-      var v = dgiValeur();
-      if (!v.dg_ideal) {
-        var q = document.querySelector('.dgi-q'); if (q) q.classList.add('field-error');
-        alert('⚠ DG IDEAL : indiquez si une DG IDEAL existe pour ce dommage (Oui / Non).\n\n① Capture ElsaPro (sélection du véhicule) → ② Chercher la DG IDEAL → ③ répondez.');
-        try { ge('dgi-box').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignoré */ }
-        return;
-      }
-      if (v.dg_ideal === 'OUI' && !v.dg_ideal_num) {
-        var n = ge('dg_ideal_num'); if (n) { n.classList.add('field-error'); n.focus(); }
-        alert('⚠ DG IDEAL : collez le n° de la DG IDEAL trouvée.');
-        return;
-      }
-    }
-    return _envoyer.apply(this, arguments);
-  };
+  // DG IDEAL : simple aide, la réponse n'est pas obligatoire pour envoyer la demande
   // Nouvelle demande : on efface la réponse
   if (typeof nouvelleDemande === 'function') {
     var _nv = nouvelleDemande;
