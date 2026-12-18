@@ -1,8 +1,18 @@
 {
-  "site": "2.7",
-  "app": "2.7.1",
-  "date": "17/12/2026",
+  "site": "2.8",
+  "app": "2.8",
+  "date": "18/12/2026",
   "historique": [
+    {
+      "v": "2.8",
+      "date": "18/12/2026",
+      "notes": [
+        "Mise en production : suivi Kulanz / CCR, dépôt chiffré, Commentaires tech, app atelier, vidéos et fiches DG IDEAL",
+        "DG IDEAL : obligatoire dans la feuille Commentaire tech, aide facultative dans Kulanz / CCR",
+        "Nouvelles couleurs : Diagnostic orange ambré, Travaux vert, Contrôle final bleu, badge TPI bleu nuit",
+        "Export GBS actif partout ; dossiers d'archivage V:\\ séparés entre test et production"
+      ]
+    },
     {
       "v": "2.7.1",
       "date": "17/12/2026",
