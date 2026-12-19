@@ -859,7 +859,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.9.1', APP_VERSION_DATE = '18/12/2026';
+const APP_VERSION = '2.9.2', APP_VERSION_DATE = '18/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2000,19 +2000,43 @@ const plTxt = d => (+d.plainteN || 1) > 1 || loadAll().some(x => x.id !== d.id &
 /* Connexion anonyme : le technicien n'a pas de compte, mais
    l'application en obtient un jeton. La base peut ainsi refuser
    toute écriture venant d'ailleurs, sans imposer de mot de passe. */
-let _jeton = null, _jetonFin = 0;
+/* Jeton Firebase anonyme.
+   - un seul compte anonyme par téléphone : il est renouvelé (refresh token gardé sur le téléphone)
+     au lieu d'en créer un nouveau à chaque ouverture de l'app ;
+   - une seule demande à la fois (plusieurs lectures en parallèle partagent la même demande).
+   Avant : une recherche de dossier créait jusqu'à 12 comptes d'un coup → Firebase bloquait
+   l'adresse IP de l'atelier (TOO_MANY_ATTEMPTS) et l'app affichait « aucun dossier ». */
+let _jeton = null, _jetonFin = 0, _jetonP = null;
+const LSJETON = 'gea_atelier_jeton';
 async function jetonAnonyme(){
   if (_jeton && Date.now() < _jetonFin - 60000) return _jeton;
-  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB.apiKey, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ returnSecureToken: true })
-  });
-  if (!r.ok) throw new Error('auth ' + r.status);
-  const j = await r.json();
-  _jeton = j.idToken;
-  _jetonFin = Date.now() + (parseInt(j.expiresIn, 10) || 3600) * 1000;
-  return _jeton;
+  if (_jetonP) return _jetonP;
+  _jetonP = (async () => {
+    let s = null; try { s = JSON.parse(localStorage.getItem(LSJETON) || 'null'); } catch(e){}
+    let j = null;
+    if (s && s.r) {
+      const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + FB.apiKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(s.r)
+      }).catch(() => null);
+      if (r && r.ok) { const k = await r.json(); if (k.id_token) j = { idToken: k.id_token, refreshToken: k.refresh_token, expiresIn: k.expires_in }; }
+    }
+    if (!j) {
+      const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=' + FB.apiKey, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ returnSecureToken: true })
+      });
+      if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch(e){} throw new Error('connexion ' + r.status + (m ? ' ' + m : '')); }
+      j = await r.json();
+    }
+    _jeton = j.idToken;
+    _jetonFin = Date.now() + (parseInt(j.expiresIn, 10) || 3600) * 1000;
+    if (j.refreshToken) { try { localStorage.setItem(LSJETON, JSON.stringify({ r: j.refreshToken })); } catch(e){} }
+    return _jeton;
+  })();
+  try { return await _jetonP; } finally { _jetonP = null; }
 }
 
 async function pushRTDB(doc){
@@ -2161,10 +2185,21 @@ async function lireDossier(or, pl){
   return r.json();
 }
 /* toutes les plaintes enregistrées pour un OR → [{ n, doc }] */
+/* une seule requête : les clés « OR » et « OR_P2 », « OR_P3 »… (les erreurs remontent) */
 async function lirePlaintes(or){
-  const l = await Promise.all(Array.from({ length: PL_MAX }, (_, i) => i + 1).map(n =>
-    lireDossier(or, n).then(doc => doc ? { n, doc } : null).catch(() => null)));
-  return l.filter(Boolean);
+  const k = cleOR(or); if (!k) return [];
+  const t = await jetonAnonyme();
+  const q = 'orderBy=' + encodeURIComponent('"$key"') + '&startAt=' + encodeURIComponent(JSON.stringify(k))
+          + '&endAt=' + encodeURIComponent(JSON.stringify(k + '_P\uf8ff'));
+  const r = await fetch(`${FB.dbUrl}/${FB.noeud}.json?${q}&auth=${t}`);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const o = (await r.json()) || {};
+  return Object.keys(o).map(c => {
+    if (!o[c] || typeof o[c] !== 'object') return null;
+    if (c === k) return { n: 1, doc: o[c] };
+    const m = c.slice(k.length).match(/^_P(\d+)$/);
+    return c.indexOf(k) === 0 && m ? { n: +m[1], doc: o[c] } : null;
+  }).filter(Boolean);
 }
 function versLocal(doc){
   const all = loadAll(), N = +doc.plainteN || 1;
@@ -2204,7 +2239,11 @@ async function reprendre(or, n, pl){
     if (!l.length) { toast('Aucun dossier enregistré pour l\'OR ' + or + '. Vérifiez le numéro.', 4500); return; }
     if (l.length === 1) { ouvrirPartie(versLocal(Object.assign({ plainteN: l[0].n }, l[0].doc)), n); return; }
     choisirPlainte(or, l.map(x => ({ n: x.n, doc: Object.assign({ plainteN: x.n }, x.doc) })), n);
-  } catch(e){ toast('Dossier introuvable pour le moment (réseau ou droits).', 4500); }
+  } catch(e){
+    const m = String((e && e.message) || e);
+    toast(/TOO_MANY|connexion/i.test(m) ? '⚠ Connexion à la base refusée (' + m + '). Réessayez dans quelques minutes.'
+        : '⚠ Lecture du dossier impossible (' + m + '). Vérifiez le réseau.', 6000);
+  }
 }
 /* plusieurs plaintes client sur l'OR : laquelle ouvrir ? */
 function choisirPlainte(or, l, n){
