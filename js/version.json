@@ -1,13 +1,14 @@
 {
   "site": "2.8.9",
-  "app": "2.9.1",
+  "app": "2.9.2",
   "date": "18/12/2026",
   "historique": [
     {
       "v": "2.8.9",
       "date": "18/12/2026",
       "notes": [
-        "TPI : nouveau choix « Les deux » (mise à jour + réparation) — les deux parties s'affichent l'une après l'autre (site, app atelier 2.9.1, fiche TeamGarantie et feuille A4)"
+        "TPI : nouveau choix « Les deux » (mise à jour + réparation) — les deux parties s'affichent l'une après l'autre (site, app atelier 2.9.1, fiche TeamGarantie et feuille A4)",
+        "App atelier 2.9.2 : « Reprendre un dossier » réparé — une seule connexion par téléphone (avant, chaque recherche créait 12 connexions et Firebase finissait par bloquer l'atelier, d'où « aucun dossier »), message clair si la base refuse la connexion"
       ]
     },
     {
