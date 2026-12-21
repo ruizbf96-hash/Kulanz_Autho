@@ -1,6 +1,6 @@
 /* Service worker — coque hors-ligne.
    Change CACHE à chaque mise en ligne pour forcer la mise à jour. */
-const CACHE = 'commentaire-tech-test-v43';
+const CACHE = 'commentaire-tech-test-v44';
 const PREFIXE = 'commentaire-tech-test-';   // test et production ont chacun leurs caches
 // outil de lecture du châssis : cache à part, gardé d'une version à l'autre
 const OCR_CACHE = 'ocr-tesseract-5.1.1';

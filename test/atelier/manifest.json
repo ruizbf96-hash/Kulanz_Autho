@@ -1,6 +1,6 @@
 {
-  "name": "TechApp — GEA",
-  "short_name": "TechApp",
+  "name": "ComTech — GEA",
+  "short_name": "ComTech",
   "description": "Guide de diagnostic et commentaire technicien, Grand Est Automobiles",
   "start_url": "./index.html",
   "scope": "./",
