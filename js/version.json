@@ -1,8 +1,17 @@
 {
-  "site": "2.9.1",
+  "site": "2.9.2",
   "app": "2.9.2",
   "date": "21/12/2026",
   "historique": [
+    {
+      "v": "2.9.2",
+      "date": "21/12/2026",
+      "notes": [
+        "Onglet « Commentaires tech » renommé « Atelier-Tech »",
+        "Vidéos et fiches DG IDEAL : choix du dossier V:\\GARANTIE\\Vidéos-Photos guidé et contrôlé, archivage automatique dans le dossier du site (clé déverrouillée + accès V:\\ autorisé), bandeau vert « Vidéos et fiches enregistrées automatiquement » et mention « ✔ Enregistré sur V: le … »",
+        "Archivage CCR et vidéos : un même fichier n'est jamais enregistré deux fois (clic pendant l'archivage automatique)"
+      ]
+    },
     {
       "v": "2.9.1",
       "date": "21/12/2026",
