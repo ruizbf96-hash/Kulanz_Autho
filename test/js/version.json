@@ -1,8 +1,16 @@
 {
-  "site": "2.8.9",
+  "site": "2.9.0",
   "app": "2.9.2",
-  "date": "18/12/2026",
+  "date": "21/12/2026",
   "historique": [
+    {
+      "v": "2.9.0",
+      "date": "21/12/2026",
+      "notes": [
+        "Mise à jour automatique : la nouvelle version se charge toute seule à l'écran d'accueil, ou au retour à l'accueil si quelqu'un est connecté (jamais pendant une saisie ou un envoi)",
+        "Vérification de nouvelle version à l'ouverture, toutes les 10 minutes et au retour sur l'onglet"
+      ]
+    },
     {
       "v": "2.8.9",
       "date": "18/12/2026",
