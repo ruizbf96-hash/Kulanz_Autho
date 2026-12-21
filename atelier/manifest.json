@@ -1,13 +1,13 @@
 {
-  "name": "Commentaire technicien — GEA",
-  "short_name": "Commentaire",
+  "name": "ComTech — GEA",
+  "short_name": "ComTech",
   "description": "Guide de diagnostic et commentaire technicien, Grand Est Automobiles",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#141413",
+  "background_color": "#F3F6F8",
+  "theme_color": "#0A5F6B",
   "lang": "fr",
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

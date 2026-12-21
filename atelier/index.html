@@ -23,10 +23,10 @@
   window.addEventListener('resize', caler);
 })();
 </script>
-<meta name="theme-color" content="#141413">
+<meta name="theme-color" content="#0A5F6B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Commentaire">
+<meta name="apple-mobile-web-app-title" content="ComTech">
 <link rel="manifest" href="./manifest.json">
 <script src="./lib/qrcode.js"></script>
 <script src="../js/feuille-a4.js"></script>
@@ -34,12 +34,12 @@
 <script src="../js/ccr-crypto.js"></script>
 <script src="../js/pj-tech.js"></script>
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Commentaire technicien — GEA</title>
+<title>ComTech — GEA</title>
 <style>
 :root{
-  --ink:#141413; --ink2:#55503F; --mut:#6B6558;
+  --ink:#0F1F2A; --ink2:#3E4F5A; --mut:#5B6B75;
   --acc:#C2410C; --acc-d:#9A330A;
-  --line:#D5D1C8; --line2:#C4BFB4; --bg:#F7F5F1; --card:#FFFFFF;
+  --line:#E1E8EC; --line2:#D3DDE2; --bg:#F3F6F8; --card:#FFFFFF;
   --ok:#166534; --pad:16px;
   --safe-b:env(safe-area-inset-bottom,0px);
 }
@@ -287,6 +287,65 @@ body[data-pk] #scr .stp{border-color:var(--qc);border-left-width:7px;background:
 body[data-pk] #scr .num{background:var(--qc);color:var(--qon)}
 body[data-pk] #progb{background:var(--qc)}
 body[data-pk] header,body[data-pk] .top{box-shadow:inset 0 -4px 0 var(--qc)}
+
+/* ===== Design ComTech — style A bleu pétrole ===== */
+.bar{background:linear-gradient(135deg,#0A5F6B,#0E8C9B 60%,#1B6FB0);box-shadow:0 2px 12px rgba(10,95,107,.28)}
+.brand{display:none;align-items:center;gap:12px;flex:1;min-width:0}
+body.home .brand{display:flex}
+body.home #title{display:none}
+body.home .bar{padding-bottom:18px;border-radius:0 0 22px 22px}
+.brand svg{flex:none;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.2)}
+.wm{font-size:24px;line-height:1.05;letter-spacing:-.01em;min-width:0}
+.wm b{font-weight:800}.wm span{font-weight:400;opacity:.92}
+.wm small{display:block;font-size:12.5px;font-weight:500;opacity:.85;letter-spacing:.02em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{background:rgba(255,255,255,.25)}
+.prog i{background:#fff}
+.btn{border-radius:14px;border-width:1.5px;border-color:#C9D5DB}
+.btn.pri{background:linear-gradient(135deg,#0E8C9B,#1B6FB0);border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(14,140,155,.3)}
+.btn.dark{background:#0A5F6B;border-color:#0A5F6B}
+.btn.gho{border-color:#D3DDE2;color:#3E4F5A}
+.fld:focus{border-color:#0E8C9B;box-shadow:0 0 0 3px rgba(14,140,155,.16)}
+.stp{border:1px solid #E1E8EC;border-radius:16px;box-shadow:0 2px 8px rgba(15,31,42,.06)}
+.num{background:#0E8C9B}
+.num.k{background:#0A5F6B}
+.seg button.y[aria-pressed="true"]{background:#16A34A;border-color:#16A34A}
+.seg button[aria-pressed="true"]:not(.y):not(.n):not(.na):not(.c){background:#0A5F6B;border-color:#0A5F6B}
+.chip[aria-pressed="true"]{background:#0A5F6B;border-color:#0A5F6B}
+.chk[aria-pressed="true"]{border-color:#16A34A;background:#EFFAF2}
+.chk[aria-pressed="true"] .bx{background:#16A34A;border-color:#16A34A}
+.chk .bx{border-color:#5B6B75}
+.chk.req{border-color:#0F1F2A}
+.card{border:1px solid #E1E8EC;border-radius:16px;box-shadow:0 2px 8px rgba(15,31,42,.06);padding:15px 15px 13px}
+.note{border:1px solid #CFE3E8;border-left:4px solid #0E8C9B;background:#EAF5F7}
+.note.warn{border-color:var(--acc);background:#FDF2EC}
+.foot{border-top-color:#E1E8EC;box-shadow:0 -4px 16px rgba(15,31,42,.06)}
+.partie-b button,.parts-l button{border-radius:11px}
+.sheet-in{border-radius:22px 22px 0 0}
+.ver-band{background:#0A5F6B;z-index:35}.ver-band button{color:#0A5F6B}
+.vl{border:1px solid #E1E8EC;border-radius:16px;box-shadow:0 2px 8px rgba(15,31,42,.06)}
+.toast{background:#0F1F2A;pointer-events:none}
+/* accueil */
+.hello{font-size:14px;color:var(--mut);margin:2px 2px 10px}
+.hello b{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;border:1px solid #E1E8EC;background:#fff;
+  border-radius:16px;padding:14px;cursor:pointer;box-shadow:0 2px 8px rgba(15,31,42,.06);font:inherit;color:var(--ink);min-height:96px}
+.tile:active{transform:translateY(1px)}
+.tile .ic{width:38px;height:38px;border-radius:11px;background:#E3F4F6;color:#0A5F6B;display:grid;place-items:center;font-size:20px;font-weight:800}
+.tile b{font-size:15px;line-height:1.2}
+.tile small{display:block;margin-top:2px;font-size:12px;color:var(--mut);line-height:1.25}
+.tile.big{grid-column:1 / -1;flex-direction:row;align-items:center;gap:14px;min-height:74px;border:0;color:#fff;
+  background:linear-gradient(135deg,#0E8C9B,#1B6FB0);box-shadow:0 6px 16px rgba(14,140,155,.32)}
+.tile.big .ic{background:rgba(255,255,255,.2);color:#fff;font-size:26px;width:46px;height:46px}
+.tile.big b{font-size:17px}.tile.big small{color:rgba(255,255,255,.85)}
+.sec{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--mut);margin:4px 2px 9px}
+.sec span{background:#E3F4F6;color:#0A5F6B;border-radius:20px;padding:2px 9px;letter-spacing:0}
+.pbar{display:flex;gap:4px;margin-top:11px}
+.pbar i{flex:1;height:6px;border-radius:3px;background:#E1E8EC}
+.pbar i[data-n="1"]{--qc:#D97706}.pbar i[data-n="2"]{--qc:#15803D}.pbar i[data-n="3"]{--qc:#2563EB}
+.pbar i.ok{background:var(--qc)}
+.pbar i.cours{background:linear-gradient(90deg,var(--qc) 45%,#E1E8EC 45%)}
 </style>
 </head>
 <body>
@@ -297,6 +356,7 @@ body[data-pk] header,body[data-pk] .top{box-shadow:inset 0 -4px 0 var(--qc)}
       <button class="ico hide" id="back" aria-label="Retour">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
+      <div class="brand" id="brand"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 64 64"><defs><linearGradient id="gta" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A5F6B"/><stop offset="1" stop-color="#1B6FB0"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#gta)"/><rect x="13" y="11" width="31" height="40" rx="4" fill="#fff"/><rect x="21" y="7.5" width="15" height="7" rx="2.5" fill="#CFE3E8" stroke="#0A5F6B" stroke-width="1.6"/><g fill="none" stroke="#16A34A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21.5l2.4 2.4 4-4.4"/><path d="M17 30.5l2.4 2.4 4-4.4"/><path d="M17 39.5l2.4 2.4 4-4.4"/></g><g stroke="#9FB3BE" stroke-width="2.6" stroke-linecap="round"><path d="M27 22h12"/><path d="M27 31h12"/><path d="M27 40h7"/></g><g transform="translate(31 38)"><path d="M2 15.5v-5.2c0-1 .6-1.8 1.5-2.1l3.2-5c.5-.8 1.4-1.2 2.3-1.2h10.2c.9 0 1.8.4 2.3 1.2l3.2 5c.9.3 1.5 1.1 1.5 2.1v5.2c0 .8-.7 1.5-1.5 1.5H3.5c-.8 0-1.5-.7-1.5-1.5z" fill="#F59E0B" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.3 4.2h11.4l2.4 3.8H5.9z" fill="#FFF4E0"/><circle cx="8" cy="17.2" r="3.1" fill="#0F1F2A" stroke="#fff" stroke-width="1.6"/><circle cx="20" cy="17.2" r="3.1" fill="#0F1F2A" stroke="#fff" stroke-width="1.6"/><rect x="4" y="11" width="3" height="1.8" rx=".9" fill="#fff"/><rect x="21" y="11" width="3" height="1.8" rx=".9" fill="#fff"/></g></svg><div class="wm"><b>Com</b><span>Tech</span><small>GEA · Commentaire technicien</small></div></div>
       <h1 id="title">Commentaire technicien</h1>
       <button class="ico hide" id="del" aria-label="Supprimer le dossier">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
@@ -804,6 +864,7 @@ function render(){
   if (D) $('#progb').style.width = pct() + '%';
   // couleur de la partie : diagnostic jaune, réparation vert, contrôle bleu
   document.body.dataset.pk = step === 0 || !D ? '' : partie().k;
+  document.body.classList.toggle('home', step === 0);
 
   if (step === 0){ renderList(scr, foot); return; }
   if (step === 9){ renderRecap(scr, foot); return; }
@@ -859,7 +920,7 @@ function render(){
    (mise à jour ou retour à une version précédente), un bandeau
    propose « Mettre à jour » : la coque hors-ligne est vidée et
    l'application rechargée.                                      */
-const APP_VERSION = '2.9.2', APP_VERSION_DATE = '18/12/2026';
+const APP_VERSION = '3.0', APP_VERSION_DATE = '21/12/2026';
 async function versionPubliee(){
   const r = await fetch('../js/version.json?x=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -897,11 +958,20 @@ function renderList(scr, foot){
   const tag = d => {
     const pp = d.parties || {};
     const att = PARTIES.some(Q => pp[Q.k] && pp[Q.k].statut === 'file');
-    return `<div class="parts-l">` + PARTIES.map(Q => `<button type="button" data-ouvre="${d.id}" data-n="${Q.n}"
+    return `<div class="pbar">` + PARTIES.map(Q => `<i data-n="${Q.n}" class="${pp[Q.k] && pp[Q.k].le ? 'ok' : (d.partie || 1) === Q.n ? 'cours' : ''}"></i>`).join('') + `</div>`
+      + `<div class="parts-l">` + PARTIES.map(Q => `<button type="button" data-ouvre="${d.id}" data-n="${Q.n}"
         class="${pp[Q.k] && pp[Q.k].le ? 'ok' : (d.partie || 1) === Q.n ? 'cours' : ''}">${pp[Q.k] && pp[Q.k].le ? '✔' : Q.n} ${Q.t}</button>`).join('')
       + `</div>` + (att ? '<span class="tag t-vi">En attente d\'envoi</span>' : '');
   };
-  scr.innerHTML = (all.length ? all.map(d => `
+  const moi = localStorage.getItem(LSME) || '';
+  scr.innerHTML = `${moi ? `<div class="hello">Bonjour <b>${esc(moi)}</b></div>` : ''}
+    <div class="tiles">
+      <button type="button" class="tile big" id="new"><span class="ic">＋</span><span><b>Nouveau dossier</b><small>Commencer un diagnostic</small></span></button>
+      <button type="button" class="tile" id="reprendre"><span class="ic">↻</span><b>Reprendre</b><small>N° d'OR ou QR code</small></button>
+      <button type="button" class="tile" id="t-vid"><span class="ic">▶</span><b>Mes vidéos</b><small>Revoir les vidéos envoyées</small></button>
+    </div>
+    <div class="sec">Mes dossiers <span>${all.length}</span></div>`
+    + (all.length ? all.map(d => `
       <div class="card" data-open="${d.id}" role="button" tabindex="0">
         <b>${esc(d.or || 'OR non renseigné')}</b>${plTxt(d) ? ` <span class="st st-pl">${plTxt(d)}</span>` : ''} ${statutHTML(d)}
         ${d.plainte ? `<div class="meta pl-meta">${esc(d.plainte.slice(0, 90))}${d.plainte.length > 90 ? '…' : ''}</div>` : ''}
@@ -917,11 +987,15 @@ function renderList(scr, foot){
        <button type="button" class="btn gho" id="perm" style="width:100%;margin-top:10px">
          Autoriser l'appareil photo et le micro</button>
        <div class="hint" style="margin-top:7px">À faire une fois, pour photographier le n° de châssis et dicter les textes.</div>
-       <div class="ver-app">Commentaire technicien — <b>version ${APP_VERSION}</b> du ${APP_VERSION_DATE}
+       <div class="ver-app">ComTech · Commentaire technicien — <b>version ${APP_VERSION}</b> du ${APP_VERSION_DATE}
          <button type="button" class="btn gho sm" id="ver-chk">↻ Vérifier les mises à jour</button></div>`;
-  foot.classList.remove('hide');
-  foot.innerHTML = `<button class="btn pri" id="new">+ Nouveau dossier</button>
-    <button class="btn" id="reprendre">↻ Reprendre un dossier</button>`;
+  foot.classList.add('hide');
+  foot.innerHTML = '';
+  const tv = $('#t-vid'); if (tv) tv.onclick = () => {
+    const z = $('#vl-liste');
+    if (z && z.innerHTML.trim()) z.scrollIntoView({behavior:'smooth', block:'start'});
+    else toast('Aucune vidéo gardée sur ce téléphone pour le moment.');
+  };
   $('#new').onclick = () => { D = blank(); persist(); go(1); };
   $('#reprendre').onclick = ecranReprise;
   vlRemplirListe();

@@ -1,6 +1,6 @@
 {
   "site": "2.9.2",
-  "app": "2.9.2",
+  "app": "3.0",
   "date": "21/12/2026",
   "historique": [
     {
@@ -9,7 +9,8 @@
       "notes": [
         "Onglet « Commentaires tech » renommé « Atelier-Tech »",
         "Vidéos et fiches DG IDEAL : choix du dossier V:\\GARANTIE\\Vidéos-Photos guidé et contrôlé, archivage automatique dans le dossier du site (clé déverrouillée + accès V:\\ autorisé), bandeau vert « Vidéos et fiches enregistrées automatiquement » et mention « ✔ Enregistré sur V: le … »",
-        "Archivage CCR et vidéos : un même fichier n'est jamais enregistré deux fois (clic pendant l'archivage automatique)"
+        "Archivage CCR et vidéos : un même fichier n'est jamais enregistré deux fois (clic pendant l'archivage automatique)",
+        "App atelier 3.0 « ComTech » : nouveau design bleu pétrole, logo check-list + voiture, accueil en tuiles (Nouveau dossier, Reprendre, Mes vidéos) et barre de progression 3 couleurs par dossier ; pendant une vidéo, les messages et le bandeau de mise à jour ne cachent plus les boutons Démarrer / Arrêter"
       ]
     },
     {
