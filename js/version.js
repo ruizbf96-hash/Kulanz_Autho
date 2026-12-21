@@ -4,7 +4,7 @@
    celle chargée dans le navigateur (mise à jour OU retour à une
    version précédente), un bandeau propose « Mettre à jour ».
    ============================================================= */
-var GEA_VERSION = '2.8.9', GEA_VERSION_DATE = '18/12/2026';
+var GEA_VERSION = '2.9.0', GEA_VERSION_DATE = '21/12/2026';
 
 function versionLire() {
   return fetch('js/version.json?x=' + Date.now(), { cache: 'no-store' }).then(function(r) {
@@ -30,9 +30,52 @@ function versionBandeau(j) {
     + '<button type="button" class="ver-x" onclick="this.parentNode.remove()" title="Plus tard">✕</button>';
   document.body.appendChild(d);
 }
+/* ---------- mise à jour automatique ------------------------------
+   Une nouvelle version publiée est chargée toute seule :
+   - à l'écran d'accueil (personne connecté) ou pour un technicien sans feuille en cours ;
+   - sinon, dès le retour à l'accueil (déconnexion), et en attendant le bandeau reste affiché.
+   Jamais pendant une saisie, un envoi, ou dans la minute qui suit une frappe.
+   Vérification : à l'ouverture, toutes les 10 min et au retour sur l'onglet. */
+var _majDispo = null, _majDerniereVerif = 0, _majActivite = 0;
+['keydown', 'input', 'pointerdown'].forEach(function(t) {
+  document.addEventListener(t, function() { _majActivite = Date.now(); }, true);
+});
+function versionOccupe() {
+  try {
+    if (Date.now() - _majActivite < 60000) return true;
+    if (typeof _envoiEnCours !== 'undefined' && _envoiEnCours > 0) return true;
+    if (typeof G !== 'undefined' && G._dirty && typeof gv === 'function' && (gv('chassis') || gv('or_number') || gv('plainte_client'))) return true;
+    if (typeof TQ !== 'undefined' && typeof G !== 'undefined' && (G.role === 'tech' || TQ.edition)
+        && typeof techFormEntame === 'function' && techFormEntame()) return true;
+  } catch (e) { return true; }
+  return false;
+}
+function versionAutoPossible() {
+  if (versionOccupe()) return false;
+  var role = (typeof G !== 'undefined') ? G.role : '';
+  return !role || role === 'tech';   // CCS / TeamGarantie connectés : au retour à l'accueil
+}
+// anti-boucle : un seul rechargement automatique par version cible toutes les 5 min
+function versionAutoDejaTente(v) {
+  try {
+    var s = JSON.parse(sessionStorage.getItem('gea_maj_auto') || 'null');
+    return !!(s && s.v === v && Date.now() - s.t < 300000);
+  } catch (e) { return false; }
+}
+function versionAuto(j) {
+  if (versionAutoDejaTente(j.site)) return false;
+  try { sessionStorage.setItem('gea_maj_auto', JSON.stringify({ v: j.site, t: Date.now() })); } catch (e) {}
+  versionMettreAJour();
+  return true;
+}
 function versionVerifier(manuel) {
+  _majDerniereVerif = Date.now();
   return versionLire().then(function(j) {
-    if (j.site && j.site !== GEA_VERSION) { versionBandeau(j); return j; }
+    if (j.site && j.site !== GEA_VERSION) {
+      _majDispo = j;
+      if (!manuel && versionAutoPossible() && versionAuto(j)) return j;
+      versionBandeau(j); return j;
+    }
     if (manuel) toast('✓ Vous avez la dernière version (v' + GEA_VERSION + ')');
     return j;
   }).catch(function() { if (manuel) toast('⚠ Vérification impossible pour le moment (réseau)'); });
@@ -58,5 +101,19 @@ function versionInfo() {
 }
 document.addEventListener('DOMContentLoaded', function() {
   versionAfficher();
-  setTimeout(function() { versionVerifier(false); }, 4000);
+  setTimeout(function() { versionVerifier(false); }, 800);
+  setInterval(function() { versionVerifier(false); }, 10 * 60000);
+  // retour sur l'onglet (ordinateur laissé ouvert, mise en veille…)
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible' && Date.now() - _majDerniereVerif > 2 * 60000) versionVerifier(false);
+  });
+  // retour à l'accueil / déconnexion : on charge la nouvelle version à ce moment-là
+  if (typeof deconnecter === 'function') {
+    var dec0 = deconnecter;
+    window.deconnecter = deconnecter = function() {
+      var r = dec0.apply(this, arguments);
+      if (_majDispo && !versionAutoDejaTente(_majDispo.site)) setTimeout(function() { versionAuto(_majDispo); }, 300);
+      return r;
+    };
+  }
 });
