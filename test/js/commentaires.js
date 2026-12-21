@@ -590,7 +590,7 @@ function ctPJBloc(c) {
     + l.map(function(m) { return pjLigneHTML(m, team); }).join('')
     + (team ? '<div class="ct-pj-note">Archivage dans ' + esc(PJ_DOSSIER_LABEL) + '\\' + esc(((typeof KVPS_MAP !== 'undefined' && KVPS_MAP[c.site]) || 'KVPS') + '-VIDEO-PHOTO ' + String(c.site || 'site').replace(/œ/g, 'oe')) + '\\' + esc(String(c.or || c.vin || '').toUpperCase()) + ' — le fichier est ensuite effacé de Firebase.'
         + (typeof _clePrivee !== 'undefined' && !_clePrivee ? ' Clé CCR à déverrouiller pour ouvrir ou archiver.' : '') + '</div>'
-      : '<div class="ct-pj-note">🔐 Archivage par la TeamGarantie : espace TeamGarantie → onglet <b>🔧 Commentaires tech</b>.</div>')
+      : '<div class="ct-pj-note">🔐 Archivage par la TeamGarantie : espace TeamGarantie → onglet <b>🔧 Atelier-Tech</b>.</div>')
     + '</div>';
 }
 function ctPJPastille(c) {
@@ -613,9 +613,12 @@ function ctVidOuiNon(c, k) {
 }
 function ctPJBandeau() {
   if (typeof pjAArchiver !== 'function' || typeof G === 'undefined' || G.role !== 'team') return '';
-  var n = pjAArchiver().length; if (!n) return '';
-  return '<div class="ct-pj-band">📥 <b>' + n + ' pièce(s) jointe(s)</b> (vidéos, fiches DG IDEAL) à archiver dans ' + esc(PJ_DOSSIER_LABEL)
-    + ' <button type="button" class="pj-b pj-b-a" onclick="pjArchiverTout()">Tout archiver</button></div>';
+  var n = pjAArchiver().length, vert = typeof pjJournalHTML === 'function' ? pjJournalHTML() : '';
+  if (!n) return vert;
+  return vert + '<div class="ct-pj-band">📥 <b>' + n + ' pièce(s) jointe(s)</b> (vidéos, fiches DG IDEAL) à archiver dans ' + esc(PJ_DOSSIER_LABEL)
+    + ' <button type="button" class="pj-b pj-b-a" onclick="pjArchiverTout()">' + (pjCleDispo() ? 'Tout archiver' : '🔑 Déverrouiller') + '</button>'
+    + (pjCleDispo() ? '' : '<div style="font-size:11.5px;margin-top:3px">Une fois la clé déverrouillée (et le dossier V:\\ autorisé), les vidéos et fiches s\'enregistrent <b>automatiquement</b> dans le dossier du site.</div>')
+    + '</div>';
 }
 function ctMajPJ() {
   majPastilleCommentaires();

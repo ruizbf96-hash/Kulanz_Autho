@@ -474,6 +474,7 @@ function validerCle() {
     toast('🔓 Documents déverrouillés pour cette session.');
     rafraichirSuiviSiOuvert();
     setTimeout(archivageAuto, 300);
+    if (typeof pjArchivageAuto === 'function') setTimeout(pjArchivageAuto, 600);
   }).catch(function (e) {
     var m = e && e.message;
     montrer(m === 'phrase' ? 'Phrase secrète incorrecte. Elle doit être tapée exactement comme à la création : majuscules (touche Verr. Maj), accents, espaces et chiffres compris.' : m === 'autre' ? 'Ce fichier de clé ne correspond pas à celle du site (voir les empreintes ci-dessus) : choisissez le bon fichier.' : m === 'format' ? 'Ce fichier n\'est pas une clé CCR.' : 'Clé illisible.');
@@ -538,11 +539,14 @@ function ouvrirDocChiffre(fid) {
 }
 
 // Archive les documents « cloud » d'une demande sur V:\ puis les efface de Firebase
+var _archEnCours = {};   // verrou par demande : jamais archivée deux fois en même temps (auto + clic)
 function archiverDemande(d, silencieux, auto) {
   var aArchiver = docsDansLeCloud(d);
-  if (!aArchiver.length) return Promise.resolve(0);
+  if (!aArchiver.length || _archEnCours[d.id]) return Promise.resolve(0);
   if (!_clePrivee) { ouvrirModalCle(); return Promise.reject(new Error('clé verrouillée')); }
   var n = 0;
+  _archEnCours[d.id] = 1;
+  var libre = function (x) { delete _archEnCours[d.id]; return x; };
   return etatAccesV().then(function (etat) {
     if (etat !== 'granted') throw new Error('accès V: non autorisé');
     return ouvrirSousDossier(d, true);
@@ -579,7 +583,7 @@ function archiverDemande(d, silencieux, auto) {
     if (typeof gbsAuto === 'function') gbsAuto(d); // fichier GBS rempli dans le même dossier
     if (typeof dgiDossier === 'function') dgiDossier(d);   // raccourci vers la fiche DG IDEAL
     return n;
-  });
+  }).then(libre, function (e) { libre(); throw e; });
 }
 
 function archiverDemandeActive() {

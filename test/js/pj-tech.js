@@ -114,6 +114,7 @@ function startListenerPJ() {
 function pjRafraichir() {
   if (typeof techMajPJ === 'function') techMajPJ();
   if (typeof ctMajPJ === 'function') ctMajPJ();
+  if (typeof pjArchivageAuto === 'function' && !_pjAutoEnCours) setTimeout(pjArchivageAuto, 0);
 }
 // pièces jointes d'un dossier, triées (plus récente d'abord)
 function pjDe(cle) {
@@ -198,17 +199,91 @@ function pjChargerDossier() {
   if (typeof window.showDirectoryPicker !== 'function' || !window.indexedDB) return Promise.resolve(null);
   return pjIdb('get').then(function (h) { _pjRoot = h || null; return _pjRoot; }).catch(function () { return null; });
 }
+/* Choix du dossier V:\GARANTIE\Vidéos-Photos : chemin copié (à coller dans la fenêtre
+   Windows), puis dossier CONTRÔLÉ. V:\ ou GARANTIE → on descend tout seul jusqu'à
+   « Vidéos-Photos » ; un autre dossier est refusé (site de test : accepté après confirmation). */
+var PJ_NOM_DOSSIER = 'Vidéos-Photos';
+function pjNomOk(n) { return /^vid[ée]os?[- ]photos?$/i.test(String(n || '').normalize ? String(n || '').normalize('NFC') : String(n || '')); }
+function pjDossierValide(h) {
+  if (!h) return Promise.resolve(false);
+  if (pjNomOk(h.name)) return Promise.resolve(true);
+  if (!h.values) return Promise.resolve(false);
+  var it = h.values(), n = 0;
+  function suivant() {
+    return it.next().then(function (r) {
+      if (r.done || n > 400) return false;
+      n++;
+      if (r.value.kind === 'directory' && /^\d{5}-VIDEO-PHOTO/i.test(r.value.name)) return true;
+      return suivant();
+    });
+  }
+  return suivant().catch(function () { return false; });
+}
+function pjDescendre(h) {
+  function enfant(dir) {
+    if (!dir.values) return Promise.resolve(null);
+    var it = dir.values();
+    function suivant() {
+      return it.next().then(function (r) {
+        if (r.done) return null;
+        if (r.value.kind === 'directory' && pjNomOk(r.value.name)) return r.value;
+        return suivant();
+      });
+    }
+    return suivant().catch(function () { return null; });
+  }
+  if (pjNomOk(h.name)) return Promise.resolve(h);
+  return enfant(h).then(function (c) {
+    if (c) return c;
+    return h.getDirectoryHandle('GARANTIE').then(enfant, function () { return null; });
+  }).then(function (c) { return c || h; });
+}
 function pjChoisirDossier() {
   if (typeof window.showDirectoryPicker !== 'function') { toast('⚠ Utilisez Chrome ou Edge pour archiver.'); return Promise.reject(new Error('fs')); }
-  toast('Choisissez le dossier ' + PJ_DOSSIER_LABEL, 4000);
-  return window.showDirectoryPicker({ id: PJ_TEST ? 'gea-videos' : 'gea-videos-prod', mode: 'readwrite' }).then(function (h) {
-    _pjRoot = h; return pjIdb('put', h).then(function () { pjRafraichir(); return h; });
+  return new Promise(function (resolve, reject) {
+    var old = document.getElementById('v-choix'); if (old) old.remove();
+    var w = document.createElement('div');
+    w.id = 'v-choix'; w.className = 'v-choix';
+    w.innerHTML = '<div class="v-choix-in"><h3>📁 Dossier des vidéos et photos</h3>'
+      + '<p>Le dossier à choisir est toujours :</p>'
+      + '<div class="v-choix-ch"><code>' + esc(PJ_DOSSIER_LABEL) + '</code></div>'
+      + '<ol><li>Cliquez sur <b>Ouvrir la fenêtre</b> : le chemin est copié automatiquement.</li>'
+      + '<li>Dans la fenêtre Windows, cliquez dans la <b>barre d\'adresse</b> (en haut), faites <b>Ctrl + V</b> puis <b>Entrée</b>.</li>'
+      + '<li>Cliquez sur <b>Sélectionner le dossier</b>, puis autorisez les modifications.</li></ol>'
+      + '<p class="v-choix-n">Le site vérifie le dossier choisi : un autre dossier est refusé.</p>'
+      + '<div class="v-choix-b"><button type="button" class="v-ok">Ouvrir la fenêtre</button>'
+      + '<button type="button" class="v-non">Annuler</button></div></div>';
+    function annuler() { w.remove(); var e = new Error('annulé'); e.name = 'AbortError'; reject(e); }
+    w.querySelector('.v-non').onclick = annuler;
+    w.onclick = function (e) { if (e.target === w) annuler(); };
+    w.querySelector('.v-ok').onclick = function () {
+      try { if (navigator.clipboard) navigator.clipboard.writeText(PJ_DOSSIER_LABEL).catch(function () {}); } catch (e) {}
+      w.remove();
+      window.showDirectoryPicker({ id: PJ_TEST ? 'gea-videos' : 'gea-videos-prod', mode: 'readwrite' }).then(function (h0) {
+        return pjDescendre(h0).then(function (h) {
+          return pjDossierValide(h).then(function (ok) {
+            if (!ok) {
+              var msg = 'Le dossier choisi « ' + h0.name + ' » n\'est pas ' + PJ_DOSSIER_LABEL + '.';
+              if (!PJ_TEST || !confirm(msg + '\n\n(Site de test) Utiliser quand même ce dossier ?')) {
+                if (!PJ_TEST) alert('⚠ ' + msg + '\n\nRecommencez et collez le chemin (Ctrl + V) dans la barre d\'adresse de la fenêtre.');
+                var e = new Error('mauvais dossier'); e.name = 'AbortError'; throw e;
+              }
+            }
+            _pjRoot = h;
+            return pjIdb('put', h).then(function () { pjRafraichir(); setTimeout(pjArchivageAuto, 300); return h; });
+          });
+        });
+      }).then(resolve, reject);
+    };
+    document.body.appendChild(w);
   });
 }
+// dossier mémorisé mais ce n'est pas Vidéos-Photos (ancien choix) : on le fait rechoisir
+function pjDossierMauvais() { return !!(_pjRoot && !PJ_TEST && !pjNomOk(_pjRoot.name)); }
 // à appeler depuis un clic
 function pjDossierAutorise() {
   return pjChargerDossier().then(function (h) {
-    if (!h) return pjChoisirDossier();
+    if (!h || pjDossierMauvais()) return pjChoisirDossier();
     return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
       if (p === 'granted') return h;
       return h.requestPermission({ mode: 'readwrite' }).then(function (p2) {
@@ -277,32 +352,96 @@ function pjCheminAffiche(m) {
   return PJ_DOSSIER_LABEL + '\\' + String(m.archiveDossier || m.or || '').replace(/\//g, '\\');
 }
 // archive une liste de pièces jointes (clic TeamGarantie)
-function pjArchiver(liste) {
-  liste = (liste || []).filter(function (m) { return m && m.etat !== 'archive'; });
-  if (!liste.length) { toast('Rien à archiver.'); return Promise.resolve(0); }
+var _pjEnCours = {};   // verrou par fichier : jamais archivé deux fois en même temps (auto + clic)
+function pjArchiver(liste, racineAuto) {
+  liste = (liste || []).filter(function (m) { return m && m.etat !== 'archive' && !_pjEnCours[m._fid]; });
+  if (!liste.length) { if (!racineAuto) toast('Rien à archiver.'); return Promise.resolve(0); }
   if (!pjCleDispo()) { if (typeof ouvrirModalCle === 'function') ouvrirModalCle(); toast('Déverrouillez la clé, puis recommencez.'); return Promise.resolve(0); }
   var N = pjN(), ok = 0, ko = 0, qui = (typeof currentUser !== 'undefined' && currentUser && currentUser.email) || '';
-  return pjDossierAutorise().then(function (racine) {
+  return (racineAuto ? Promise.resolve(racineAuto) : pjDossierAutorise()).then(function (racine) {
     var i = 0;
     function suivant() {
       if (i >= liste.length) return;
       var m = liste[i++];
-      toast('Archivage ' + i + '/' + liste.length + '…', 2500);
+      if (_pjEnCours[m._fid] || m.etat === 'archive') return suivant();
+      _pjEnCours[m._fid] = 1;
+      if (!racineAuto) toast('Archivage ' + i + '/' + liste.length + '…', 2500);
       return pjLire(m).then(function (f) { return pjEcrire(racine, m, f); }).then(function (r) {
+        m._arch = r;
         return pjDb().ref(N.m + '/' + m._cle + '/' + m._fid).update({
           etat: 'archive', archiveLe: new Date().toISOString(), archivePar: qui, archiveNom: r.nom, archiveDossier: r.dossier
         }).then(function () { return pjDb().ref(N.d + '/' + m._fid).remove(); });
-      }).then(function () { ok++; }, function (e) { ko++; console.warn('Archivage', m._fid, e); }).then(suivant);
+      }).then(function () {
+        ok++;
+        if (racineAuto) {
+          pjJournalAjouter({ t: Date.now(), k: m.k, or: String(m.or || ''), n: +m.plainteN || 1, site: m.site || '', nom: m._arch.nom,
+                             ch: PJ_DOSSIER_LABEL + '\\' + String(m._arch.dossier || '').replace(/\//g, '\\'), cle: m._cle });
+          toast('🗄 ' + ((PJ_TYPES[m.k] || {}).nom || 'Pièce jointe') + ' enregistrée automatiquement — OR ' + (m.or || '—') + ' · ' + (m.site || ''), 6000);
+        }
+      }, function (e) { ko++; if (racineAuto) _pjAutoEchec[m._fid] = Date.now(); console.warn('Archivage', m._fid, e); })
+        .then(function () { delete _pjEnCours[m._fid]; }).then(suivant);
     }
     return suivant();
   }).then(function () {
-    toast(ok ? '✔ ' + ok + ' fichier(s) archivé(s) dans ' + PJ_DOSSIER_LABEL + (ko ? ' — ⚠ ' + ko + ' en échec' : '')
-             : '⚠ Archivage impossible (' + ko + ' en échec)', 5000);
+    if (!racineAuto || ko)
+      toast(ok ? '✔ ' + ok + ' fichier(s) archivé(s) dans ' + PJ_DOSSIER_LABEL + (ko ? ' — ⚠ ' + ko + ' en échec' : '')
+               : '⚠ Archivage impossible (' + ko + ' en échec)', 5000);
     return ok;
   }, function (e) {
     if (e && e.name === 'AbortError') return 0;
     toast('⚠ Dossier d\'archivage inaccessible : ' + (e.message || e), 5000); return 0;
   });
+}
+/* ---------- ARCHIVAGE AUTOMATIQUE (TeamGarantie) ----------
+   Clé déverrouillée + accès au dossier Vidéos-Photos autorisé : chaque vidéo ou
+   fiche DG IDEAL reçue est enregistrée toute seule dans <KVPS>-VIDEO-PHOTO <site>\<OR>.
+   Bandeau vert « Enregistrées automatiquement aujourd'hui » dans l'onglet Atelier-Tech. */
+var _pjAutoEnCours = false, _pjAutoRelance = false, _pjAutoEchec = {};
+function pjJournalCle() { return 'gea_archauto_pj_' + (PJ_TEST ? 'test' : 'prod'); }
+function pjJournalLire() { try { return JSON.parse(localStorage.getItem(pjJournalCle()) || '[]'); } catch (e) { return []; } }
+function pjJournalAjouter(x) {
+  var l = pjJournalLire(), lim = Date.now() - 7 * 864e5;
+  l.unshift(x); l = l.filter(function (y) { return y.t >= lim; }).slice(0, 80);
+  try { localStorage.setItem(pjJournalCle(), JSON.stringify(l)); localStorage.removeItem(pjJournalCle() + '_vu'); } catch (e) {}
+}
+function pjJournalVu() {
+  var l = pjJournalLire();
+  try { localStorage.setItem(pjJournalCle() + '_vu', String(l.length ? l[0].t : Date.now())); } catch (e) {}
+  pjRafraichir();
+}
+function pjJournalHTML() {
+  if (typeof G === 'undefined' || G.role !== 'team') return '';
+  var debut = new Date(); debut.setHours(0, 0, 0, 0);
+  var l = pjJournalLire().filter(function (x) { return x.t >= debut.getTime(); });
+  var vu = 0; try { vu = +localStorage.getItem(pjJournalCle() + '_vu') || 0; } catch (e) {}
+  if (!l.length || vu >= l[0].t) return '';
+  var hh = function (t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); };
+  return '<div class="ct-pj-ok">✔ <b>Vidéos et fiches enregistrées automatiquement aujourd\'hui : ' + l.length + '</b>'
+    + ' <button type="button" class="archauto-x" onclick="pjJournalVu()" title="Masquer (réapparaît au prochain enregistrement)">✕</button>'
+    + '<div class="arch-liste">' + l.slice(0, 6).map(function (x) {
+      return '<div class="arch-ligne">' + hh(x.t) + ' — ' + esc((PJ_TYPES[x.k] || {}).nom || 'Pièce jointe') + ' — ' + esc(x.site)
+        + ' — OR <b>' + esc(x.or || '—') + '</b>' + (x.n > 1 ? ' (plainte ' + pjLettre(x.n) + ')' : '')
+        + ' → <span class="archauto-ch">' + esc(x.ch) + '</span></div>';
+    }).join('') + (l.length > 6 ? '<div class="arch-ligne">… et ' + (l.length - 6) + ' autre(s)</div>' : '') + '</div></div>';
+}
+function pjArchivageAuto() {
+  if (typeof G === 'undefined' || G.role !== 'team' || !pjCleDispo() || !pjDb()) return;
+  if (typeof window.showDirectoryPicker !== 'function') return;
+  if (_pjAutoEnCours) { _pjAutoRelance = true; return; }
+  var liste = pjAArchiver().filter(function (m) { return !(Date.now() - (_pjAutoEchec[m._fid] || 0) < 10 * 60000); });
+  if (!liste.length) return;
+  _pjAutoEnCours = true;
+  function fin() {
+    _pjAutoEnCours = false; pjRafraichir();
+    if (_pjAutoRelance) { _pjAutoRelance = false; setTimeout(pjArchivageAuto, 1500); }
+  }
+  pjChargerDossier().then(function (h) {
+    if (!h || pjDossierMauvais()) return;
+    return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
+      if (p !== 'granted') return;
+      return pjArchiver(liste, h);
+    });
+  }).then(fin, fin);
 }
 function pjArchiverUn(cle, fid) { var m = pjTrouver(cle, fid); return pjArchiver(m ? [m] : []); }
 function pjArchiverDossier(cle) { return pjArchiver(pjDe(cle)); }
@@ -322,7 +461,8 @@ function pjLigneHTML(m, team) {
   var d = m.t ? new Date(m.t) : null;
   var quand = d ? pjDateCourte(d) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) : '';
   var etat = m.etat === 'archive'
-    ? '<span class="pj-st pj-arch">✔ Archivé' + (m.archiveNom ? ' : ' + esc(m.archiveNom) : '') + '</span>'
+    ? '<span class="pj-st pj-arch">✔ Enregistré sur V:' + (m.archiveLe ? ' le ' + esc(pjDateCourte(new Date(m.archiveLe))) + ' ' + esc(String(new Date(m.archiveLe).toTimeString()).slice(0, 5)) : '')
+        + (m.archiveNom ? ' : ' + esc(m.archiveNom) : '') + '</span>'
     : '<span class="pj-st pj-cloud">☁ En attente d\'archivage</span>';
   var btn = '';
   if (team) {
