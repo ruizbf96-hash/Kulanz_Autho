@@ -203,15 +203,83 @@ function etatAccesV() {
   }).catch(function () { return 'none'; });
 }
 
+/* Choix du dossier V:\GARANTIE\Demandes CCR.
+   Le navigateur ne permet pas d'imposer un chemin : on copie le chemin dans le
+   presse-papiers (à coller dans la barre d'adresse de la fenêtre Windows), puis
+   on CONTRÔLE le dossier choisi. Si l'utilisateur choisit V:\ ou GARANTIE, on
+   descend tout seul jusqu'à « Demandes CCR ». Un autre dossier est refusé. */
+var V_NOM_DOSSIER = 'Demandes CCR';
+function dossierVValide(h) {
+  if (!h) return Promise.resolve(false);
+  if (String(h.name || '').toUpperCase() === V_NOM_DOSSIER.toUpperCase()) return Promise.resolve(true);
+  // sinon : un dossier qui contient déjà des dossiers de site « 02153-Demandes CCR … »
+  if (!h.values) return Promise.resolve(false);
+  var it = h.values(), n = 0;
+  function suivant() {
+    return it.next().then(function (r) {
+      if (r.done || n > 400) return false;
+      n++;
+      if (r.value.kind === 'directory' && /^\d{5}-Demandes CCR/i.test(r.value.name)) return true;
+      return suivant();
+    });
+  }
+  return suivant().catch(function () { return false; });
+}
+// V:\ → GARANTIE → Demandes CCR : on descend si l'utilisateur s'est arrêté trop haut
+function descendreVersCCR(h) {
+  function enfant(dir, nom) {
+    return dir.getDirectoryHandle(nom).catch(function () { return null; });
+  }
+  if (String(h.name || '').toUpperCase() === V_NOM_DOSSIER.toUpperCase()) return Promise.resolve(h);
+  return enfant(h, V_NOM_DOSSIER).then(function (c) {
+    if (c) return c;
+    return enfant(h, 'GARANTIE').then(function (g) { return g ? enfant(g, V_NOM_DOSSIER) : null; });
+  }).then(function (c) { return c || h; });
+}
 function choisirDossierV() {
   if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour déposer des documents.'); return; }
-  window.showDirectoryPicker({ id: G.test ? 'gea-ccr' : 'gea-ccr-prod', mode: 'readwrite' }).then(function (h) {
-    _vRoot = h;
-    return idb('put', h);
+  var chemin = V_ROOT_LABEL.replace(/\\$/, '');
+  var old = ge('v-choix'); if (old) old.remove();
+  var w = document.createElement('div');
+  w.id = 'v-choix'; w.className = 'v-choix';
+  w.innerHTML = '<div class="v-choix-in"><h3>📁 Dossier des demandes CCR</h3>'
+    + '<p>Le dossier à choisir est toujours :</p>'
+    + '<div class="v-choix-ch"><code>' + esc(chemin) + '</code></div>'
+    + '<ol><li>Cliquez sur <b>Ouvrir la fenêtre</b> : le chemin est copié automatiquement.</li>'
+    + '<li>Dans la fenêtre Windows, cliquez dans la <b>barre d\'adresse</b> (en haut), faites <b>Ctrl + V</b> puis <b>Entrée</b>.</li>'
+    + '<li>Cliquez sur <b>Sélectionner le dossier</b>, puis autorisez les modifications.</li></ol>'
+    + '<p class="v-choix-n">Le site vérifie le dossier choisi : un autre dossier est refusé.</p>'
+    + '<div class="v-choix-b"><button type="button" class="v-ok">Ouvrir la fenêtre</button>'
+    + '<button type="button" class="v-non">Annuler</button></div></div>';
+  w.querySelector('.v-non').onclick = function () { w.remove(); };
+  w.onclick = function (e) { if (e.target === w) w.remove(); };
+  w.querySelector('.v-ok').onclick = function () {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(chemin).catch(function () {}); } catch (e) {}
+    w.remove();
+    choisirDossierVFenetre();
+  };
+  document.body.appendChild(w);
+}
+function choisirDossierVFenetre() {
+  window.showDirectoryPicker({ id: G.test ? 'gea-ccr' : 'gea-ccr-prod', mode: 'readwrite' }).then(function (h0) {
+    return descendreVersCCR(h0).then(function (h) {
+      return dossierVValide(h).then(function (ok) {
+        if (!ok) {
+          var msg = 'Le dossier choisi « ' + h0.name + ' » n\'est pas ' + V_ROOT_LABEL.replace(/\\$/, '') + '.';
+          if (!G.test || !confirm(msg + '\n\n(Site de test) Utiliser quand même ce dossier ?')) {
+            if (!G.test) alert('⚠ ' + msg + '\n\nRecommencez et collez le chemin (Ctrl + V) dans la barre d\'adresse de la fenêtre.');
+            var e = new Error('mauvais dossier'); e.name = 'AbortError'; throw e;
+          }
+        }
+        _vRoot = h;
+        return idb('put', h);
+      });
+    });
   }).then(function () {
     toast('✔ Dossier « ' + _vRoot.name + ' » enregistré.');
     creerDossiersSites();
     rafraichirDocsSP();
+    if (typeof archivageAuto === 'function') setTimeout(archivageAuto, 300);
   }).catch(function (e) {
     if (e && e.name === 'AbortError') return;
     console.warn('Choix dossier:', e);
@@ -224,7 +292,7 @@ function autoriserDossierV() {
   chargerDossierV().then(function (h) {
     if (!h) { choisirDossierV(); return; }
     return h.requestPermission({ mode: 'readwrite' }).then(function (p) {
-      if (p === 'granted') { toast('✔ Accès au dossier autorisé.'); creerDossiersSites(); }
+      if (p === 'granted') { toast('✔ Accès au dossier autorisé.'); creerDossiersSites(); if (typeof archivageAuto === 'function') setTimeout(archivageAuto, 300); }
       else toast('⚠ Accès refusé.');
       rafraichirDocsSP();
     });
@@ -543,7 +611,8 @@ function rafraichirDocsSP() {
           nbChiffres++; if (f.etat === 'cloud') nbCloud++;
           var nom = (typeof _nomsDocs !== 'undefined' && _nomsDocs[k]) ? _nomsDocs[k] : '🔒 Document chiffré';
           var etat = f.etat === 'cloud' ? ' <span class="sp-doc-etat cloud" title="Stocké chiffré dans le cloud, à archiver">☁ à archiver</span>'
-                                        : ' <span class="sp-doc-etat" title="Archivé sur le dossier partagé">🗄 V:</span>';
+                                        : ' <span class="sp-doc-etat ok" title="Enregistré dans ' + esc(typeof cheminAffiche === 'function' ? cheminAffiche(d) : 'V:') + '">✔ enregistré sur V:'
+                                          + (f.archive_le ? ' le ' + esc(dateHeure(f.archive_le)) : '') + '</span>';
           return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocChiffre(\'' + esc(k) + '\')">📄 ' + esc(nom) + '</a><span style="white-space:nowrap">' + etat + ' ' + info + '</span></div>';
         }
         return '<div class="sp-doc-row"><a href="#" onclick="event.preventDefault();ouvrirDocument(this.getAttribute(\'data-nom\'))" data-nom="' + esc(f.nom) + '">📄 ' + esc(f.nom) + '</a>' + info + '</div>';
@@ -575,7 +644,11 @@ function rafraichirDocsSP() {
     if (etat === 'none') {
       actions = '<button type="button" class="sp-docs-btn" onclick="choisirDossierV()">📁 Choisir le dossier ' + esc(V_ROOT_LABEL.replace(/\\$/, '')) + (G.test ? ' (ou un dossier de test)' : '') + ' — une seule fois</button>';
     } else if (etat !== 'granted') {
-      actions = '<button type="button" class="sp-docs-btn" onclick="autoriserDossierV()">🔓 Autoriser l\'accès au dossier « ' + esc(_vRoot ? _vRoot.name : '') + ' »</button>'
+      var mauvais = _vRoot && !G.test && String(_vRoot.name || '').toUpperCase() !== V_NOM_DOSSIER.toUpperCase();
+      actions = mauvais
+        ? '<button type="button" class="sp-docs-btn" onclick="choisirDossierV()">📁 Choisir le dossier ' + esc(V_ROOT_LABEL.replace(/\\$/, '')) + '</button>'
+          + '<div class="sp-docs-warn">⚠ Cet ordinateur avait enregistré un autre dossier (« ' + esc(_vRoot.name) + ' »).</div>'
+        : '<button type="button" class="sp-docs-btn" onclick="autoriserDossierV()">🔓 Autoriser l\'accès au dossier « ' + esc(_vRoot ? _vRoot.name : '') + ' »</button>'
         + '<div style="font-size:11px;color:#888;margin-top:4px">Le navigateur redemande l\'autorisation à chaque session. <a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
     } else {
       actions = '<label id="sp-docs-drop" class="sp-docs-drop" ondragover="event.preventDefault();this.classList.add(\'over\')" ondragleave="this.classList.remove(\'over\')" ondrop="event.preventDefault();this.classList.remove(\'over\');deposerDocuments(event.dataTransfer.files)">'
@@ -586,8 +659,9 @@ function rafraichirDocsSP() {
         + '<button type="button" onclick="choisirDossierV()" title="Changer de dossier CCR">📁</button></div>'
         + '<div style="font-size:11px;color:#888;margin-top:4px">Dossier CCR choisi : <strong>« ' + esc(_vRoot ? _vRoot.name : '') + ' »</strong> · '
         + '<a href="#" onclick="event.preventDefault();choisirDossierV()">Changer de dossier</a></div>';
-      if (_vRoot && !/^CCR/i.test(_vRoot.name || ''))
-        actions += '<div class="sp-docs-warn">⚠ Le dossier choisi est « ' + esc(_vRoot.name) + ' » : choisissez plutôt le dossier <strong>CCR</strong> (ou <strong>CCR_TEST</strong>) à l\'intérieur, via « Changer de dossier ».</div>';
+      if (_vRoot && !G.test && String(_vRoot.name || '').toUpperCase() !== V_NOM_DOSSIER.toUpperCase())
+        actions += '<div class="sp-docs-warn">⚠ Le dossier enregistré sur cet ordinateur est « ' + esc(_vRoot.name) + ' » et non <strong>' + esc(V_ROOT_LABEL.replace(/\\$/, '')) + '</strong>. '
+          + '<a href="#" onclick="event.preventDefault();choisirDossierV()">Choisir le bon dossier</a></div>';
       if (!_dossiersSitesFaits) creerDossiersSites();
     }
     box.innerHTML = actionsB + actions + '<div style="margin-top:10px">' + liste + '</div>';

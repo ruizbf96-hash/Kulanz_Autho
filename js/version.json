@@ -1,8 +1,25 @@
 {
-  "site": "2.9.0",
+  "site": "2.9.2",
   "app": "2.9.2",
   "date": "21/12/2026",
   "historique": [
+    {
+      "v": "2.9.2",
+      "date": "21/12/2026",
+      "notes": [
+        "Onglet « Commentaires tech » renommé « Atelier-Tech »",
+        "Vidéos et fiches DG IDEAL : choix du dossier V:\\GARANTIE\\Vidéos-Photos guidé et contrôlé, archivage automatique dans le dossier du site (clé déverrouillée + accès V:\\ autorisé), bandeau vert « Vidéos et fiches enregistrées automatiquement » et mention « ✔ Enregistré sur V: le … »",
+        "Archivage CCR et vidéos : un même fichier n'est jamais enregistré deux fois (clic pendant l'archivage automatique)"
+      ]
+    },
+    {
+      "v": "2.9.1",
+      "date": "21/12/2026",
+      "notes": [
+        "Demandes CCR : choix du dossier V:\\GARANTIE\\Demandes CCR guidé (chemin copié, à coller dans la fenêtre) et contrôlé — un autre dossier est refusé, V:\\ ou GARANTIE mènent tout seuls à « Demandes CCR »",
+        "Archivage automatique des documents CCR dans le dossier du site (clé déverrouillée + accès V:\\ autorisé), bandeau vert « Documents enregistrés automatiquement » et mention « ✔ enregistré sur V: le … » sur chaque document"
+      ]
+    },
     {
       "v": "2.9.0",
       "date": "21/12/2026",
