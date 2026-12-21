@@ -1489,3 +1489,20 @@ button.h-logo:hover{opacity:.75}
 .ct-mid span{display:block;line-height:1.35;margin-top:2px}
 @media(max-width:760px){.ct-mid{text-align:left}}
 .t-sous{margin:14px 0 6px;padding:6px 10px;border-left:4px solid #2C5AA0;background:#EEF3FF;font-weight:800;font-size:13px;color:#1E3A6E;border-radius:4px}
+/* Choix du dossier V:\GARANTIE\Demandes CCR */
+.v-choix{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:1100;display:flex;align-items:center;justify-content:center;padding:16px}
+.v-choix-in{background:#fff;border-radius:14px;max-width:480px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14px;line-height:1.45}
+.v-choix-in h3{margin:0 0 8px;font-size:17px;color:#0A7280}
+.v-choix-in ol{margin:8px 0 8px 18px;padding:0}.v-choix-in li{margin:4px 0}
+.v-choix-ch code{display:block;background:#EAF6F7;border:1.5px solid #0E8C9B;border-radius:8px;padding:9px 12px;font-size:15px;font-weight:700;color:#0A5560}
+.v-choix-n{font-size:12px;color:#6B7280;margin:6px 0 0}
+.v-choix-b{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.v-choix-b button{border:none;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer}
+.v-choix-b .v-ok{background:#0A7280;color:#fff}.v-choix-b .v-non{background:#F1F5F9;color:#334155}
+/* Archivage automatique : bandeau vert « Documents enregistrés » */
+.archauto{display:none;background:#E9F7EF;color:#14532D;border-bottom:1px solid #A7D7B8;text-align:center;padding:9px 34px 9px 14px;font-size:13px;line-height:1.4;position:relative}
+.archauto .arch-liste{margin-top:4px}
+.archauto .archauto-ch{font-family:ui-monospace,monospace;font-size:11.5px;color:#166534}
+.archauto .archauto-x{position:absolute;right:10px;top:7px;background:none;border:none;color:#14532D;font-size:15px;cursor:pointer}
+.archauto .arch-ligne button{margin-left:6px;background:#fff;color:#166534;border:1px solid #A7D7B8;border-radius:5px;padding:1px 8px;font-size:11.5px;cursor:pointer}
+.sp-doc-etat.ok{background:#E9F7EF;color:#166534;border-color:#A7D7B8}
