@@ -473,6 +473,7 @@ function validerCle() {
     fermerModalCle();
     toast('🔓 Documents déverrouillés pour cette session.');
     rafraichirSuiviSiOuvert();
+    setTimeout(archivageAuto, 300);
   }).catch(function (e) {
     var m = e && e.message;
     montrer(m === 'phrase' ? 'Phrase secrète incorrecte. Elle doit être tapée exactement comme à la création : majuscules (touche Verr. Maj), accents, espaces et chiffres compris.' : m === 'autre' ? 'Ce fichier de clé ne correspond pas à celle du site (voir les empreintes ci-dessus) : choisissez le bon fichier.' : m === 'format' ? 'Ce fichier n\'est pas une clé CCR.' : 'Clé illisible.');
@@ -537,7 +538,7 @@ function ouvrirDocChiffre(fid) {
 }
 
 // Archive les documents « cloud » d'une demande sur V:\ puis les efface de Firebase
-function archiverDemande(d, silencieux) {
+function archiverDemande(d, silencieux, auto) {
   var aArchiver = docsDansLeCloud(d);
   if (!aArchiver.length) return Promise.resolve(0);
   if (!_clePrivee) { ouvrirModalCle(); return Promise.reject(new Error('clé verrouillée')); }
@@ -571,7 +572,7 @@ function archiverDemande(d, silencieux) {
     var change = CCR_AUTO_DOC_RECUE.indexOf(d.statut) !== -1;
     if (change) up.statut = 'Documentation reçue';
     majResponsable(d, up);
-    tracer(up, n + ' document(s) archivé(s) dans ' + cheminAffiche(d) + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
+    tracer(up, n + ' document(s) ' + (auto ? 'enregistré(s) automatiquement' : 'archivé(s)') + ' dans ' + cheminAffiche(d) + ' et retiré(s) du cloud', change ? 'Documentation reçue' : null);
     return demandesRef.child(cleDemande(d)).update(up);
   }).then(function () {
     if (!silencieux) toast('🗄 ' + n + ' document(s) archivé(s) dans ' + cheminAffiche(d));
@@ -608,6 +609,8 @@ function archiverTout() {
 
 // Bandeau : documents encore dans le cloud
 function renderAlerteArchives() {
+  setTimeout(archivageAuto, 0);
+  renderJournalArchives();
   var b = ge('ccr-archive-banner'); if (!b) return;
   if (G.role !== 'team' || !depotActif() || (typeof espaceCommentaireTech === 'function' && espaceCommentaireTech())) { b.style.display = 'none'; return; }
   var dem = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
@@ -621,7 +624,8 @@ function renderAlerteArchives() {
   });
   b.innerHTML = '📎 <strong>' + nDocs + ' document' + (nDocs > 1 ? 's' : '') + '</strong> reçu' + (nDocs > 1 ? 's' : '') + ' (' + dem.length + ' demande' + (dem.length > 1 ? 's' : '') + ', ' + tailleLisible(taille) + ') à archiver sur ' + esc(V_ROOT_LABEL)
     + (vieux ? ' — <strong>' + vieux + '</strong> depuis plus de ' + CCR_ARCHIVE_ALERTE_JOURS + ' jours' : '')
-    + ' <button type="button" onclick="archiverTout()" style="margin-left:8px;background:#fff;color:#2C5AA0;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">' + (_clePrivee ? '🗄 Tout archiver' : '🔑 Déverrouiller pour archiver') + '</button>';
+    + ' <button type="button" onclick="archiverTout()" style="margin-left:8px;background:#fff;color:#2C5AA0;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">' + (_clePrivee ? '🗄 Tout archiver' : '🔑 Déverrouiller') + '</button>'
+    + (_clePrivee ? '' : '<div style="font-size:11.5px;margin-top:3px">Une fois la clé déverrouillée (et le dossier V:\\ autorisé), les documents s\'enregistrent <b>automatiquement</b> dans le dossier du site.</div>');
   // Détail : quelle demande (référence, site, OR, châssis) — les plus anciennes d'abord
   dem.sort(function (a, b2) { return tsCreation(a) - tsCreation(b2); });
   var MAX = 6;
@@ -635,6 +639,81 @@ function renderAlerteArchives() {
     + (dem.length > MAX ? '<div class="arch-ligne">… et ' + (dem.length - MAX) + ' autre(s) : onglet Demandes → CCR (badge 📎 ☁)</div>' : '')
     + '</div>';
   b.style.display = 'block';
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// ARCHIVAGE AUTOMATIQUE
+// TeamGarantie connecté + clé déverrouillée + accès au dossier V:\ autorisé :
+// chaque document reçu est enregistré tout seul dans le dossier du site
+// (<KVPS>-Demandes CCR <site>\<châssis>) puis retiré du cloud.
+// Un bandeau vert « Documents enregistrés » liste ce qui a été fait.
+// ═══════════════════════════════════════════════════════════════════
+var _autoArchEnCours = false, _autoArchRelance = false, _autoArchEchec = {};
+function journalCle() { return 'gea_archauto_' + (G.test ? 'test' : 'prod'); }
+function journalLire() {
+  try { return JSON.parse(localStorage.getItem(journalCle()) || '[]'); } catch (e) { return []; }
+}
+function journalAjouter(x) {
+  var l = journalLire(), lim = Date.now() - 7 * 864e5;
+  l.unshift(x);
+  l = l.filter(function (y) { return y.t >= lim; }).slice(0, 60);
+  try { localStorage.setItem(journalCle(), JSON.stringify(l)); } catch (e) {}
+  try { localStorage.removeItem(journalCle() + '_vu'); } catch (e) {}
+}
+function archivageAuto() {
+  if (G.role !== 'team' || !_clePrivee || typeof depotActif !== 'function' || !depotActif() || !fsSupporte()) return;
+  if (_autoArchEnCours) { _autoArchRelance = true; return; }
+  var liste = (G.demandes || []).filter(function (d) {
+    return docsDansLeCloud(d).length && !(Date.now() - (_autoArchEchec[d.id] || 0) < 10 * 60000);
+  });
+  if (!liste.length) return;
+  _autoArchEnCours = true;
+  function fin() {
+    _autoArchEnCours = false;
+    renderAlerteArchives();   // bandeau bleu à jour + bandeau vert
+    if (_autoArchRelance) { _autoArchRelance = false; setTimeout(archivageAuto, 1500); }
+  }
+  etatAccesV().then(function (etat) {
+    if (etat !== 'granted') return;
+    return liste.reduce(function (p, d) {
+      return p.then(function () {
+        return archiverDemande(d, true, true).then(function (n) {
+          if (!n) return;
+          journalAjouter({ t: Date.now(), n: n, ref: refDemande(d), site: d.site || '', or: String(d.or || ''), ch: cheminAffiche(d), id: String(d.id) });
+          toast('🗄 ' + n + ' document' + (n > 1 ? 's' : '') + ' enregistré' + (n > 1 ? 's' : '') + ' automatiquement — '
+            + refDemande(d) + ' · ' + (d.site || '') + ' · OR ' + (d.or || '—'), 6000);
+        }).catch(function (e) { _autoArchEchec[d.id] = Date.now(); console.warn('Archivage auto', refDemande(d), e); });
+      });
+    }, Promise.resolve());
+  }).then(fin, fin);
+}
+// Bandeau vert : documents enregistrés automatiquement aujourd'hui
+function renderJournalArchives() {
+  var ref = ge('ccr-archive-banner'); if (!ref) return;
+  var b = ge('ccr-archauto');
+  if (!b) { b = document.createElement('div'); b.id = 'ccr-archauto'; b.className = 'archauto'; ref.parentNode.insertBefore(b, ref.nextSibling); }
+  var debut = new Date(); debut.setHours(0, 0, 0, 0);
+  var l = journalLire().filter(function (x) { return x.t >= debut.getTime(); });
+  var vu = 0; try { vu = +localStorage.getItem(journalCle() + '_vu') || 0; } catch (e) {}
+  if (G.role !== 'team' || !l.length || (typeof espaceCommentaireTech === 'function' && espaceCommentaireTech()) || vu >= l[0].t) {
+    b.style.display = 'none'; return;
+  }
+  var total = l.reduce(function (s, x) { return s + x.n; }, 0);
+  var hh = function (t) { var d = new Date(t); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); };
+  b.innerHTML = '✔ <strong>Documents enregistrés automatiquement aujourd\'hui : ' + total + '</strong> (' + l.length + ' demande' + (l.length > 1 ? 's' : '') + ')'
+    + ' <button type="button" class="archauto-x" onclick="journalVu()" title="Masquer (réapparaît au prochain enregistrement)">✕</button>'
+    + '<div class="arch-liste">' + l.slice(0, 6).map(function (x) {
+      return '<div class="arch-ligne">' + hh(x.t) + ' — <code>' + esc(x.ref) + '</code> ' + esc(x.site)
+        + ' — OR <strong>' + esc(x.or || '—') + '</strong> — ' + x.n + ' doc' + (x.n > 1 ? 's' : '')
+        + ' → <span class="archauto-ch">' + esc(x.ch) + '</span>'
+        + ' <button type="button" onclick="ouvrirDemandeArchive(\'' + esc(x.id) + '\')">Ouvrir</button></div>';
+    }).join('') + (l.length > 6 ? '<div class="arch-ligne">… et ' + (l.length - 6) + ' autre(s)</div>' : '') + '</div>';
+  b.style.display = 'block';
+}
+function journalVu() {
+  var l = journalLire();
+  try { localStorage.setItem(journalCle() + '_vu', String(l.length ? l[0].t : Date.now())); } catch (e) {}
+  renderJournalArchives();
 }
 
 // Bouton « Ouvrir » du bandeau : affiche la demande dans le panneau de validation
