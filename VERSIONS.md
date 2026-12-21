@@ -9,6 +9,7 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.9.0   | 21/12/2026 | `a4227ac` | `d93307e` | Mise à jour automatique du site (accueil / retour à l'accueil, jamais pendant une saisie), vérification toutes les 10 min et au retour sur l'onglet |
 | app 2.9.2 | 19/12/2026 | `b71adf3` | — | App atelier : reprise de dossier en une requête, connexion Firebase réutilisée (plus de blocage « aucun dossier ») |
 | 2.8.9   | 18/12/2026 | `0ceac29` | `2971832` | TPI : choix « Les deux » (mise à jour + réparation) — site, app 2.9.1, fiche, feuille A4 |
 | 2.8.8   | 18/12/2026 | `0748286` | `13a1407` | Liste Commentaires tech : châssis + technicien à droite, châssis en majuscules ; saisie châssis en majuscules (site + app) ; app atelier 2.9 : vidéos revues 14 jours sur le téléphone |
