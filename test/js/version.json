@@ -1,8 +1,15 @@
 {
-  "site": "2.9.2",
+  "site": "2.9.3",
   "app": "3.0",
-  "date": "21/12/2026",
+  "date": "22/12/2026",
   "historique": [
+    {
+      "v": "2.9.3",
+      "date": "22/12/2026",
+      "notes": [
+        "DG IDEAL : recherche aussi par n° TPI (ex. 2074137/11), référence pièce (ex. 0P2121014M) ou fonction assistée, toujours filtrée par modèle / moteur / boîte du véhicule (Kulanz / CCR et Commentaires tech, script DGI ≥ 3.12)"
+      ]
+    },
     {
       "v": "2.9.2",
       "date": "21/12/2026",

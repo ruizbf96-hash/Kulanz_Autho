@@ -608,6 +608,10 @@
                 <span class="dgi-veh-lu" id="dgi-veh-lu">Véhicule pas encore lu — dans ElsaPro, faites la sélection du véhicule puis capturez l'écran.</span>
                 <button type="button" class="dgi-btn" id="dgi-chercher" onclick="dgiChercher()">🔎 ② Chercher la DG IDEAL</button>
               </div>
+              <div class="dgi-ref-row">
+                <input type="text" id="dgi-ref" class="dgi-ref" placeholder="ou par n° TPI, réf. pièce, fonction assistée (ex. 2074137/11, 0P2121014M)" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();dgiChercherRef('dgi-ref')}">
+                <button type="button" class="dgi-btn" onclick="dgiChercherRef('dgi-ref')">🔎 Chercher</button>
+              </div>
               <div class="dgi-script" id="dgi-script"></div>
               <div class="dgi-q">
                 <span class="dgi-q-l">③ Une DG IDEAL existe pour ce dommage ? <span class="dgi-fac">(facultatif — simple aide : la demande peut être envoyée sans répondre)</span></span>
@@ -1108,12 +1112,12 @@
 <!-- Données (codes dommage, avarie) -->
 <script src="js/data.js?v=20261221c"></script>
 <!-- Application -->
-<script src="js/version.js?v=20261221c"></script>
+<script src="js/version.js?v=20261222a"></script>
 <script src="js/app.js?v=20261221c"></script>
 <script src="js/gbs.js?v=20261221c"></script>
 <script src="js/elsa-ocr.js?v=20261221c"></script>
 <script src="js/dgi-install.js?v=20261221c"></script>
-<script src="js/dgi.js?v=20261221c"></script>
+<script src="js/dgi.js?v=20261222a"></script>
 <script src="js/gbs-export.js?v=20261221c"></script>
 <!-- Suivi CCR (référence, documents V:\, historique, alertes) -->
 <script src="js/ccr-suivi.js?v=20261221c"></script>
@@ -1126,7 +1130,7 @@
 <script src="js/qrcode-gen.js?v=20261221c"></script>
 <script src="js/feuille-a4.js?v=20261221c"></script>
 <script src="js/commentaires.js?v=20261221c"></script>
-<script src="js/tech.js?v=20261221c"></script>
+<script src="js/tech.js?v=20261222a"></script>
 
 <script>
 // ══════════════════════════════════════════════════
