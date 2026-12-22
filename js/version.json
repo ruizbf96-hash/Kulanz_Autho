@@ -1,8 +1,16 @@
 {
-  "site": "2.9.4",
+  "site": "2.9.5",
   "app": "3.0",
   "date": "22/12/2026",
   "historique": [
+    {
+      "v": "2.9.5",
+      "date": "22/12/2026",
+      "notes": [
+        "Demandes / Historique : quand la recherche ou un filtre (⏰ En retard, 👤 Mes demandes, statut) cache des demandes, un bandeau l'indique (« 2 demandes affichées sur 3 — 1 masquée par : ⏰ En retard ») avec un bouton « Tout afficher »",
+        "La recherche n'est plus pré-remplie par le navigateur"
+      ]
+    },
     {
       "v": "2.9.4",
       "date": "22/12/2026",
