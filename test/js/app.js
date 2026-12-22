@@ -2318,6 +2318,22 @@ function renderHisto() {
   var tbody = ge('histo-body');
   var empty = ge('histo-empty');
   if (!tbody) return;
+  // Demandes cachées par la recherche ou les filtres : toujours le dire (les compteurs comptent tout)
+  var _cache = scope.length - filtered.length, _fl = [];
+  if (q) _fl.push('recherche « ' + esc(ge('f-search').value.trim()) + ' »');
+  if (fSt) _fl.push('statut « ' + esc(typeof libStatut === 'function' ? libStatut(fSt) : fSt) + ' »');
+  if (G.filtreRetard) _fl.push('⏰ En retard');
+  if (G.filtreMoi) _fl.push('👤 Mes demandes');
+  var _fb = ge('histo-filtres');
+  if (_fb) {
+    if (_cache > 0 && _fl.length) {
+      _fb.innerHTML = '<span>👁 <b>' + filtered.length + ' demande' + (filtered.length > 1 ? 's' : '') + ' affichée' + (filtered.length > 1 ? 's' : '') + ' sur ' + scope.length + '</b> — '
+        + _cache + ' masquée' + (_cache > 1 ? 's' : '') + ' par : ' + _fl.join(', ') + '</span>'
+        + '<button type="button" onclick="toutAfficherHisto()">Tout afficher</button>';
+      _fb.style.display = 'flex';
+    } else _fb.style.display = 'none';
+  }
+  if (empty) empty.textContent = (_cache > 0 && _fl.length) ? 'Aucune demande ne correspond aux filtres (' + _cache + ' masquée' + (_cache > 1 ? 's' : '') + ')' : 'Aucune demande trouvée';
   if (!filtered.length) { tbody.innerHTML=''; if(empty) empty.style.display='block'; return; }
   if (empty) empty.style.display='none';
 
@@ -2529,6 +2545,16 @@ function dashOuvrirType(el, type) {
 // Clic sur une pastille de l'onglet Demandes : ouvre la file du type choisi
 // Recherche / filtres (fixes à droite des onglets) : utilisés depuis le formulaire,
 // ils ouvrent la liste des demandes (à traiter pour la TeamGarantie, sinon l'historique).
+// Retire recherche, statut, « En retard » et « Mes demandes »
+function toutAfficherHisto() {
+  var s = ge('f-search'); if (s) s.value = '';
+  var st = ge('f-stat-sel'); if (st) st.value = '';
+  var r = ge('f-retard'); if (r) r.checked = false;
+  var m = ge('f-moi'); if (m) m.checked = false;
+  G.filtreRetard = false; G.filtreMoi = false;
+  renderHisto();
+}
+
 function filtreListe() {
   var surListe = ge('page-histo') && ge('page-histo').classList.contains('active');
   if (!surListe) {
