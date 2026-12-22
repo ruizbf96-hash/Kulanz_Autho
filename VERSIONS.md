@@ -9,6 +9,8 @@ le commit exact de `main` (état publié de test2) et celui de `ccr-suivi-option
 
 | Version | Date       | Commit `main` | Commit sources | Contenu principal |
 |---------|------------|---------------|----------------|-------------------|
+| 2.9.4   | 22/12/2026 | `bbac524` | — | DCS Net : N° OR et conseiller en bleu clair de nouveau lus, site reconnu d'après le code DCS (KVPS rempli, alerte pour un usager si autre site) |
+| 2.9.3   | 22/12/2026 | `4648511` | — | DG IDEAL : recherche par n° TPI, référence pièce ou fonction assistée (publiée depuis une autre session) |
 | 2.9.2   | 21/12/2026 | `7977834` | `ef3aa03` | Onglet Atelier-Tech ; dossiers V:\GARANTIE\Demandes CCR et Vidéos-Photos guidés et contrôlés ; archivage automatique CCR + vidéos avec bandeaux verts ; verrou anti-doublon (2.9.1 incluse) |
 | 2.9.0   | 21/12/2026 | `a4227ac` | `d93307e` | Mise à jour automatique du site (accueil / retour à l'accueil, jamais pendant une saisie), vérification toutes les 10 min et au retour sur l'onglet |
 | app 3.0 | 21/12/2026 | `1df7e15` | — | App atelier renommée ComTech : design bleu pétrole, logo check-list + voiture, accueil en tuiles ; boutons vidéo jamais cachés par les messages ou le bandeau de mise à jour |
