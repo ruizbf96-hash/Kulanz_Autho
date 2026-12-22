@@ -58,8 +58,10 @@ function dcsPreparer(src) {
         // fond turquoise des en-têtes → blanc ; le reste en niveaux de gris : le texte noir ET bleu
         // (N°OR, conseiller, plainte dans DCS Net) reste foncé
         var r = p[i], g = p[i + 1], b = p[i + 2];
-        var v = (g > 110 && b > 110 && g - r > 50) ? 255 : 0.299 * r + 0.587 * g + 0.114 * b;
-        v = Math.min(255, Math.max(0, (v - 40) * 255 / 160));
+        var v;
+        if (b - r > 70 && b - g > 35) v = 0;                                          // texte bleu (N°OR, CCS, plainte), même clair
+        else if (g > 110 && b > 110 && g - r > 50 && Math.abs(g - b) < 45) v = 255;  // fond turquoise des en-têtes
+        else v = Math.min(255, Math.max(0, (0.299 * r + 0.587 * g + 0.114 * b - 40) * 255 / 160));
         p[i] = p[i + 1] = p[i + 2] = v;
       }
       x.putImageData(d, 0, 0);
@@ -68,6 +70,37 @@ function dcsPreparer(src) {
     img.onerror = function () { ko(new Error('image')); };
     img.src = src;
   });
+}
+
+// Codes site DCS Net (1er mot de l'en-tête de l'OR). Codes relevés sur de vraies captures
+// (outil Contrôle garantie) ; SEAT Illkirch et SKODA Obernai suivent la même règle.
+var DCS_SITES = {
+  GIDAAUDHOE: 'Audi Hœnheim', GIDAAUDOBE: 'Audi Obernai',
+  GIDASEAHOE: 'SEAT Hœnheim', GIDASEAILL: 'SEAT Illkirch',
+  GIDASKOHOE: 'SKODA Hœnheim', GIDASKOOBE: 'SKODA Obernai',
+  GIDAVWBIS: 'VW Bischheim', GIDAVWILL: 'VW Illkirch', GIDAVWOBE: 'VW Obernai'
+};
+function dcsSite(code) {
+  if (!code) return '';
+  var c = String(code).toUpperCase().replace(/^G[1L]DA/, 'GIDA')
+    .replace(/0/g, 'O').replace(/1/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B');
+  if (DCS_SITES[c]) return DCS_SITES[c];
+  // lettre mal lue (GIDAVWEIS, GIDASK0HOE…) → code connu le plus proche (2 erreurs au plus)
+  function dist(a, b) {
+    var d = [], i, j;
+    for (j = 0; j <= b.length; j++) d[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var prev = d[0]; d[0] = i;
+      for (j = 1; j <= b.length; j++) { var t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+    }
+    return d[b.length];
+  }
+  var best = '', bd = 3, ex = false;
+  Object.keys(DCS_SITES).forEach(function (k) {
+    var x = dist(c, k);
+    if (x < bd) { bd = x; best = k; ex = false; } else if (x === bd) ex = true;
+  });
+  return best && !ex ? DCS_SITES[best] : '';
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -105,7 +138,7 @@ function dcsFormatRef(r) { // 000915089BA → 000 915 089 BA
 function dcsCCS(plat) {
   var STOP = /^([EÉ][QO0]U[I1l|!]?P[EÉ€]?S?|CAISSE|ORV|VIN|IMMAT|N[°º]|NOR|DATE|TEL|T[EÉ]L)\b/i;
   function lire(reste) {
-    var mots = [], ws = reste.replace(/^[\s|:.\-–—_]*(\d{1,3})?[\s|:.\-–—_]*/, '').split(/\s+/);
+    var mots = [], ws = reste.replace(/([A-Za-zÀ-ÿ])[\/\\]([A-Za-zÀ-ÿ])/g, '$1 $2').replace(/^[\s|:.\-–—_]*(\d{1,3})?[\s|:.\-–—_]*/, '').split(/\s+/);
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i].replace(/^[|:.\-–—_]+|[|:\-–—_]+$/g, '');
       if (!w || STOP.test(w) || /\d/.test(w) || /[|\[\]{}()]/.test(w) || mots.length >= 5) break;
@@ -235,9 +268,10 @@ function dcsAnalyser(texte) {
   var r = { pieces: [] };
 
   // N° OR (6 chiffres) : après « N°OR »
-  var m = plat.match(/N\s*[°º"o0*]?\s*[O0]\s*R\s*[:|.]?\s*(\d{5,7})/i)
-    || plat.match(/\b[O0]\s*R\s*N\s*[°º"o0*•.]?\s*[:|.]?\s*(\d{5,7})/i)   // « OR N° 652811 »
-    || plat.match(/\bG[I1l]DA[A-Z]{3,8}\s+(?:N\S{0,3}\s+)?(\d{6})\b/);     // code site puis numéro
+  var m = plat.match(/N\s*[°º"'’`o0*.]?\s*[O0Q]\s*R\s*[:|.;]?\s*(\d{5,7})(?!\d)/i)
+    || plat.match(/\b[O0]\s*R\s*N\s*[°º"'’o0*•.]?\s*[:|.]?\s*(\d{5,7})(?!\d)/i)   // « OR N° 652811 »
+    || plat.match(/\bG[I1l]DA[A-Z0-9]{3,8}\s+(?:N\S{0,4}\s+)?(\d{6})\b/)            // code site puis numéro
+    || plat.match(/(?:^|\s)(\d{6})\s*[|:]?\s*C\s?[CG]\s?[S5$]\b/i);                // numéro juste avant « CCS »
   if (m) r.or = m[1].slice(-6);
 
   // Châssis
@@ -258,9 +292,10 @@ function dcsAnalyser(texte) {
   m = plat.match(/\b((?:SKODA|ŠKODA|VW|VOLKSWAGEN|AUDI|SEAT|CUPRA)\b[^|]{2,40}?)\s+\d{2}[\/.]\d{2}[\/.]\d{4}/i);
   if (m) r.modele = m[1].trim();
 
-  // Code site DCS (1er mot de la ligne « N°OR »)
-  m = plat.match(/\b([A-Z]{6,14})\s+N\s*[°º"o0*]?\s*[O0]\s*R\b/);
+  // Code site DCS (« GIDASKOHOE », 1er mot de la ligne « N°OR ») → site
+  m = plat.match(/\b(G[I1l]DA[A-Z0-9]{3,8})\b/) || plat.match(/\b([A-Z]{6,14})\s+N\s*[°º"'o0*]?\s*[O0]\s*R\b/);
   if (m) r.code_site = m[1];
+  r.site = dcsSite(r.code_site);
 
   // Plainte client : texte du tableau sous la 1re intervention (avant les lignes pièces),
   // sinon de « LE CLIENT … » jusqu'à « *** » ou « GARANTIE »
@@ -368,6 +403,7 @@ function dcsLire() {
 }
 
 var DCS_CHAMPS = [
+  { k: 'site',       nom: 'site',             l: 'Site' },
   { k: 'chassis',    nom: 'chassis',          l: 'Châssis' },
   { k: 'or',         nom: 'or_number',        l: 'N° OR' },
   { k: 'km',         nom: 'kilometrage',      l: 'Kilométrage' },
@@ -387,8 +423,13 @@ function dcsAfficher(r) {
     var actuel = gv(c.nom);
     var input = c.long
       ? '<textarea id="dcs-v-' + c.k + '" rows="2">' + esc(v) + '</textarea>'
-      : '<input type="text" id="dcs-v-' + c.k + '" value="' + esc(v) + '">';
-    h += '<tr><td><input type="checkbox" id="dcs-c-' + c.k + '"' + (v ? ' checked' : '') + '></td><td>' + c.l +
+      : c.k === 'site'
+        ? '<select id="dcs-v-site"' + (dcsSiteVerrouille() ? ' disabled' : '') + '><option value="">—</option>' + Object.keys(KVPS_MAP).map(function (s) {
+            return '<option' + (s === v ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select>'
+          + (dcsSiteVerrouille() && v && actuel && v !== actuel ? '<div class="dcs-warn">⚠ La capture est un OR de ' + esc(v) + ', vous êtes connecté(e) sur ' + esc(actuel) + '</div>' : '')
+        : '<input type="text" id="dcs-v-' + c.k + '" value="' + esc(v) + '">';
+    var coche = v && !(c.k === 'site' && dcsSiteVerrouille());
+    h += '<tr><td><input type="checkbox" id="dcs-c-' + c.k + '"' + (coche ? ' checked' : '') + (c.k === 'site' && dcsSiteVerrouille() ? ' disabled' : '') + '></td><td>' + c.l +
       (c.k === 'chassis' && v && !isValidVIN(v) ? ' <span class="dcs-warn">à vérifier</span>' : '') +
       (actuel && v && actuel !== v ? '<div class="dcs-act">actuel : ' + esc(actuel) + '</div>' : '') +
       '</td><td>' + input + '</td></tr>';
@@ -412,11 +453,19 @@ function dcsAfficher(r) {
   ge('dcs-appliquer').style.display = trouves ? '' : 'none';
 }
 
+// Usager connecté sur un site : le site ne change pas (seule TeamGarantie choisit le site)
+function dcsSiteVerrouille() { return typeof G !== 'undefined' && G.role !== 'team'; }
+
 function dcsAppliquer() {
   var n = 0;
   DCS_CHAMPS.forEach(function (c) {
     var cb = ge('dcs-c-' + c.k), el = ge('dcs-v-' + c.k);
     if (!cb || !cb.checked || !el || !el.value.trim()) return;
+    if (c.k === 'site') {
+      if (dcsSiteVerrouille() || !KVPS_MAP[el.value]) return;
+      if (typeof selectSite === 'function') selectSite(null, el.value); else sv('site', el.value);
+      n++; return;
+    }
     var cible = document.querySelector('#mainForm [name="' + c.nom + '"]');
     if (!cible) return;
     var val = el.value.trim();

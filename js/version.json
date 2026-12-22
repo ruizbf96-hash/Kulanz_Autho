@@ -1,8 +1,17 @@
 {
-  "site": "2.9.2",
+  "site": "2.9.3",
   "app": "3.0",
-  "date": "21/12/2026",
+  "date": "22/12/2026",
   "historique": [
+    {
+      "v": "2.9.3",
+      "date": "22/12/2026",
+      "notes": [
+        "Remplir depuis DCS Net : le N° d'OR et le conseiller écrits en bleu clair sont de nouveau lus (avant, la préparation de l'image les effaçait)",
+        "Remplir depuis DCS Net : le site est reconnu d'après le code DCS de l'OR (ex. GIDASKOHOE → SKODA Hœnheim, même mal lu) et rempli avec son KVPS pour la TeamGarantie ; un usager garde son site, avec une alerte si la capture vient d'un autre site",
+        "Lecture du N° d'OR plus tolérante (N°0R, N’OR, NOR, numéro juste avant CCS) et du conseiller (« Paul/DUPONT »)"
+      ]
+    },
     {
       "v": "2.9.2",
       "date": "21/12/2026",
