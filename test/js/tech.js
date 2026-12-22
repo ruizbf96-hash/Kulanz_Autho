@@ -520,8 +520,6 @@ function techFormHTML() {
           + '<button type="button" class="dgi-btn dgi-btn-cap" onclick="ouvrirElsaCapture()">📸 ① Capture ElsaPro</button>'
           + '<button type="button" class="dgi-btn" onclick="techChercherDGI()">🔎 ② Chercher la DG IDEAL</button>'
         + '</div>'
-        + '<div class="t-dgi-row dgi-ref-row"><input type="text" id="t-dgi-ref" class="dgi-ref" placeholder="ou par n° TPI, réf. pièce, fonction assistée (ex. 2074137/11, 0P2121014M)" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();dgiChercherRef(\'t-dgi-ref\')}">'
-          + '<button type="button" class="dgi-btn" onclick="dgiChercherRef(\'t-dgi-ref\')">🔎 Chercher</button></div>'
         + '<div class="t-dgi-row" style="margin-top:8px"><span class="dgi-veh-lu" id="t-dgi-veh"></span></div>'
         + '<div class="dgi-script" id="t-dgi-script"></div>'
         + '<div class="t-dgi-row" style="margin-top:9px">'

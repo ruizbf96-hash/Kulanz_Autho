@@ -128,21 +128,12 @@ function dgiChercher() {
   if (!code) { toast('⚠ Choisissez d\'abord le code dommage'); return; }
   dgiLancer(code);
 }
-// Recherche par n° TPI (2074137/11), référence pièce (0P2121014M) ou fonction assistée
-// (J428_4M_44_____7_0509_21_acc_justage_00021) : toujours filtrée par modèle / moteur / boîte
-function dgiChercherRef(id) {
-  var el = ge(id || 'dgi-ref');
-  var t = String(el && el.value || '').trim();
-  if (!t) { toast('⚠ Saisissez un n° TPI, une référence pièce ou une fonction assistée'); if (el) el.focus(); return; }
-  dgiLancer('', t);
-}
-function dgiLancer(code, texte) {
+function dgiLancer(code) {
   var v = G._dgiVeh;
-  if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches ' + (texte ? 'de cette référence' : 'de ce code dommage') + '.\n\nChercher quand même ?')) return;
+  if (!v && !confirm('Le véhicule n\'a pas encore été lu (① Capture ElsaPro).\n\nSans modèle / moteur / boîte, la recherche montrera toutes les fiches de ce code dommage.\n\nChercher quand même ?')) return;
   v = v || {};
   var vin = v.vin || dgiChassisCourant();
-  var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), mv: vin.length === 17 ? vin.slice(6, 8) : '', e: v.moteur || '', b: v.boite || '', c: code || '', l: v.libelle || '' };
-  if (texte) { d.c = ''; d.t = texte; }
+  var d = { m: dgiMarques(vin), mo: v.modele || (vin.length === 17 ? vin.slice(6, 8) : ''), mv: vin.length === 17 ? vin.slice(6, 8) : '', e: v.moteur || '', b: v.boite || '', c: code, l: v.libelle || '' };
   // Script DGI ≥ 3.10 présent sur ce poste : recherche sur place, exactement comme le bouton DGI d'ElsaPro
   if (document.documentElement.getAttribute('data-dgi')) {
     document.dispatchEvent(new CustomEvent('dgi-chercher', { detail: JSON.stringify(d) }));
@@ -155,9 +146,9 @@ function dgiLancer(code, texte) {
 }
 // Sans script DGI : GBS s'ouvre directement sur la recherche (session GBS ouverte nécessaire)
 function dgiChercherGBS(d) {
-  var code = d.c || d.t;
+  var code = d.c;
   var q = 'm=' + encodeURIComponent(d.m) + '&mo=' + encodeURIComponent(d.mo) + '&e=' + encodeURIComponent(d.e)
-    + '&b=' + encodeURIComponent(d.b) + (d.t ? '&t=' + encodeURIComponent(d.t) : '&c=' + encodeURIComponent(d.c));
+    + '&b=' + encodeURIComponent(d.b) + '&c=' + encodeURIComponent(d.c);
   // Secours si la recherche automatique ne se lance pas (navigateur sans script DGI) : code dommage copié
   try { if (navigator.clipboard) navigator.clipboard.writeText(code).catch(function () {}); } catch (e) { /* ignoré */ }
   // GBS s'ouvre dans une petite fenêtre à droite : la page Kulanz reste ouverte et visible
@@ -167,8 +158,8 @@ function dgiChercherGBS(d) {
     'popup=yes,width=' + W + ',height=' + H + ',left=' + L + ',top=' + T);
   if (!w) { toast('⚠ Le navigateur a bloqué l\'ouverture de GBS : autorisez les pop-ups pour ce site.'); return; }
   setTimeout(function () { try { window.focus(); } catch (e) { /* ignoré */ } }, 300);
-  toast('🔎 GBS ouvert à côté sur ' + (d.t ? '« ' + code + ' »' : 'le code ' + code) + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
-    + ' (' + (d.t ? 'référence' : 'code') + ' copié : Ctrl+V dans la recherche GBS si la liste ne se filtre pas). Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
+  toast('🔎 GBS ouvert à côté sur le code ' + code + (d.mo ? ' · modèle ' + d.mo : '') + (d.e ? ' · moteur ' + d.e : '')
+    + ' (code copié : Ctrl+V dans la recherche GBS si la liste ne se filtre pas). Si GBS affiche « déconnecté », ouvrez GBS depuis le portail GRP puis recliquez.');
 }
 // Fiche pédagogique GBS du n° saisi (PDF), dans la fenêtre GBS à côté
 function dgiOuvrirFiche() {
