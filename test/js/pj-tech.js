@@ -431,14 +431,16 @@ function pjArchivageAuto() {
   var liste = pjAArchiver().filter(function (m) { return !(Date.now() - (_pjAutoEchec[m._fid] || 0) < 10 * 60000); });
   if (!liste.length) return;
   _pjAutoEnCours = true;
+  var fait = false;   // sans archivage, on ne redessine pas (sinon boucle sans fin et boutons inutilisables)
   function fin() {
-    _pjAutoEnCours = false; pjRafraichir();
+    _pjAutoEnCours = false; if (fait) pjRafraichir();
     if (_pjAutoRelance) { _pjAutoRelance = false; setTimeout(pjArchivageAuto, 1500); }
   }
   pjChargerDossier().then(function (h) {
     if (!h || pjDossierMauvais()) return;
     return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
       if (p !== 'granted') return;
+      fait = true;
       return pjArchiver(liste, h);
     });
   }).then(fin, fin);
