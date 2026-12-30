@@ -658,14 +658,14 @@ function renderAlerteArchives() {
       if (joursDepuis(x.f.t) >= CCR_ARCHIVE_ALERTE_JOURS) vieux++;
     });
   });
-  b.innerHTML = '📎 <strong>' + nDocs + ' document' + (nDocs > 1 ? 's' : '') + '</strong> reçu' + (nDocs > 1 ? 's' : '') + ' (' + dem.length + ' demande' + (dem.length > 1 ? 's' : '') + ', ' + tailleLisible(taille) + ') à archiver sur ' + esc(V_ROOT_LABEL)
+  var html = '📎 <strong>' + nDocs + ' document' + (nDocs > 1 ? 's' : '') + '</strong> reçu' + (nDocs > 1 ? 's' : '') + ' (' + dem.length + ' demande' + (dem.length > 1 ? 's' : '') + ', ' + tailleLisible(taille) + ') à archiver sur ' + esc(V_ROOT_LABEL)
     + (vieux ? ' — <strong>' + vieux + '</strong> depuis plus de ' + CCR_ARCHIVE_ALERTE_JOURS + ' jours' : '')
     + ' <button type="button" onclick="archiverTout()" style="margin-left:8px;background:#fff;color:#2C5AA0;border:none;border-radius:6px;padding:4px 10px;font-weight:700;cursor:pointer">' + (_clePrivee ? '🗄 Tout archiver' : '🔑 Déverrouiller') + '</button>'
     + (_clePrivee ? '' : '<div style="font-size:11.5px;margin-top:3px">Une fois la clé déverrouillée (et le dossier V:\\ autorisé), les documents s\'enregistrent <b>automatiquement</b> dans le dossier du site.</div>');
   // Détail : quelle demande (référence, site, OR, châssis) — les plus anciennes d'abord
   dem.sort(function (a, b2) { return tsCreation(a) - tsCreation(b2); });
   var MAX = 6;
-  b.innerHTML += '<div class="arch-liste">' + dem.slice(0, MAX).map(function (d) {
+  html += '<div class="arch-liste">' + dem.slice(0, MAX).map(function (d) {
     var n = docsDansLeCloud(d).length;
     return '<div class="arch-ligne"><code>' + esc(refDemande(d)) + '</code> ' + esc(d.site || '')
       + ' — OR <strong>' + esc(d.or || '—') + '</strong> — châssis <strong>' + esc(d.chassis || '—') + '</strong>'
@@ -674,6 +674,7 @@ function renderAlerteArchives() {
   }).join('')
     + (dem.length > MAX ? '<div class="arch-ligne">… et ' + (dem.length - MAX) + ' autre(s) : onglet Demandes → CCR (badge 📎 ☁)</div>' : '')
     + '</div>';
+  if (b._html !== html) { b.innerHTML = html; b._html = html; }
   b.style.display = 'block';
 }
 
@@ -704,9 +705,10 @@ function archivageAuto() {
   });
   if (!liste.length) return;
   _autoArchEnCours = true;
+  var change = false;
   function fin() {
     _autoArchEnCours = false;
-    renderAlerteArchives();   // bandeau bleu à jour + bandeau vert
+    if (change) renderAlerteArchives();   // bandeau bleu à jour + bandeau vert (seulement si quelque chose a changé)
     if (_autoArchRelance) { _autoArchRelance = false; setTimeout(archivageAuto, 1500); }
   }
   etatAccesV().then(function (etat) {
@@ -715,10 +717,11 @@ function archivageAuto() {
       return p.then(function () {
         return archiverDemande(d, true, true).then(function (n) {
           if (!n) return;
+          change = true;
           journalAjouter({ t: Date.now(), n: n, ref: refDemande(d), site: d.site || '', or: String(d.or || ''), ch: cheminAffiche(d), id: String(d.id) });
           toast('🗄 ' + n + ' document' + (n > 1 ? 's' : '') + ' enregistré' + (n > 1 ? 's' : '') + ' automatiquement — '
             + refDemande(d) + ' · ' + (d.site || '') + ' · OR ' + (d.or || '—'), 6000);
-        }).catch(function (e) { _autoArchEchec[d.id] = Date.now(); console.warn('Archivage auto', refDemande(d), e); });
+        }).catch(function (e) { change = true; _autoArchEchec[d.id] = Date.now(); console.warn('Archivage auto', refDemande(d), e); });
       });
     }, Promise.resolve());
   }).then(fin, fin);
