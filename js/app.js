@@ -2184,8 +2184,11 @@ function notifierTeamNouvelle(sujet, message, nom, replyto) {
   try {
     fetch('https://api.web3forms.com/submit', {
       method: 'POST', headers: {'Content-Type':'application/json'},
+      // Champs nommés en français : ce sont les intitulés affichés dans le mail
       body: JSON.stringify({ access_key: WEB3_KEY, subject: (G.test ? '[TEST] ' : '') + sujet,
-        message: message, from_name: nom || 'Team Garantie GEA', replyto: replyto || undefined })
+        from_name: nom || 'Team Garantie GEA', replyto: replyto || undefined,
+        'Information': 'Une nouvelle demande a été enregistrée sur le site Team Garantie GEA. Détail ci-dessous.',
+        'Détail de la demande': message })
     }).catch(function(e){ console.warn('Notif TeamGarantie non envoyee:', e); });
   } catch(e){ console.warn('Notif TeamGarantie:', e); }
 }
