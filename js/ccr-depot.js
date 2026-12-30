@@ -137,8 +137,14 @@ function notifierTeamDocs(d, n) {
       body: JSON.stringify({
         access_key: WEB3_KEY,
         subject: (G.test ? '[TEST] ' : '') + '[CCR] ' + refDemande(d) + ' – ' + (d.site || '') + ' – ' + n + ' document(s) à traiter',
-        message: 'Référence : ' + refDemande(d) + '\nSite : ' + (d.site || '') + '\nN° OR : ' + (d.or || '') +
-          '\nDocuments déposés (chiffrés) : ' + n + '\n\nOuvrez le site Team Garantie pour les consulter et les archiver sur V:\\.'
+        from_name: 'Team Garantie GEA',
+        // Champs nommés en français : ce sont les intitulés affichés dans le mail
+        'Information': 'De nouveaux documents ont été déposés sur le site Team Garantie GEA.',
+        'Référence': refDemande(d),
+        'Site': d.site || '',
+        'N° OR': String(d.or || ''),
+        'Documents déposés (chiffrés)': String(n),
+        'À faire': 'Ouvrez le site Team Garantie pour les consulter et les archiver sur V:\\.'
       })
     }).catch(function (e) { console.warn('Notif docs:', e); });
   } catch (e) { console.warn('Notif docs:', e); }
