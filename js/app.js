@@ -1363,6 +1363,7 @@ function fillFormFromRecord(b) {
   }
   // Champs texte simples
   if (or_number) sv('or_number', or_number);
+  if (ge('or-num') && typeof onOR === 'function') onOR(ge('or-num'));
   ['chassis','kilometrage','conseiller_client','email_usager',
    'plainte_client','emplacement','ref_piece','commentaires'].forEach(function(n) {
     if (b[n]) sv(n, b[n]);
