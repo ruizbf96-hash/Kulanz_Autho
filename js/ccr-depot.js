@@ -588,8 +588,19 @@ function archiverDemande(d, silencieux, auto) {
 
 function archiverDemandeActive() {
   var d = getDemandeById(G.activeId); if (!d) return;
+  if (!_clePrivee) { ouvrirModalCle(); return; }
   var b = ge('sp-archiver'); if (b) { b.disabled = true; b.textContent = 'Archivage…'; }
-  archiverDemande(d).catch(function (e) {
+  // Clic : on (re)demande l'accès au dossier V:\ si le navigateur l'a oublié
+  chargerDossierV().then(function (h) {
+    if (!h) { choisirDossierV(); var e0 = new Error('choisissez d\'abord le dossier ' + V_ROOT_LABEL); e0.name = 'Choix'; throw e0; }
+    return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
+      return p === 'granted' ? p : h.requestPermission({ mode: 'readwrite' });
+    });
+  }).then(function (etat) {
+    if (etat !== 'granted') throw new Error('accès au dossier ' + V_ROOT_LABEL + ' refusé');
+    return archiverDemande(d);
+  }).catch(function (e) {
+    if (e && e.name === 'Choix') return;
     console.warn('Archivage:', e);
     toast('❌ Archivage impossible : ' + (e.message || 'erreur'));
   }).then(function () { setTimeout(rafraichirSuiviSiOuvert, 300); });
@@ -599,15 +610,36 @@ function archiverTout() {
   if (!_clePrivee) { ouvrirModalCle(); toast('Déverrouillez d\'abord les documents.'); return; }
   var liste = (G.demandes || []).filter(function (d) { return docsDansLeCloud(d).length; });
   if (!liste.length) { toast('Rien à archiver.'); return; }
-  etatAccesV().then(function (etat) {
-    if (etat !== 'granted') { toast('⚠ Ouvrez une demande CCR et autorisez l\'accès au dossier V:\\ d\'abord.'); return; }
-    var total = 0, i = 0;
+  if (!fsSupporte()) { toast('⚠ Utilisez Chrome ou Edge pour archiver.'); return; }
+  // Appelé depuis le clic : on peut (re)demander l'accès au dossier V:\ ici même
+  chargerDossierV().then(function (h) {
+    if (!h) { choisirDossierV(); return 'choix'; }
+    return h.queryPermission({ mode: 'readwrite' }).then(function (p) {
+      return p === 'granted' ? p : h.requestPermission({ mode: 'readwrite' });
+    });
+  }).then(function (etat) {
+    if (etat === 'choix') return;
+    if (etat !== 'granted') { toast('⚠ Accès au dossier ' + V_ROOT_LABEL + ' refusé : cliquez sur « Autoriser » quand le navigateur le demande.', 7000); return; }
+    var total = 0, i = 0, erreurs = [];
     return liste.reduce(function (p, d) {
       return p.then(function () {
         i++; toast('Archivage ' + i + ' / ' + liste.length + '…');
-        return archiverDemande(d, true).then(function (n) { total += n; }).catch(function (e) { console.warn('Archivage', refDemande(d), e); });
+        return archiverDemande(d, true).then(function (n) { total += n; }).catch(function (e) {
+          console.warn('Archivage', refDemande(d), e);
+          erreurs.push(refDemande(d) + ' : ' + ((e && (e.message || e.name)) || 'erreur'));
+        });
       });
-    }, Promise.resolve()).then(function () { toast('🗄 ' + total + ' document(s) archivé(s) sur ' + V_ROOT_LABEL); });
+    }, Promise.resolve()).then(function () {
+      if (erreurs.length) {
+        toast('⚠ ' + total + ' document(s) archivé(s), ' + erreurs.length + ' demande(s) en échec', 8000);
+        alert('Archivage incomplet (' + total + ' document(s) archivé(s)).\n\n' + erreurs.slice(0, 8).join('\n'));
+      } else toast('🗄 ' + total + ' document(s) archivé(s) sur ' + V_ROOT_LABEL);
+      renderAlerteArchives();
+    });
+  }).catch(function (e) {
+    console.warn('Tout archiver:', e);
+    if (e && e.name === 'NotFoundError') { _vRoot = null; choisirDossierV(); return; }
+    toast('❌ Archivage impossible : ' + ((e && e.message) || 'erreur'), 7000);
   });
 }
 
